@@ -214,7 +214,8 @@ void AKuryeGameMode::YeniSiparis()
 	KalanSure = Yol / OrtalamaHiz + 20.f;
 	Odul = 40.f + FVector::Dist2D(RestoranKonum, AdresKonum) / 100.f * 0.4f;
 
-	bSiparisVar = true;
+	Ihlal=false;
+ bSiparisVar = true;
 	bPaketAlindi = false;
 	PaketSagligi = 100.f;
 	HedefKonum = RestoranKonum;
@@ -364,6 +365,7 @@ void AKuryeGameMode::Tick(float DeltaSeconds)
 		}
 	}
 	if(Kaza>=0)return;
+ KuralSuresi=FMath::Max(0.f,KuralSuresi-DeltaSeconds);
  MesajSuresi = FMath::Max(0.f, MesajSuresi - DeltaSeconds);
 	if (!bSiparisModu)
 	{
@@ -381,7 +383,8 @@ void AKuryeGameMode::Tick(float DeltaSeconds)
 		return;
 	}
 
-	KalanSure -= DeltaSeconds;
+	// Red-light waits do not reduce the order or the time component of its pay.
+ if(!Sokak->IsiktaBekliyor())KalanSure -= DeltaSeconds;
 	if (KalanSure <= 0.f)
 	{
 		KalanSure = 0.f;
@@ -413,12 +416,32 @@ void AKuryeGameMode::Tick(float DeltaSeconds)
 	{
 		const int32 Kazanc = FMath::RoundToInt((Odul + KalanSure) * PaketSagligi / 100.f);
 		Para += Kazanc;
+  if(!Ihlal)Kural(TeslimBonusu);
 		++Teslimat;
   SonTeslim=AdresKonum;Ses->Efekt("teslim",{},.56,.5,0);
 		TeslimHizi=Motor->GetSpeedKmh();
 		Goster(FString::Printf(TEXT("Teslim edildi! +%d TL"), Kazanc), Yesil, 3.f);
 		SiparisBitti(.65f);
 	}
+}
+
+void AKuryeGameMode::SurusAdimi(FVector A,FVector B)
+{
+ if(bSiparisModu && Sokak)Sokak->CizgiKontrol(A,B,this);
+}
+
+void AKuryeGameMode::Kural(int Tutar)
+{
+ if(Tutar<0)Ihlal=true;
+ Para+=Tutar;
+ SonTutar=Tutar;
+ KuralSuresi=3.2f;
+ const FString TL=FString::Printf(TEXT("%d TL"),FMath::Abs(Tutar));
+ if(Tutar==-YayaCezasi)KuralMesaji=TEXT("Yayaya çarptın - ")+TL+TEXT(" ceza");
+ else if(Tutar==-KirmiziCezasi)KuralMesaji=TEXT("Kırmızı ışık ihlali - ")+TL+TEXT(" ceza");
+ else if(Tutar==YolBonusu)KuralMesaji=TEXT("Yayaya yol verdin - ")+TL+TEXT(" bonus");
+ else KuralMesaji=TEXT("İhlalsiz teslimat - ")+TL+TEXT(" bonus");
+ UE_LOG(LogTemp,Display,TEXT("KURYE KURAL %s bakiye=%d"),*KuralMesaji,Para);
 }
 
 void AKuryeGameMode::Carpma(float Hiz)
@@ -577,7 +600,7 @@ void AKuryeGameMode::Dogrula(AKuryeMotor* M,float Dt)
  case 21:
   if(Sayac<.53)return;
   Hasar(100);
-  Kontrol(TEXT("can-sifir"),Can==0 && Kaza>=0 && Para==FMath::Max(0,int(TeslimHizi)-15));
+  Kontrol(TEXT("can-sifir"),Can==0 && Kaza>=0 && Para==int(TeslimHizi)-FMath::Clamp(int(TeslimHizi),0,15));
   break;
  case 22:
   if(Sayac<3.2)return;
@@ -672,7 +695,7 @@ void AKuryeGameMode::Hasar(float Miktar)
  UE_LOG(LogTemp,Display,TEXT("KURYE can=%.1f hasar=%.1f"),Can,Miktar);
  if(Can<=0)
  {
-  Kaza=0;Ceza=FMath::Min(Para,15);Para-=Ceza;
+  Kaza=0;Ceza=FMath::Clamp(Para,0,15);Para-=Ceza;
   MesajSuresi=0;
   Yavaslat(.86,.29);
  }

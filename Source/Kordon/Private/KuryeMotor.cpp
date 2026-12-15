@@ -182,6 +182,7 @@ FVector AKuryeMotor::Supur(FVector P,FRotator Donus,FVector Delta)
     Sarsinti=FMath::Clamp(Vn/1010.f,.3f,1.f);
     if(auto* GM=GetWorld()->GetAuthGameMode<AKuryeGameMode>())
     {
+     GM->Kural(-AKuryeGameMode::YayaCezasi);
      GM->Yavaslat(.078,.24);
      if(Vn>540)GM->Carpma(Vn);
     }
@@ -337,6 +338,7 @@ void AKuryeMotor::Tick(float DeltaSeconds)
 	const FVector Delta=FRotator(0,Donus.Yaw+Kayma,0).Vector()*Speed*Dt;
 	const FVector Yeni=Supur(GetActorLocation(),Donus,Delta);
 	if(FMath::Abs(Yeni.Z-GetActorLocation().Z)>6 && FMath::Abs(Speed)>210)Bordur=1;
+ GM->SurusAdimi(GetActorLocation(),Yeni);
  SetActorLocationAndRotation(Yeni,Donus);
  Titresim+=Dt*(44+HizOrani*62);
  Bordur=FMath::Max(0.f,Bordur-Dt*4.2f);

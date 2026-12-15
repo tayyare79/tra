@@ -20,6 +20,13 @@ public:
 	virtual void RestartPlayer(AController* NewPlayer) override;
 
 	void Carpma(float Hiz);
+ static constexpr int KirmiziCezasi=90,YayaCezasi=600,YolBonusu=10,TeslimBonusu=30;
+ void Kural(int Tutar);
+ void SurusAdimi(FVector A,FVector B);
+ bool Ihlal=false;
+ FString KuralMesaji;
+ float KuralSuresi=0;
+ int SonTutar=0;
  void Hasar(float Miktar);
  void Yavaslat(float Sure,float Oran);
  void CanGuncelle(float Dt,class AKuryeMotor* Motor);

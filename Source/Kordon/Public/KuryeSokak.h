@@ -29,6 +29,8 @@ public:
  FVector KacisHedef() const;
  FVector CimHedef() const {return Toplar.IsEmpty()?FVector::ZeroVector:Toplar[0]-FVector(0,391,0);}
 	void HatKur();
+ bool IsiktaBekliyor() const;
+ void CizgiKontrol(FVector A,FVector B,class AKuryeGameMode* GM);
  static float KesitV6(double Y,int I);
  static bool Cayir(double Y);
  void Meydanlar();
@@ -79,10 +81,24 @@ private:
   FVector DonusYeri=FVector::ZeroVector;
   float DonusAci=0,Sinir=-1,Yumruk=-1,Havla=0;
   bool Eve=false,ArkaUstu=false;
+  int GecitNo=-1;
   int Etkinlik=0; // 1 sandwich, 2 tea, 3 coffee, 4 water, 5 sun, 6 ball, 7 dog
   
 	};
-	struct FArac
+	struct FGecit
+ {
+  double Y=0,Faz=0;
+  int Id=-1,Renk=-1;
+  bool Yuruyor=false,Yaklasti=false,Odendi=false;
+  float Bekleme=0;
+  UInstancedStaticMeshComponent* Lamba[3]={};
+ };
+ TArray<FGecit> Gecitler;
+ void GecitKur();
+ void IsikGuncelle(float Dt);
+ double IsikMesafesi(double Y,double Hiz) const;
+ void GecitteYuru(FYaya& Y,float Dt,FVector P,AKuryeMotor* M);
+ struct FArac
 	{
 		UBoxComponent* Kutu;
 		int Model;
@@ -201,8 +217,6 @@ private:
   bool Saldir=false;
   int Sira=-1;
   float VapurSon=0;
-  int Gecit=-1,Etap=0;
-  float GecisSon=0,BekleSon=0;
  };
  struct FYasak {double Sol,Sag,Alt,Ust;};
  TArray<FKarar> Zihin;
@@ -212,9 +226,6 @@ private:
  int Dilim=0;
  struct FSurucu {float SonKorna=-30,Bekledi=0;};
  TArray<FSurucu> Suruculer;
- bool KarsiyaGec(int Id,FVector P,float Dt,AKuryeMotor* M);
- bool GecitBos(double Y) const;
- int Gecen[2]={-1,-1};
  int Kuyruk[4]={-1,-1,-1,-1};
  float KameraBekle=0;
  FVector OncekiYon=FVector::ZeroVector;

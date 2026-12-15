@@ -121,7 +121,7 @@ FVector AKuryeSokak::AdimAt(int Id,FVector Hedef,float Dt,float Hiz,bool Kaciyor
  const double Boy=FMath::Min(Delta.Size2D(),double(Hiz*Dt));
  if(Boy<.01)return Y.P;
  const FVector U=Delta.GetSafeNormal2D(),S(-U.Y,U.X,0);
- const bool Sahil=A.Gecit<0 && (Y.Kisi.IsValid() || Y.P.X>0);
+ const bool Sahil=Y.GecitNo<0 && (Y.Kisi.IsValid() || Y.P.X>0);
  // A physical fall can end outside the normal walking surface. Allow only
  // speed-limited steps back to the last valid side, never clamp the position.
  if(!Acik(Y.P,Sahil))
@@ -157,13 +157,13 @@ FVector AKuryeSokak::AdimAt(int Id,FVector Hedef,float Dt,float Hiz,bool Kaciyor
   if(Bos<53 && Bos<=Simdi)continue;
   const double Bak=FMath::Min(Delta.Size2D(),Kaciyor?88.:65.);
   const FVector On=Y.P+Dir*Bak;
-  const bool Duvar=!Acik(On,Sahil) || !Acik(Y.P+Dir*(Bak*.5),Sahil);
+  const bool DuvarVar=!Acik(On,Sahil) || !Acik(Y.P+Dir*(Bak*.5),Sahil);
   const double Pay=Alan(Id,On,.20);
-  double Puan=T[0]*65+(A.SonYon|Dir)*19-115*Duvar
+  double Puan=T[0]*65+(A.SonYon|Dir)*19-115*DuvarVar
     -FMath::Max(0.,80-Bos)*1.9-FMath::Max(0.,83-Pay)*1.4;
   if(Simdi<68)Puan+=(Bos-Simdi)*5;
   if(Puan>En){En=Puan;EnIyi=Q;}
-  if(T[0]==1 && !Duvar && Bos>80 && Pay>83)break;
+  if(T[0]==1 && !DuvarVar && Bos>80 && Pay>83)break;
  }
  A.SonYon=(EnIyi-Y.P).GetSafeNormal2D();
  EnIyi.Z=Zemin(EnIyi);
@@ -288,7 +288,7 @@ bool AKuryeSokak::Kacin(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
    for(double L:{36.,78.,128.,192.,252.})
    {
     const FVector Q=Y.P+Dir*L;
-    if(!Acik(Q,A.Gecit<0)){Deger-=L<100?315:85;break;}
+    if(!Acik(Q,Y.GecitNo<0)){Deger-=L<100?315:85;break;}
     Mesafe=L;
     Deger-=FMath::Max(0.,85-Alan(Id,Q,FMath::Min(.36,L/380)))*.9;
    }
@@ -311,7 +311,7 @@ bool AKuryeSokak::Kacin(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
    if(Kaldirim<690 && FMath::Abs(Aci)>.83 && On>110)Deger-=170;
    // On a turn into the promenade, avoid being trapped between the
    // rising kerb and the bike. Only switch early enough to clear it.
-   if(A.Gecit<0 && On>420 && T>.45 && U.X>.22 && U.X<.88 &&
+   if(Y.GecitNo<0 && On>420 && T>.45 && U.X>.22 && U.X<.88 &&
       U.Y<-.35 && DonusHizi<-.22 && Y.P.X-Yol(Y.P.Y)<840 && Yan>-155)
     Deger+=FMath::Clamp((Kaldirim-755)*2.2,-380.,360.);
    const double TahminiYan=Yan+(Dir|S)*FMath::Min(Mesafe,T*370);
@@ -339,64 +339,6 @@ bool AKuryeSokak::Kacin(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
  {
   Y.Kacis=-1;Y.Dinlen=.65f;
   if(Oturan)Y.Eve=true;
- }
- return true;
-}
-
-// A walker can use either marked crossing near the two main squares once the
-// rider yields. Check the adjacent traffic lane again before the return leg.
-bool AKuryeSokak::KarsiyaGec(int Id,FVector P,float Dt,AKuryeMotor* M)
-{
- auto& Y=Yayalar[Id];
- auto& A=Zihin[Id];
- if(A.Gecit<0)
- {
-  if(!Y.Kisi.IsValid() || Y.Tur!=0 || A.Arkadas>=0 || Y.Es>=0 ||
-     M->GetSpeedKmh()>2 || SokakSaat<A.GecisSon || Y.P.X-Yol(Y.P.Y)>1080)return false;
-  for(int I=0;I<2;++I)
-  {
-   const double Cizgi=I?-38200:-26200;
-   if(Gecen[I]>=0 || P.Y-Cizgi<365 || P.Y-Cizgi>2800 ||
-      FMath::Abs(Y.P.Y-Cizgi)>90 || FMath::Abs(P.X-Yol(P.Y))>490)continue;
-   A.Gecit=I;Gecen[I]=Id;A.Etap=0;A.BekleSon=SokakSaat+.6f;
-   break;
-  }
-  if(A.Gecit<0)return false;
- }
- const double B=A.Gecit?-38200:-26200;
- const double X=Yol(B);
- const bool Donuyor=A.Etap>=2;
- const bool Bekle=A.Etap==0 || A.Etap==2;
- if(Bekle)
- {
-  Y.Tur=1;
-  Y.Aci=FMath::FixedTurn(Y.Aci,90,Dt*160);
-  if(SokakSaat<A.BekleSon)return true;
-  if(A.Etap==0 && (M->GetSpeedKmh()>4 || SokakSaat>A.BekleSon+4))
-  {
-   Gecen[A.Gecit]=-1;A.Gecit=-1;A.GecisSon=SokakSaat+15;Y.Tur=0;
-   return false;
-  }
-  if(P.Y-B>-200 && P.Y-B<350+M->GetSpeedKmh()*92)return true;
-  if(!GecitBos(B))return true;
-  ++A.Etap;
- }
- const FVector Hedef(X+(Donuyor?760:-435),B,9);
- Y.Tur=0;
- Y.Aci=FMath::FixedTurn(Y.Aci,(Hedef-Y.P).Rotation().Yaw,Dt*280);
- const FVector Eski=Y.P;
- Y.P=AdimAt(Id,Hedef,Dt,159,false);
- Y.Evre=FMath::Frac(Y.Evre+FVector::Dist2D(Eski,Y.P)/128);
- if(FVector::DistSquared2D(Y.P,Hedef)<32.*32)
- {
-  if(Donuyor)
-  {
-   Gecen[A.Gecit]=-1;A.Gecit=-1;A.GecisSon=SokakSaat+120;
-  }
-  else
-  {
-   A.Etap=2;A.BekleSon=SokakSaat+9+Id%9;
-  }
  }
  return true;
 }

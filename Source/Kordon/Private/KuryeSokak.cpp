@@ -307,6 +307,7 @@ FVector AKuryeSokak::IlkYaya() const { return Yayalar[1].P; }
 void AKuryeSokak::Ilerle(float Dt,AKuryeMotor* Motor)
 {
 	const FVector P=Motor->GetActorLocation();
+ IsikGuncelle(Dt);
 	Trafik(Dt,P,Motor);
 	if(bKordon)EsyalariGuncelle(Dt,Motor);
 	Biriken+=Dt;

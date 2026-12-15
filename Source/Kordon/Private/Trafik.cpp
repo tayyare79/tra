@@ -192,8 +192,7 @@ void AKuryeSokak::Trafik(float Dt,FVector P,AKuryeMotor* Motor)
      const auto& A=Yayalar[I];
      if(FMath::Abs(A.P.Y-Y)>225)continue;
      const double Yan=A.P.X-AracHatti(Y);
-     const auto& Karar=Zihin[I];
-     const bool Geciyor=Karar.Gecit>=0 && (Karar.Etap==1 || Karar.Etap==3);
+     const bool Geciyor=A.GecitNo>=0 && Gecitler[A.GecitNo].Yuruyor;
      if(Geciyor || FMath::Abs(Yan)<173 || (FMath::Abs(Yan)<365 && A.Kacis>=0 && Yan*A.KacYon.X<0))
      {
       YayaVar=true;
@@ -225,6 +224,7 @@ void AKuryeSokak::Trafik(float Dt,FVector P,AKuryeMotor* Motor)
 				continue;
 			}
 			if(L.Y<-65100)Mesafe=0;
+   Mesafe=FMath::Min(Mesafe,IsikMesafesi(L.Y,V.Hiz));
 			const double Hedef=FMath::Clamp(Mesafe*1.68,0.,590.);
 			const double Ac=FMath::Clamp(DX*.0018,-.28,.28);
 			const FVector On=C->GetForwardVector(),Sag=C->GetRightVector();
@@ -303,15 +303,4 @@ float AKuryeSokak::Donme() const
 float AKuryeSokak::TrafikHizi() const
 {
 	return FMath::Abs(Araclar.Last().Hiz);
-}
-
-bool AKuryeSokak::GecitBos(double Y) const
-{
- for(const auto& V:Araclar)
- {
-  if(V.Park)continue;
-  const double Kalan=V.Kutu->GetComponentLocation().Y-Y;
-  if(Kalan>-335 && Kalan<370+FMath::Max(0.,V.Hiz)*1.32)return false;
- }
- return true;
 }

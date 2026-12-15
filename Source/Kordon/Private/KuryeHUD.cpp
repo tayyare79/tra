@@ -34,7 +34,7 @@ void AKuryeHUD::DrawHUD()
 	UFont* Buyuk = GEngine->GetLargeFont();
 	UFont* Orta = GEngine->GetMediumFont();
 	const FLinearColor Panel(0.006f, 0.015f, 0.03f, 0.83f);
-	const FLinearColor Sari(1.f, 0.78f, 0.05f), Yesil(0.25f, 1.f, 0.45f), Kirmizi(1.f, 0.3f, 0.25f), Beyaz(0.95f, 0.95f, 0.95f);
+	const FLinearColor HudSari(1.f, 0.78f, 0.05f), HudYesil(0.25f, 1.f, 0.45f), HudKirmizi(1.f, 0.3f, 0.25f), Beyaz(0.95f, 0.95f, 0.95f);
 
 	AKuryeGameMode* GM = GetWorld()->GetAuthGameMode<AKuryeGameMode>();
 	const AKuryeMotor* Motor = Cast<AKuryeMotor>(GetOwningPawn());
@@ -44,7 +44,7 @@ void AKuryeHUD::DrawHUD()
 	if(GM->bIsiniyor)
 	{
 		DrawRect(Panel,0,0,W,H);
-		Yaz(TEXT("KORDON  /  İZMİR"),W/2,H*.47,Sari,Buyuk,1.45,true);
+		Yaz(TEXT("KORDON  /  İZMİR"),W/2,H*.47,HudSari,Buyuk,1.45,true);
 		Yaz(TEXT("Sahne hazırlanıyor"),W/2,H*.53,Beyaz,Orta,1.1,true);
 		return;
 	}
@@ -67,7 +67,7 @@ void AKuryeHUD::DrawHUD()
   Yaz(FString::Printf(TEXT("Yeniden doğuyorsun     /     -%d TL"),GM->Ceza),W*.5,H*.52,Beyaz,Orta,1.28,true);
   return;
  }
-	const auto Vurgu=GM->bPaketAlindi?Yesil:Sari;
+	const auto Vurgu=GM->bPaketAlindi?HudYesil:HudSari;
 	const auto Soluk=FLinearColor(.65,.76,.83);
 	if(GM->bSiparisVar)
 	{
@@ -105,8 +105,8 @@ void AKuryeHUD::DrawHUD()
 		DrawRect(Vurgu,CX-192*S,Y,5*S,83*S);
 		Yaz((GM->bPaketAlindi?TEXT("TESLİM   /   ")+GM->Adres:TEXT("AL   /   ")+GM->Restoran),CX,Y+8*S,Vurgu,Buyuk,1.05,true);
 		Yaz(FString::Printf(TEXT("%s    %d m      /      %d:%02d"),FMath::Abs(Aci)<30?TEXT("İleri"):Aci>0?TEXT("Sağ >"):TEXT("< Sol"),
-			FMath::RoundToInt(GM->HedefeMesafeMetre()),Sn/60,Sn%60),CX,Y+47*S,Sn<10?Kirmizi:Beyaz,Orta,1.1,true);
-		if(GM->bPaketAlindi)DrawRect(Yesil,CX-192*S,Y+80*S,3.84*S*GM->PaketSagligi,3*S);
+			FMath::RoundToInt(GM->HedefeMesafeMetre()),Sn/60,Sn%60),CX,Y+47*S,Sn<10?HudKirmizi:Beyaz,Orta,1.1,true);
+		if(GM->bPaketAlindi)DrawRect(HudYesil,CX-192*S,Y+80*S,3.84*S*GM->PaketSagligi,3*S);
 	}
 	DrawRect(Panel,X,Y,226*S,108*S);
  if(GM->Ses && GM->Ses->RadyoYazisi())
@@ -126,7 +126,7 @@ void AKuryeHUD::DrawHUD()
 	const FVector Konum=Motor->GetActorLocation();
  const double D=-Konum.Y;
  const TCHAR* Bolge=!GM->bSiparisModu || D>56700?TEXT("KONAK"):D<25000?TEXT("KORDON"):D<36300?TEXT("GÜNDOĞDU"):D<44800?TEXT("CUMHURİYET"):TEXT("BULVAR");
- Yaz(FString(Bolge)+TEXT("  /  İZMİR"),X+18*S,Y+8*S,Sari,Buyuk,.92);
+ Yaz(FString(Bolge)+TEXT("  /  İZMİR"),X+18*S,Y+8*S,HudSari,Buyuk,.92);
  if(GM->bSiparisModu)
  {
   const float U=W-X-169*S;
@@ -160,17 +160,26 @@ void AKuryeHUD::DrawHUD()
   for(int I=0;I<4;I++)
   {
    Yaz(N[I],U+11*S,Satir(K[I])-9*S,Beyaz,Orta,.95);
-   DrawRect(Sari,Kolon(0)-2*S,Satir(K[I])-2*S,4*S,4*S);
+   DrawRect(HudSari,Kolon(0)-2*S,Satir(K[I])-2*S,4*S,4*S);
   }
   const FVector F=Motor->GetActorForwardVector();
   const float A=Kolon(Konum.X),B=Satir(Konum.Y);
   for(int I:{-1,1})DrawLine(A+(F.X*9)*S,B-F.Y*9*S,A+(-F.X*6+I*F.Y*5)*S,B+(F.Y*6+I*F.X*5)*S,Beyaz,3.6*S);
  }
 	Yaz(GM->bSiparisModu?FString::Printf(TEXT("%d TL      /      %d teslimat"),GM->Para,GM->Teslimat):TEXT("Serbest sürüş"),X+18*S,Y+41*S,Soluk,Orta,1.06);
-	if(GM->MesajSuresi>0)Yaz(GM->Mesaj,W*.5,H*.19,GM->MesajRengi,Buyuk,1.08,true);
+	if(GM->KuralSuresi>0)
+ {
+  const auto Ton=GM->SonTutar<0?HudKirmizi:HudYesil;
+  float En,Boy;
+  GetTextSize(GM->KuralMesaji,En,Boy,Buyuk,1.12f*S);
+  DrawRect(Panel,(W-En)*.5-22*S,H*.126,En+44*S,Boy+20*S);
+  DrawRect(Ton,(W-En)*.5-22*S,H*.126,5*S,Boy+20*S);
+  Yaz(GM->KuralMesaji,W*.5,H*.126+10*S,Ton,Buyuk,1.12,true);
+ }
+ if(GM->MesajSuresi>0)Yaz(GM->Mesaj,W*.5,H*.19,GM->MesajRengi,Buyuk,1.08,true);
 	DrawRect(Panel,W-X-165*S,H-Y-72*S,165*S,72*S);
 	Yaz(FString::Printf(TEXT("%02d"),FMath::RoundToInt(Motor->GetSpeedKmh())),W-X-148*S,H-Y-63*S,Beyaz,Buyuk,1.65);
-	Yaz(TEXT("km/sa"),W-X-74*S,H-Y-41*S,Sari,Orta,1);
+	Yaz(TEXT("km/sa"),W-X-74*S,H-Y-41*S,HudSari,Orta,1);
 	const FString Tuslar=TEXT("W/S  Gaz / fren     A/D  Dön     Boşluk  Drift     H  Korna     T  Radyo     R  Sıfırla     M  Durak     Esc  Menü");
  float Genislik,Yukseklik;
  GetTextSize(Tuslar,Genislik,Yukseklik,Orta,1.10*S);
