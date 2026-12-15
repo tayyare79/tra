@@ -37,6 +37,17 @@ if all(A.does_asset_exist('/Game/'+part) for part in parts):
  for part in parts:
   base=part==parts[0]
   mesh=A.load_asset('/Game/'+part)
+  # WebGPU draws LOD 0. Preserve the lettering, prioritize the face and
+  # reins, and give each relief its own share of the web download budget.
+  settings=mesh.get_editor_property('nanite_settings')
+  source=mesh.get_num_nanite_triangles()
+  before=mesh.get_num_triangles(0)
+  ratio=1.0 if base else (0.42 if part=='Anit/Suvari' else 0.24)
+  settings.set_editor_property('fallback_target',u.NaniteFallbackTarget.PERCENT_TRIANGLES)
+  settings.set_editor_property('fallback_percent_triangles',ratio)
+  mesh.set_editor_property('nanite_settings',settings)
+  assert A.save_loaded_asset(mesh,False)
+  u.log(f'TRA triangles {part} source={source} before={before} fallback={mesh.get_num_triangles(0)} target={ratio}')
   u.log('TRA monument '+part+' '+str(mesh.get_bounds())+' vertices='+str(mesh.get_num_vertices(0)))
   if base:
    place(part)
