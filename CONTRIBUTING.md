@@ -43,7 +43,7 @@ Chrome kuruluysa indirme adımını atlayıp `CHROME_PATH` değişkenini yürüt
 
 ## Şehir ve şive
 
-- Atatürk Anıtı, bayrak ve millî semboller değiştirilemez. Alay veya karikatür içeren katkı kabul edilmez. Anıt çevresindeki çarpışma ve replik kapatma korumaları kaldırılamaz.
+- Atatürk Anıtı, bayrak ve milli semboller değiştirilemez. Alay veya karikatür içeren katkı kabul edilmez. Anıt çevresindeki çarpışma ve replik kapatma korumaları kaldırılamaz.
 
 **Şehir** için önce sınırları, OSM bağlantısını ve hedef cihazı yaz. [Üretim örneğiyle](lite/README.md#başka-bir-şehri-nasıl-üretirim) iki katmanı ayrı adla çıkar. Yolları, kıyıyı, teslimatı ve ODbL atfını denetle. Şehri tanıyan birinden gözden geçirmesini iste. İzmir regresyonlarını çalıştır.
 
