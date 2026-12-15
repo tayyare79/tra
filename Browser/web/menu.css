@@ -73,5 +73,18 @@
 }
 @media(max-height:670px){#tra{font-size:14px;padding-block:4vh}#tra .stage{padding:1em 0}#tra .identity p{margin:.6em 0 1em}#tra h1{width:6em}#tra .row{padding:.48em 0}}
 @media(max-width:500px){#tra header i,#edition{display:none}#tra h1{width:6em}#tra .panel{font-size:.95em}#tra input{width:9em}}
-#tra:is([data-view=settings],[data-view=controls],[data-view=about],[data-view=contribute],[data-view=error]):before{background:linear-gradient(90deg,#081820 22%,rgba(8,24,32,.91) 42%,transparent 72%),linear-gradient(0deg,#081820bb,transparent 22%)}
+#tra .repo{font:650 1.02em/1.4 ui-monospace,Menlo,monospace;color:var(--hot);margin-bottom:.9em}
+#tra .links{display:grid;gap:.6em;margin:.3em 0 1em}
+#tra .fb{display:grid;gap:.45em;margin:1.1em 0 .3em}
+#tra .fb textarea{all:unset;box-sizing:border-box;width:100%;min-height:7.5em;padding:.75em .9em;border-radius:.45em;background:#13303b;border:1px solid #ffffff3a;color:var(--light);font:inherit;line-height:1.45;user-select:text;-webkit-user-select:text;cursor:text;white-space:pre-wrap;overflow-wrap:anywhere}
+#tra .fb textarea:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#tra .fb small{color:var(--mute);text-align:right;font-size:.8em}
+#tra input.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
+#tra #fb-status{min-height:1.4em;margin-top:.9em;color:#cfdee3}
+#fb-fab{position:fixed;left:max(16px,2.3vw);bottom:max(84px,8.6vh);z-index:2147483500;display:flex;align-items:center;gap:.5em;padding:.45em .8em;border:1px solid #ffffff40;border-radius:.5em;background:#081820cc;color:#fffbef;font:600 14px/1.2 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;cursor:pointer;backdrop-filter:blur(4px)}
+#fb-fab[hidden]{display:none}
+#fb-fab svg{width:16px;height:16px}
+#fb-fab kbd{font:inherit;font-size:.8em;border:1px solid #ffffff60;border-radius:.3em;padding:0 .35em}
+#fb-fab:hover,#fb-fab:focus-visible{background:#ff805d;color:#081820;outline:none}
+#tra:is([data-view=settings],[data-view=controls],[data-view=about],[data-view=contribute],[data-view=feedback],[data-view=error]):before{background:linear-gradient(90deg,#081820 22%,rgba(8,24,32,.91) 42%,transparent 72%),linear-gradient(0deg,#081820bb,transparent 22%)}
 @media(max-aspect-ratio:4/3){#tra:not([data-view=load],[data-view=home]):before{background:#081820ce}}

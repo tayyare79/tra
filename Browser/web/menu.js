@@ -1,6 +1,8 @@
 (() => {
   'use strict';
-  const REPOSITORY_URL = ''; // Açık kaynak deposu duyurulduğunda buraya ekle.
+  const REPOSITORY_URL = 'https://github.com/traturkiye/tra';
+  const VERSION = '2026.12.15';
+  const FEEDBACK_API = '/api/geri-bildirim';
   const key='tra.izmir.v1';
   const id=s=>document.getElementById(s), ui=id('tra'), screen=id('screen'), footer=id('foot');
   const config={quality:2,master:80,music:65};
@@ -30,6 +32,7 @@
     settings:'<path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/>',
     contribute:'<circle cx="8" cy="7" r="4"/><path d="M1 21v-2a7 6 0 0 1 14 0v2m3-16v8m-4-4h8"/>',
     about:'<circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10v.6"/>',
+    feedback:'<path d="M3 5h18v11H9l-5 4v-4H3z"/><path d="M7 9h10M7 12h6"/>',
     home:'<path d="M2 11 12 2l10 9M5 10v11h14V10M10 21v-7h4v7"/>'
   };
   const btn=(action,label)=>'<button data-action="'+action+'" class="'+(action==='play'?'primary':'')+'"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true">'+icons[action]+'</svg>'+label+'</button>';
@@ -41,15 +44,40 @@
     ui.querySelectorAll('[data-pad]').forEach(e=>delete e.dataset.pad);
     if(el){el.focus({preventScroll:true});if(pad)el.dataset.pad='';el.scrollIntoView({block:'nearest'})}
   };
+  // Oyun sırasında sol altta duran geri bildirim düğmesi (G kısayolu). Tıklayınca oyun duraklar.
+  const fab=document.createElement('button');
+  fab.id='fb-fab';fab.type='button';fab.hidden=true;
+  fab.innerHTML='<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true">'+icons.feedback+'</svg>Geri bildirim <kbd>G</kbd>';
+  fab.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();lastMenu='pause';show('feedback')});
+  document.body.appendChild(fab);
+  let fbOpened=0, fbBusy=false;
+  async function sendFeedback(){
+    const text=id('fb-text'), st=id('fb-status');
+    if(!text||fbBusy)return;
+    const metin=text.value.trim();
+    if(metin.length<5){st.textContent='Biraz daha ayrıntı yaz (en az 5 karakter).';text.focus();return}
+    fbBusy=true;st.textContent='Gönderiliyor…';
+    const tur=screen.querySelector('[data-tur][aria-pressed=true]')?.dataset.tur||'diger';
+    const ua=navigator.userAgentData, br=ua?.brands?.filter(b=>!/Not.A.Brand|Chromium/i.test(b.brand))[0];
+    const tarayici=((br?br.brand+' '+br.version:navigator.userAgent.slice(0,60))+(ua?.platform?' · '+ua.platform:'')).slice(0,80);
+    try{
+      const r=await fetch(FEEDBACK_API,{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({tur,metin,surum:VERSION,tarayici,ekran:innerWidth+'x'+innerHeight,website:id('fb-site')?.value||'',_t:Math.round(performance.now()-fbOpened)})});
+      if(r.status===201){text.value='';id('fb-count').textContent='0 / 1000';st.textContent='Teşekkürler, geri bildirimin alındı. Ekip GitHub’da inceleyecek.'}
+      else if(r.status===429)st.textContent='Çok sık gönderdin. Biraz sonra tekrar dene.';
+      else st.textContent='Gönderilemedi. Biraz sonra tekrar dene.';
+    }catch{st.textContent='Bağlantı kurulamadı. İnternetini kontrol et.'}
+    fbBusy=false;
+  }
   function show(view,from){
     const prev=ui.dataset.view;
     if(view==='play'){
-      running=true;ui.hidden=true;ui.dataset.view='play';ui.dataset.session='yes';
+      running=true;ui.hidden=true;ui.dataset.view='play';ui.dataset.session='yes';fab.hidden=false;
       id('canvas').focus();window.Module?.ueAudioContext?.resume().catch(()=>{});sync();return;
     }
     if(view==='back')return show(lastMenu,prev);
     if(view==='reload')return location.reload();
-    running=false;sync();ui.hidden=false;ui.dataset.view=view;
+    running=false;sync();ui.hidden=false;ui.dataset.view=view;fab.hidden=true;
     if(document.pointerLockElement)document.exitPointerLock();
     footer.innerHTML=hints+'<span><kbd>Esc</kbd> Geri</span>';
     let title='',html='';
@@ -59,7 +87,7 @@
       footer.innerHTML=hints+(home?'': '<span><kbd>Esc</kbd> Devam</span>');
       screen.innerHTML=(home?'':'<h2>Oyun duraklatıldı</h2>')+'<nav aria-label="Oyun menüsü">'+
         btn('play',home?'Oyna':'Devam')+(home?btn('controls','Kontroller'):'')+btn('settings','Ayarlar')+
-        (home?btn('contribute','Katkı ver')+btn('about','Hakkında'):btn('home','Ana menü'))+'</nav>';
+        (home?btn('contribute','Katkı ver')+btn('feedback','Geri bildirim')+btn('about','Hakkında'):btn('feedback','Geri bildirim')+btn('home','Ana menü'))+'</nav>';
       if(home&&ui.dataset.session==='yes')footer.innerHTML+='<span>Oyna ile kaldığın yerden devam et.</span>';
     }else{
       if(view==='settings'){
@@ -75,21 +103,33 @@
           '<p class="note">Menüde fare veya yön tuşları ve Enter. Kumandada yön tuşları, A ve B. Sürüşte sol çubuk ve tetikler, duraklatmak için Start.</p>';
       }else if(view==='contribute'){
         title='Katkı ver';
-        html='<p>İzmir’i birlikte büyütelim. Mahallendeki yol hatalarını bildir, erişilebilirliği test et veya kendi yaptığın 3B modellerle katıl.</p><p>Bir hata bildirirken konumu, tarayıcını ve aynı sorunu nasıl gördüğünü yaz.</p>'+
-          (REPOSITORY_URL?'<a id="repo">Kaynak kodunu aç ↗</a>':'<span class="soon">Açık kaynak deposu yakında</span>');
+        html='<p>TRA açık kaynak ve gönüllülerle büyüyor. Kod, harita, 3B model ve şive katkıları GitHub’da toplanıyor.</p>'+
+          '<p class="repo">github.com/traturkiye/tra</p>'+
+          '<div class="links"><a href="'+REPOSITORY_URL+'" target="_blank" rel="noopener">Kaynak kodunu aç ↗</a>'+
+          '<a href="'+REPOSITORY_URL+'/issues/new?template=katilim-basvurusu.yml" target="_blank" rel="noopener">Katılım başvurusu ↗</a>'+
+          '<a href="'+REPOSITORY_URL+'/issues?q=is%3Aissue+is%3Aopen+label%3Adeneme" target="_blank" rel="noopener">Deneme işleri ↗</a></div>'+
+          '<p class="note">Oyunda bir hata gördüysen Geri bildirim düğmesini kullan.</p>';
+      }else if(view==='feedback'){
+        title='Geri bildirim';
+        html='<div class="setting">Tür<div>'+[['hata','Hata'],['oneri','Öneri'],['diger','Diğer']].map(([v,l],i)=>'<button data-tur="'+v+'" aria-pressed="'+(i===0)+'">'+l+'</button>').join('')+'</div></div>'+
+          '<label class="fb"><span>Ne gördün, ne önerirsin?</span><textarea id="fb-text" maxlength="1000" rows="5" placeholder="Örnek: Gündoğdu’da motor bankın içinden geçti."></textarea><small id="fb-count">0 / 1000</small></label>'+
+          '<input id="fb-site" class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">'+
+          '<p class="note">Mesajın herkese açık bir GitHub kaydına dönüşür. Adını, telefonunu veya e-postanı yazma.</p>'+
+          '<button class="primary" data-action="fb-send">Gönder</button><p id="fb-status" role="status"></p>';
+        fbOpened=performance.now();
       }else if(view==='about'){
         title='Hakkında';
         html='<p>TRA · İzmir Kurye<br>Kordon’dan Konak’a bir kurye vardiyası.</p><p>Bu sürüm Unreal Engine 5.9 ile çalışır. Motor, Fab içerikleri, müzik ve marka kendi lisanslarına tabidir. Hafif sürümün oyun kodu MIT lisanslıdır.</p><p>Harita verileri ODbL kapsamında.<br>© OpenStreetMap katkıda bulunanları</p><p class="note"><a href="lisanslar.txt" target="_blank" rel="noopener">İçerik lisansları</a><a href="NOTICES.txt" target="_blank" rel="noopener">Motor bildirimleri</a><br>'+light+'</p>';
       }
       screen.innerHTML='<div class="panel"><h2>'+title+'</h2>'+html+back+'</div>';
-      if(id('repo'))id('repo').href=REPOSITORY_URL;
       sync();
     }
+    if(view==='feedback'){focus(id('fb-text'));return}
     focus(screen.querySelector('[data-action="'+from+'"]')||screen.querySelector('[aria-pressed=true]')||actions()[0]);
   }
   function fail(reason){
     if(stopped)return;
-    stopped=true;running=false;sync();ui.hidden=false;ui.dataset.view='error';
+    stopped=true;running=false;sync();ui.hidden=false;ui.dataset.view='error';fab.hidden=true;
     screen.innerHTML='<div class="panel" role="alert"><p></p><p class="note">WebGPU ve donanım hızlandırması açık bir masaüstü Chrome kullan. Bu Mac’te Chrome 158 ile test edildi.</p>'+light+'<button class="back" data-action="reload">Yeniden dene</button></div>';
     screen.querySelector('p').textContent=reason;
     footer.innerHTML='';focus(actions()[0]);
@@ -100,9 +140,15 @@
       config.quality=+b.dataset.quality;sync(true);
       screen.querySelectorAll('[data-quality]').forEach(q=>q.setAttribute('aria-pressed',q===b));return;
     }
+    if(b.dataset.tur!==undefined){
+      screen.querySelectorAll('[data-tur]').forEach(q=>q.setAttribute('aria-pressed',q===b));return;
+    }
+    if(b.dataset.action==='fb-send'){sendFeedback();return}
+    if(b.dataset.action==='contribute')window.open(REPOSITORY_URL,'_blank','noopener');
     if(b.dataset.action)show(b.dataset.action);
   });
   ui.addEventListener('input',e=>{
+    if(e.target.id==='fb-text'){id('fb-count').textContent=e.target.value.length+' / 1000';return}
     const el=e.target,k=el.dataset.volume;
     if(k){config[k]=el.valueAsNumber;el.nextElementSibling.textContent='%'+config[k];sync(true)}
   });
@@ -128,7 +174,10 @@
   }
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(running&&e.code==='KeyG'&&!e.repeat){e.stopImmediatePropagation();e.preventDefault();lastMenu='pause';show('feedback');return}
     if(running&&e.key!=='Escape')return;
+    // Geri bildirim kutusunda yazı yazılabilsin; tuşlar oyuna da menüye de gitmesin.
+    if(e.target?.tagName==='TEXTAREA'&&e.key!=='Escape'&&e.key!=='Tab'){e.stopImmediatePropagation();return}
     e.stopImmediatePropagation();
     if(e.key==='Tab')return;
     e.preventDefault();

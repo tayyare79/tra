@@ -1,0 +1,19 @@
+// Örnek Cloudflare ayarı. Kendi hesabında yayınlamak için kopyala, database_id ve adresleri kendine göre değiştir.
+// Gizli değerler dosyaya yazılmaz: npx wrangler secret put IP_TUZU / SENKRON_ANAHTARI
+{
+  "name": "tra",
+  "compatibility_date": "2026-12-08",
+  "main": "./worker.js",
+  "assets": {
+    "directory": "../yayin",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "tra-geri-bildirim", "database_id": "<d1-veritabani-kimligi>" }
+  ],
+  "vars": {
+    "IZINLI_KOKENLER": "https://<oyun-adresi>",
+    "GUNLUK_TAVAN": "300"
+  }
+}
