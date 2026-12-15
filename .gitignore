@@ -70,3 +70,21 @@ Source/Models/*.glb
 Source/Models/Araclar.fbx
 Source/V6/CumhuriyetAgaci.fbx
 .claude/
+
+# Yerel sırlar, dağıtım durumu ve veritabanı kopyaları (2026-12-15 güvenlik denetimi)
+.dev.vars
+.dev.vars.*
+.npmrc
+.wrangler/
+wrangler.json
+wrangler.jsonc
+wrangler.toml
+!Browser/cloudflare/wrangler.example.jsonc
+.yayin-durum/
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+**/Quixel/
+**/Megascans/
+**/MS_*/

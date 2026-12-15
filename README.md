@@ -2,7 +2,7 @@
 
 Kordon'dan Konak'a sahil boyunca sipariş götür. Sarı işaretten paketi al, yeşil işarette teslim et. TRA tek kişilik, ücretsiz bir tarayıcı oyunudur. Oyuncu hesabı, reklam veya ödeme yok.
 
-**Planlanan GitHub adresi** `github.com/traturkiye/tra`. Depo ve oyun henüz yayında değil.
+**Oyna:** [tra.dorukyalcinsoy.workers.dev](https://tra.dorukyalcinsoy.workers.dev/) · **Depo:** `github.com/traturkiye/tra` · Güvenlik açığı bildirimi için [SECURITY.md](SECURITY.md).
 
 ## Yerelde oyna
 

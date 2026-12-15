@@ -26,9 +26,14 @@ def git(*args):
     return subprocess.check_output(['git', *args], cwd=ROOT)
 
 
+# Uzantısı genel listede olmayan ama bilerek depoda tutulan dosyalar.
+EXPLICIT_ALLOWED = {'Browser/cloudflare/schema.sql', 'Browser/cloudflare/wrangler.example.jsonc'}
+
+
 def check(path, data):
     p = Path(path)
-    if p.suffix not in ALLOWED and p.name not in {'.editorconfig','.gitignore','LICENSE','three-LICENSE','_headers'}:
+    if (p.suffix not in ALLOWED and path not in EXPLICIT_ALLOWED and
+        p.name not in {'.editorconfig','.gitignore','LICENSE','three-LICENSE','_headers'}):
         raise ValueError('Beklenmeyen dosya ' + path)
     if (len(data) > 25*MIB or data.startswith(b'version https://git-lfs') or
         re.search(r'(?i)(^|/)(fab|metahuman|megascans|citysample[^/]*|kaynak|work|yayin|referans|\.env[^/]*)/', path) or

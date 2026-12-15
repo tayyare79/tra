@@ -92,7 +92,7 @@
     }else{
       if(view==='settings'){
         title='Ayarlar';
-        const slider=(k,label)=>'<label class="setting">'+label+'<div><input type="range" aria-label="'+label+'" min="0" max="100" step="5" data-volume="'+k+'" value="'+config[k]+'"><output>%'+config[k]+'</output></div></label>';
+        const slider=(k,label)=>'<label class="setting">'+label+'<div><input type="range" aria-label="'+label+'" min="0" max="100" step="5" data-volume="'+k+'" value="'+(Number(config[k])||0)+'"><output>%'+(Number(config[k])||0)+'</output></div></label>';
         html='<div class="setting">Grafik kalitesi<div>'+['Düşük','Orta','Yüksek'].map((q,i)=>'<button data-quality="'+i+'" aria-pressed="'+(i===config.quality)+'">'+q+'</button>').join('')+'</div></div>'+
           slider('master','Ana ses')+slider('music','Müzik / radyo')+
           '<p class="note">Menüde fareyi veya yön tuşlarını kullan. Sürüşte W A S D, radyoyu açıp kapatmak için T.<br><span id="remember"></span></p>';
@@ -107,14 +107,14 @@
           '<p class="repo">github.com/traturkiye/tra</p>'+
           '<div class="links"><a href="'+REPOSITORY_URL+'" target="_blank" rel="noopener">Kaynak kodunu aç ↗</a>'+
           '<a href="'+REPOSITORY_URL+'/issues/new?template=katilim-basvurusu.yml" target="_blank" rel="noopener">Katılım başvurusu ↗</a>'+
-          '<a href="'+REPOSITORY_URL+'/issues?q=is%3Aissue+is%3Aopen+label%3Adeneme" target="_blank" rel="noopener">Deneme işleri ↗</a></div>'+
+          '<a href="'+REPOSITORY_URL+'/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22" target="_blank" rel="noopener noreferrer">Deneme işleri ↗</a></div>'+
           '<p class="note">Oyunda bir hata gördüysen Geri bildirim düğmesini kullan.</p>';
       }else if(view==='feedback'){
         title='Geri bildirim';
         html='<div class="setting">Tür<div>'+[['hata','Hata'],['oneri','Öneri'],['diger','Diğer']].map(([v,l],i)=>'<button data-tur="'+v+'" aria-pressed="'+(i===0)+'">'+l+'</button>').join('')+'</div></div>'+
           '<label class="fb"><span>Ne gördün, ne önerirsin?</span><textarea id="fb-text" maxlength="1000" rows="5" placeholder="Örnek: Gündoğdu’da motor bankın içinden geçti."></textarea><small id="fb-count">0 / 1000</small></label>'+
           '<input id="fb-site" class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">'+
-          '<p class="note">Mesajın herkese açık bir GitHub kaydına dönüşür. Adını, telefonunu veya e-postanı yazma.</p>'+
+          '<p class="note">Mesajın oyun sürümü, tarayıcı türü ve ekran boyutuyla ekibe gider. İncelendikten sonra herkese açık bir GitHub kaydına dönüşebilir. Adını, telefonunu, e-postanı veya başkalarının bilgilerini yazma.</p>'+
           '<button class="primary" data-action="fb-send">Gönder</button><p id="fb-status" role="status"></p>';
         fbOpened=performance.now();
       }else if(view==='about'){
