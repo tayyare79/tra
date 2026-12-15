@@ -104,6 +104,9 @@ void AKuryeSokak::Kur(bool Kordon)
 		if(Ad==TEXT("KarsiyakaUfuk") || Ad==TEXT("TenteKafe") || Ad==TEXT("IskeleVapur") || Ad==TEXT("Palmiyeler") || Ad==TEXT("Araclar")) It->SetActorHiddenInGame(true);
 		if(Ad=="AtliAnit")
   {
+   // Only place a physical barrier when the private plinth is in the map.
+   auto* Kaide=Engel("AtliAnit",Anit::Merkez.X,Anit::Merkez.Y,Anit::X,Anit::Y,Anit::H);
+   Kaide->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
    It->SetCanBeDamaged(false);
    C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
   }

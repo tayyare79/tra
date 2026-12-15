@@ -192,7 +192,7 @@ FVector AKuryeMotor::Supur(FVector P,FRotator Donus,FVector Delta)
    Speed*=.17f;
    break;
   }
-  if(H.GetComponent() && (H.GetComponent()->ComponentHasTag("Bayrak") || H.GetComponent()->ComponentHasTag("Cami")))
+  if(H.GetComponent() && (H.GetComponent()->ComponentHasTag("AtliAnit") || H.GetComponent()->ComponentHasTag("Bayrak") || H.GetComponent()->ComponentHasTag("Cami")))
   {
    P+=N*(H.bStartPenetrating?H.PenetrationDepth+.5:.35);
    if(!H.bStartPenetrating)P+=Delta*H.Time;
