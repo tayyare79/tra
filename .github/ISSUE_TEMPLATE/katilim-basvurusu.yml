@@ -1,0 +1,57 @@
+name: Katılım başvurusu
+description: Gönüllü olarak bir deneme işi ve ekip rolü için başvur.
+title: "[Katılım] "
+labels: ["katılım"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Başvurun ve yanıtların herkese açık görünür. Telefon, e-posta, adres veya başka kişisel bilgi yazma.**
+        Bağlantılarını da kontrol et. Katılım gönüllüdür, ücret ödenmez. Başvuru otomatik kabul sağlamaz.
+  - type: dropdown
+    id: alan
+    attributes:
+      label: Hangi alanlarla ilgileniyorsun?
+      multiple: true
+      options:
+        - Harita ve şehirler
+        - Oynanış ve NPC yapay zekası
+        - Grafik ve performans
+        - Ses ve şiveler
+        - Unreal/C++
+        - Web/three.js
+        - Topluluk ve belgeler
+    validations:
+      required: true
+  - type: dropdown
+    id: deneyim
+    attributes:
+      label: Seçtiğin alanda deneyim düzeyin nedir?
+      options:
+        - Yeni başlıyorum
+        - Küçük denemeler yaptım
+        - Proje deneyimim var
+        - Başkalarının çalışmalarını da inceleyebilirim
+    validations:
+      required: true
+  - type: input
+    id: zaman
+    attributes:
+      label: Haftada yaklaşık ne kadar zaman ayırabilirsin?
+      placeholder: Haftada iki saat veya değişken
+    validations:
+      required: true
+  - type: input
+    id: ornek
+    attributes:
+      label: Daha önce yaptığın bir işin herkese açık bağlantısı (isteğe bağlı)
+      description: Yalnız paylaşma hakkın olan ve kişisel bilgi içermeyen bir örnek ekle.
+    validations:
+      required: false
+  - type: textarea
+    id: neden
+    attributes:
+      label: Neden katılmak istiyorsun?
+      description: Oyunda neyi geliştirmek veya öğrenmek istediğini kısaca anlat.
+    validations:
+      required: true

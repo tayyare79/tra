@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRA · Kordon</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="vendor/three.module.min.js">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud">
+<header><svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"><path d="m8 16 17-10 17 10-17 10zM8 16v17l17 10 17-10V16M25 26v17M17 11l17 10v8"/><path d="M0 24h13M1 31h9"/></svg><div>TRA<small id="area">Kordon, Alsancak</small></div></header>
+<section id="nav"><svg viewBox="0 0 40 40"><path id="arrow" d="M20 34V6M9 17 20 6l11 11"/></svg><div><small id="task">Rota asistanı</small><b id="target"></b></div><strong id="distance"></strong></section>
+<aside>
+<div class="stat"><div><small>Süre</small><b id="timer">05:00</b></div><div><small>Teslimat</small><b id="done">0</b></div><div><small>Kazanç</small><b id="cash">0 ₺</b></div></div>
+<div id="orders"><div class="line"><strong>Siparişler</strong><small id="total"></small></div><div id="list"></div><small id="save"></small></div>
+</aside>
+<div id="mapbox"><canvas id="map" width="500" height="352"></canvas><div id="road"></div></div>
+<div id="drive"><div id="speed">0</div><div>km/sa</div><div class="meter"><div id="bar"></div></div></div>
+<div id="notice" hidden></div>
+<div id="keys"><span><kbd>W</kbd> Gaz</span><span><kbd>A D</kbd> Dön</span><span><kbd>S</kbd> Fren</span><span><kbd>Shift</kbd> Kayma</span><span><kbd>T</kbd> Gece</span><span><kbd>C</kbd> Kamera</span><span><kbd>M</kbd> Harita</span><span><kbd>G</kbd> Gezi</span></div>
+<button id="auto"></button>
+</div>
+<footer><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap katkıda bulunanları</a> · <a href="data/" target="_blank" rel="noopener">ODbL</a> · <a href="assets/LISANSLAR.md" target="_blank" rel="noopener">Lisanslar</a><span id="fps"></span></footer>
+<div id="tour" hidden><b id="landmark"></b><small>G Sonraki durak · C Sürüşe dön · H Gizle</small></div>
+<div id="loading">TRA<small id="progress">Kordon hazırlanıyor...</small><progress id="meter" value="0" max="1"></progress></div>
+<dialog id="summary"><h2></h2><p></p><button id="again">Yeni vardiya</button> <button id="demo">Demoyu izle</button></dialog>
+<script>
+function report(e){document.querySelector('#loading').hidden=false;document.querySelector('#progress').textContent=String(e)}
+addEventListener('error',e=>report(e.message));addEventListener('unhandledrejection',e=>report(e.reason));
+</script>
+<script src="js/route.js"></script>
+<script src="js/driving.js"></script>
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.min.js","@dimforge/rapier3d-compat":"./vendor/rapier.mjs","three-mesh-bvh":"./vendor/bvh.js","meshoptimizer":"./vendor/meshopt.js","postprocessing":"./vendor/postprocessing.js"}}
+</script>
+<script src="js/physics.js"></script>
+<script src="js/dispatch.js"></script>
+<script type="module">
+try {
+  await import('./js/main.js');
+} catch (error) {
+  report(error.message.includes('fetch') || location.protocol==='file:' ?
+    'Yerel dosyalar yüklenemedi. Proje kökünden HTTP sunucusunu başlatıp sayfayı yenile.' : error.message);
+  console.error(error);
+}
+</script>
+</body>
+</html>

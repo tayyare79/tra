@@ -1,0 +1,33 @@
+/*
+  Content-Security-Policy: frame-ancestors 'self' https://isgucyapayzeka.com https://www.isgucyapayzeka.com
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
+
+/js/*
+  Cache-Control: no-cache
+
+/style.css
+  Cache-Control: no-cache
+
+/data/*
+  Cache-Control: public, max-age=300, must-revalidate
+
+/vendor/*
+  Cache-Control: public, max-age=86400
+
+/assets/*.jpg
+  Cache-Control: public, max-age=86400
+
+/assets/*.webp
+  Cache-Control: public, max-age=86400
+
+/assets/*.glb
+  Cache-Control: public, max-age=3600
+
+/assets/simgeler/optional.json
+  Cache-Control: no-cache

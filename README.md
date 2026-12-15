@@ -1,0 +1,34 @@
+# TRA | İzmir Kurye
+
+Kordon'dan Konak'a sahil boyunca sipariş götür. Sarı işaretten paketi al, yeşil işarette teslim et. TRA tek kişilik, ücretsiz bir tarayıcı oyunudur. Oyuncu hesabı, reklam veya ödeme yok.
+
+**Planlanan GitHub adresi** `github.com/traturkiye/tra`. Depo ve oyun henüz yayında değil.
+
+## Yerelde oyna
+
+Python 3 ile depo kökünden hafif sürümü başlat. WebGL 2 destekli tarayıcıda [yerel oyunu aç](http://127.0.0.1:8764/). W gaz, A ve D yön, S fren. Çıkmak için terminalde Ctrl+C.
+
+```sh
+python3 lite/tools/serve.py
+```
+
+![Hafif sürümde İzmir kıyısında ilk teslimat](lite/docs/gorseller/surus.webp)
+
+| Sürüm | Bu depodaki içerik | Gerekenler |
+|---|---|---|
+| Ana oyun | [Kordon.uproject](Kordon.uproject), [C++](Source/Kordon/), [ayarlar](Config/), [haritalar](Content/Maps/), [üretim araçları](Scripts/) ve [tarayıcı menüsü](Browser/) | Unreal 5.9 kaynak motoru, Wasm SDK ve yerelde edinilen içerik. Derlenmiş oyunda WebGPU ve site yalıtımı gerekir. |
+| [Hafif oyun](lite/README.md) | three.js, Rapier, yerel haritalar ve modeller | Kaynak kopyasından doğrudan oynanır. Kendi sürüşü, gezi kamerası ve [testleri](lite/kontrol/OYNANIS.md) var. |
+
+Ana sürümde Oyna, Kontroller, Ayarlar, Katkı ver ve Hakkında menüleri var. Esc duraklatır. WebGPU yoksa hafif oyun seçilebilir. Ana oyunun tamamı yalnız bu depoyu indirerek üretilemez. [Bakımcı derlemesi](docs/DERLEME.md) ve [Fab listesi](FAB_VARLIKLARI.md) eksik girdileri açıklar.
+
+## Ekibe katıl
+
+Depo açılınca **Issues → New issue → Katılım başvurusu** yolunu izle. Başvuru herkese açıktır. Telefon, e-posta ve adres yazma. Bir [deneme işi](docs/ILK_ISLER.md) seçip bakımcıyla kapsamını netleştir. Katılım gönüllüdür, ücret ödenmez. Ekip rolleri inceleme ile verilir.
+
+[Başvuru ve seçim](docs/KATILIM.md) · [Katkı rehberi](CONTRIBUTING.md) · [Yönetim](GOVERNANCE.md) · [Davranış kuralları](CODE_OF_CONDUCT.md) · [Yol haritası](ROADMAP.md)
+
+## Lisans ve yayın
+
+TRA'nın özgün kodu [MIT](LICENSE). © [OpenStreetMap katkıda bulunanları](https://www.openstreetmap.org/copyright), harita verileri [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Unreal, Fab ve diğer içeriklerin ayrı koşulları var.
+
+[Dağıtım kapsamı](ACIK_KAYNAK_NOTU.md) · [Hafif sürüm lisansları](lite/public/assets/LISANSLAR.md) · [Hassas içerik](docs/HASSAS_ICERIK.md) · [Statik yayın](deploy/README.md)
