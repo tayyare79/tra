@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const REPOSITORY_URL = 'https://github.com/traturkiye/tra';
-  const VERSION = '2026.12.15';
+  const VERSION = '2026.12.15-t36';
   const FEEDBACK_API = '/api/geri-bildirim';
   const key='tra.izmir.v1';
   const id=s=>document.getElementById(s), ui=id('tra'), screen=id('screen'), footer=id('foot');
@@ -214,6 +214,8 @@
     id('phase').textContent='Oyun hazırlanıyor';
   });
   const fmt=n=>(n/1e6).toFixed(1).replace('.',',');
+  const tips=[id('ipucu').textContent,'Yaya geçidinde öncelik yayaların.','Kırmızı ışıkta dur, yeşil yanana kadar bekle.'];
+  const start=performance.now();
   let high=0, ready=false;
   let tier=new URLSearchParams(location.search).get('tier');
   window.addEventListener('ue-webgpu-tier',e=>{tier=e.detail.tier});
@@ -221,6 +223,8 @@
   function load(){
     if(stopped)return;
     if(document.body.dataset.cover==='error'||id('error-text')?.textContent.trim())return fail('Oyun başlatılamadı. Bağlantıyı, boş alanı ve grafik desteğini kontrol et.');
+    const tip=tips[Math.floor((performance.now()-start)/3000)%tips.length];
+    if(id('ipucu')&&id('ipucu').textContent!==tip)id('ipucu').textContent=tip;
     const boot=window.ueBootDownload;
     if(boot?.total){
       // UE adds the renderer-specific shaders after the initial file list.

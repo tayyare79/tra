@@ -4,6 +4,10 @@ Kordon'dan Konak'a sahil boyunca sipariş götür. Sarı işaretten paketi al, y
 
 **Oyna:** [tra.dorukyalcinsoy.workers.dev](https://tra.dorukyalcinsoy.workers.dev/) · **Depo:** `github.com/traturkiye/tra` · Güvenlik açığı bildirimi için [SECURITY.md](SECURITY.md).
 
+## 18+ ve trafik kuralları
+
+Oyun 18 yaş ve üzeri içindir. Yaş onayı yalnızca cihazda saklanır. Ana oyunda kırmızı ışıkta dur, yayalara yol ver. İhlaller ceza, yayaya yol vermek ve ihlalsiz teslimat bonus getirir.
+
 ## Yerelde oyna
 
 Python 3 ile depo kökünden hafif sürümü başlat. WebGL 2 destekli tarayıcıda [yerel oyunu aç](http://127.0.0.1:8764/). W gaz, A ve D yön, S fren. Çıkmak için terminalde Ctrl+C.

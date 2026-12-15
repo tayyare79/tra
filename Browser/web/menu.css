@@ -88,3 +88,14 @@
 #fb-fab:hover,#fb-fab:focus-visible{background:#ff805d;color:#081820;outline:none}
 #tra:is([data-view=settings],[data-view=controls],[data-view=about],[data-view=contribute],[data-view=feedback],[data-view=error]):before{background:linear-gradient(90deg,#081820 22%,rgba(8,24,32,.91) 42%,transparent 72%),linear-gradient(0deg,#081820bb,transparent 22%)}
 @media(max-aspect-ratio:4/3){#tra:not([data-view=load],[data-view=home]):before{background:#081820ce}}
+
+#tra [hidden]{display:none!important}
+#tra:is([data-view=age],[data-view=rules]):before{background:linear-gradient(90deg,#081820 22%,#081820ec 42%,transparent 78%),linear-gradient(0deg,#081820ad,transparent 35%)}
+#tra .gate{max-width:28em;line-height:1.55}
+#tra .gate h2{font-size:2.15em;letter-spacing:-.035em;line-height:1.15}
+#tra .gate h2:before{content:"";display:block;width:1.5em;height:.13em;background:var(--hot);margin-bottom:.78em}
+#tra .gate p{margin:1.15em 0 1.65em;color:var(--light);text-wrap:pretty}
+#tra .gate button{width:min(17em,100%)}
+#tra #ret{color:var(--mute)}
+#tra #ipucu{margin-top:2em;color:var(--light);font-size:.95em}
+@media(max-width:900px){#tra:is([data-view=age],[data-view=rules]):before{background:#081820dd}}

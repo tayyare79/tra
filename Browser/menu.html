@@ -1,4 +1,4 @@
-<main id="tra" data-view="load" lang="tr">
+<main id="tra" data-view="age" lang="tr">
   <div class="photo"></div>
   <header><span class="plate"><b>TR</b>35</span> İZMİR KURYE <i></i> <span id="edition">TARAYICI SÜRÜMÜ</span></header>
   <section class="stage">
@@ -10,10 +10,22 @@
       <path fill="var(--hot)" d="M4 45h34l-2 10H2zm-3 18h29l-2 10H0z"/></svg></h1>
       <p>Türkiye'nin açık kaynak açık dünyası · İzmir</p>
     </div>
-    <div id="screen">
+    <section id="yas" class="gate" aria-labelledby="yas-baslik">
+      <h2 id="yas-baslik">18 Yaş ve Üzeri</h2>
+      <p>Bu oyun 18 yaş ve üzeri oyuncular içindir. Oyun kurgudur ve gerçek kişi ve olaylarla ilgisi yoktur.</p>
+      <button class="primary" id="onay">18 yaşımı doldurdum</button>
+      <button id="ret">Çık</button>
+    </section>
+    <section id="kural" class="gate" aria-labelledby="kural-baslik" hidden>
+      <h2 id="kural-baslik">Trafik Kuralları</h2>
+      <p>Oyundaki hiçbir davranışı gerçek hayatta örnek alma. Gerçek trafikte kask tak, hız sınırına ve trafik ışıklarına uy, yayalara öncelik ver.</p>
+      <button class="primary" id="devam">Devam et</button>
+    </section>
+    <div id="screen" hidden>
       <div id="statusrow"><span id="phase" role="status">Tarayıcı kontrol ediliyor</span><b id="pct">%0</b></div>
       <progress max="100" value="0" aria-label="Oyun indirmesi"></progress>
       <div class="subline"><span id="mb">0 MB</span><span id="gpu">WebGPU</span></div>
+      <p id="ipucu">Yola çıkmadan önce kaskını tak.</p>
     </div>
   </section>
   <aside class="coast" aria-label="İzmir sahil rotası">
@@ -22,6 +34,5 @@
     <g fill="currentColor"><circle cx="129" cy="10" r="5"/><circle cx="266" cy="10" r="5"/><circle cx="391" cy="10" r="5"/></g>
     <circle cx="9" cy="10" r="8" fill="var(--hot)" stroke="white" stroke-width="2"/></svg>
   </aside>
-  <footer id="foot"><a href="./hafif/">Hafif sürümü dene ↗</a></footer>
+  <footer id="foot" hidden><a href="./hafif/">Hafif sürümü dene ↗</a></footer>
 </main>
-<script src="menu.js"></script>

@@ -1,5 +1,6 @@
 """Prepare a private static site from a local UE archive. No network access."""
 from pathlib import Path
+from kapili import kapili
 import gzip,hashlib,shutil,json,sys
 base=Path(__file__).resolve().parent
 src=base/'work/archive/Wasm'
@@ -60,7 +61,8 @@ html=html.replace('</head>','''<link rel="stylesheet" href="menu.css">
 </script></head>''')
 hook='<script src="wasm-gate.js"></script>'
 assert hook in html and 'name="ue-query-args" content="all"' not in html
-html=html.replace(hook,hook+'\n'+(base/'menu.html').read_text())
+menu=(base/'menu.html').read_text()
+html=kapili(html,menu)
 html=html.replace('const lock = () => {','const lock = () => { return;')
 def wire(e):return sum(x['size'] for x in e['parts']) if e.get('parts') else e['size']
 needed=sum(wire(e) for e in entries if '/Binaries/Wasm/' in e['url'] or '/Content/Paks/' in e['url'])
@@ -77,6 +79,8 @@ assert json.loads((light/'public/assets/simgeler/optional.json').read_text())==[
 assert not (light/'public/assets/simgeler/anit.glb').exists()
 shutil.copyfile(light/'docs/gorseller/surus.webp',out/'sahil.webp')
 shutil.copytree(light/'public',out/'hafif',ignore=shutil.ignore_patterns('_headers','.*'))
+litepage=out/'hafif/index.html'
+litepage.write_text(kapili(litepage.read_text(),menu,True))
 shutil.copyfile(light/'LICENSE',out/'hafif/LICENSE.txt')
 credits=['ACIK_KAYNAK_NOTU.md','FAB_VARLIKLARI.md','lite/public/assets/LISANSLAR.md','LICENSE']
 (out/'lisanslar.txt').write_text('\n\n'.join((base.parent/f).read_text() for f in credits))
