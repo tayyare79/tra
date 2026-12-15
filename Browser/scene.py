@@ -19,5 +19,30 @@ place('V6/KiyiHat')
 place('Modeller/SaatKulesi',650,-61000,15,30.4)
 place('Sokak/Yali',-1500,-60150,11,180)
 place('Sokak/Konak',9150,-62300,-6)
+# The Wasm renderer uses the fallback mesh. One error budget over an
+# entire neighbourhood collapses window frames, canopies and street trees.
+for district in ('Gundogdu','Cumhuriyet','Bulvar','Konak'):
+ mesh=A.load_asset('/Game/V6/Blok'+district)
+ settings=mesh.get_editor_property('nanite_settings')
+ u.log('TRA before '+district+' '+str(settings)+' vertices='+str(mesh.get_num_vertices(0)))
+ settings.set_editor_property('fallback_target',u.NaniteFallbackTarget.RELATIVE_ERROR)
+ settings.set_editor_property('fallback_relative_error',0.035)
+ mesh.set_editor_property('nanite_settings',settings)
+ assert A.save_loaded_asset(mesh,False)
+ u.log('TRA after '+district+' vertices='+str(mesh.get_num_vertices(0)))
+
+# All five private assets are local. The base already uses world coordinates.
+parts=['V6/AtliAnit','Anit/Suvari','Anit/R_front','Anit/R_sag','Anit/R_sol']
+if all(A.does_asset_exist('/Game/'+part) for part in parts):
+ for part in parts:
+  base=part==parts[0]
+  mesh=A.load_asset('/Game/'+part)
+  u.log('TRA monument '+part+' '+str(mesh.get_bounds())+' vertices='+str(mesh.get_num_vertices(0)))
+  if base:
+   place(part)
+  else:
+   place(part,1200,-40900,9)
+elif any(A.does_asset_exist('/Game/'+part) for part in parts):
+ raise RuntimeError('Incomplete monument assets')
 assert L.save_current_level()
 u.log('TRA scene OK')

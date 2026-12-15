@@ -58,7 +58,24 @@ void AKuryeSokak::Meydanlar()
  Taban(3470,-45800,2690,22300,9);
  Taban(-2850,-45800,2340,22300,11);
  for(const auto& B:Cepheler)
-  Engel("Bina",B[0]-1000,(B[1]+B[2])*.5,1000,(B[1]-B[2])*.5,2200);
+ {
+  const double Y=(B[1]+B[2])*.5, RY=(B[1]-B[2])*.5;
+  Engel("Bina",B[0]-1000,Y,1000,RY,2200);
+  // v6city.py: 1.73 m cornice, extended to 2.88 m at cafes and markets.
+  // Shorten the spring arm under the overhang without blocking the pavement.
+  const bool Tente=Y>-35900 || Y<-57100;
+  const double RX=Tente?144.:86.5;
+  auto* Sacak=NewObject<UBoxComponent>(this);
+  Sacak->SetupAttachment(RootComponent);
+  Sacak->SetRelativeLocation(FVector(B[0]+RX,Y,Tente?292.:317.));
+  Sacak->InitBoxExtent(FVector(RX,RY,Tente?32.:6.));
+  Sacak->SetGenerateOverlapEvents(false);
+  Sacak->SetCanEverAffectNavigation(false);
+  Sacak->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+  Sacak->SetCollisionResponseToAllChannels(ECR_Ignore);
+  Sacak->SetCollisionResponseToChannel(ECC_Camera,ECR_Block);
+  Sacak->RegisterComponent();
+ }
  Engel("Bina",-4700,-61050,104,540,1400);
  for(int S:{-1,1})Engel("Bina",-3500,-61050+440*S,1200,25,500);
  for(int Y=-23500;Y>-67100;Y-=100)
