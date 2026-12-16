@@ -12,11 +12,13 @@ python3 -B Scripts/t38_test.py
 python3 -B Scripts/t38_esnaf.py --test
 ```
 
-Tam yerel projede önce F2 simgelerini, ardından Blender ile [vitrin ve katları](../Scripts/t38_detay.py) ve [yolcu teknelerini](../Scripts/t38_deniz.py) üret. Unreal içinde [t38_kaplama.py](../Scripts/t38_kaplama.py) iki grubu da içe alır. Ana materyaller ve eski oyun varlıkları tam kurulum gerektirir. Tabelalar için yerel Arial Bold, Arial Narrow Bold ve Georgia Bold kullanıldı. Yazı tipi ve model dosyaları depoya dahil edilmez.
+Tam yerel projede önce F2 simgelerini, ardından Blender ile [vitrin ve katları](../Scripts/t38_detay.py) ve [yolcu teknelerini](../Scripts/t38_deniz.py) üret. Ardından [Gar betiğini](../Scripts/t38_gar.py) çalıştır. Bu adım F2 harflerini aynı konumda ayrı örgüye taşır. Yalnız yazının gölgesi kapatılır. Unreal içinde [t38_kaplama.py](../Scripts/t38_kaplama.py) üç grubu içe alır. Ana materyaller ve eski oyun varlıkları tam kurulum gerektirir. Tabelalar için yerel Arial Bold, Arial Narrow Bold ve Georgia Bold kullanıldı. Yazı tipi ve model dosyaları depoya dahil edilmez.
+
+**Tabela kontrolü.** Yerleşim testi aynı metni taşıyan ayrı tabelalar arasında 10 m arar. Tek direğin iki yüzü bir tabeladır. Oyun içinde `-T38Test` ile modellerin son konumları, tekil levhaların sayıları ve Gar harflerinin gölge ayarı sınanır. Beklenen kayıt `F3 TABELA PASS`. Kordon çiminde bank önü ve yürüyüş izleri dünya konumundan hesaplanır. Körfez malzemesi güneye giderken eski değerlerine döner.
 
 **Körfez.** Açık denizde 440 saniyelik rota korunuyor. Konak'taki klasik vapur ve Alsancak'taki katamaran 154 saniyede bir kendi iskelelerine dönüyor. İki halat sabitlenince geçiş başlıyor. Ana rotaya `-T38VapurTest` eklenirse her iskelede 9.241 örnekte açıklık, hız, yalpa, halat ve köprü sırası kontrol edilir. Beklenen kayıt `F3 DENIZ devir=440 hata=0`.
 
-**F5 için.** `python3 -B Scripts/t38_web.py MAC_PROJESI YENI_KLASOR` bu sürümde 27 kaynak ve 85 özel pişirme girdisiyle `t38-f3.json` oluşturur. Özel web projesinde `KuryeSes.cpp` yerinde kalır. `KuryeSes.h` web sürümünden, `Sehir.cpp` ise yerel sesleri korumak için Mac projesinden alınır. Açık depodaki `Sehir.cpp` boş ses bankası kontrolünü korur. F4 sonrasında girdileri yeniden çıkar. `/Game/Genis` pişirme ayarını, özel haritayı ve web menüsünü koru. Genel erişime açık sürüm için [hassas içerik kuralı](HASSAS_ICERIK.md) geçerli. Betik yayın yapmaz.
+**F5 için.** `python3 -B Scripts/t38_web.py MAC_PROJESI YENI_KLASOR` bu sürümde 27 kaynak ve 88 özel pişirme girdisiyle `t38-f3.json` oluşturur. Özel web projesinde `KuryeSes.cpp` yerinde kalır. `KuryeSes.h` web sürümünden, `Sehir.cpp` ise yerel sesleri korumak için Mac projesinden alınır. Açık depodaki `Sehir.cpp` boş ses bankası kontrolünü korur. F4 sonrasında girdileri yeniden çıkar. `/Game/Genis` pişirme ayarını, özel haritayı ve web menüsünü koru. Genel erişime açık sürüm için [hassas içerik kuralı](HASSAS_ICERIK.md) geçerli. Betik yayın yapmaz.
 
 ## t38 F2
 

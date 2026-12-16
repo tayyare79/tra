@@ -37,6 +37,15 @@ for bno,(first,count,h,levels,typ,far) in enumerate(blocks):
    front.append((j,i,center,normal,yaw,L/n,cafe,ks,n,typ))
 # Place the signed premises that can be attached to the actual pick-up sites.
 assigned={}
+# Count a physical board once, including two-sided blades. Text on counters
+# and product labels is not a second storefront. Coordinates in game metres.
+letters=collections.defaultdict(list)
+def label(key,p,required=True):
+ if any(dist(p,q)<10.02 for q in letters[key]):
+  if required:raise AssertionError(('10 m içinde ikinci tabela',key,p))
+  return False
+ letters[key].append(p)
+ return True
 for i,k in enumerate([18,17,19,0]):
  nearest=min((dist(row[2],stops[i]),no)for no,row in enumerate(front)if no not in assigned)
  if nearest[0]<16:
@@ -69,6 +78,8 @@ for no,(j,i,p,norm,yaw,width0,cafe,ks,n,typ) in enumerate(front):
   return True
  blade={1:0,4:1,9:2,2:3,6:4,8:0,14:1,16:1,17:0,18:3,19:1}.get(shop,-1)
  if (i>0 and i%2) or not cafe and z.random()<.67:blade=-1
+ if shop not in (10,11,12,13):label(('vitrin',shop),shift(p,norm,.656))
+ if blade>=0 and not label(('askı',blade),shift(p,norm,1.267,-min(width0,3.72)*.436),False):blade=-1
  stalls.append((j,i,shop,blade))
  if not cafe:continue
  if food and width0>2.62:
@@ -133,6 +144,9 @@ assert all(r.distance(road)>=1.8 and r.distance(pedAxis)>=3.55 for r in taken)
 assert all(r.distance(access)>.85 and r.distance(yaya)>.39 for r in taken)
 assert all(2.25<row[5]<5.2 for row in front)
 assert len(assigned)==4 and {row[2] for row in stalls}==set(range(20))
+least=min(dist(p,q) for items in letters.values() for i,p in enumerate(items) for q in items[:i])
+assert least>=10
+print('F3 TABELA PASS 10 m, vitrin ve askı',sum(map(len,letters.values())),'en yakın %.3f m'%least)
 print('vitrin',len(stalls),'mağaza türleri',dict(collections.Counter(k for j,i,k,m in stalls)))
 print('zemin',len(repairs),'eşya',len(loc),dict(collections.Counter(v[3]for v in loc)),'ağaç',len(canopy))
 print('yol kenarı %.3f, yaya aksı %.3f, kurye erişimi %.3f, yaya çizgisi %.3f'%tuple(min(r.distance(g0) for r in taken)for g0 in (road,pedAxis,access,yaya)))

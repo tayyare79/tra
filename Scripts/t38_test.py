@@ -128,3 +128,55 @@ for pitch,height,offset in [(-35,5.9,5.19),(-10,3.11,6.23),(20,.85,6.22),(-10,3.
 assert not result['açık']
 print('tarama',len(sample),'konum, en çok 20 m aralık, 12 yön, 4 kamera, 15 ışın',sum(result.values()),dict(result))
 print('SINIR GEOMETRİ PASS')
+
+# Audit whole sign texts, not individual words such as KAFE in a longer name.
+# The coordinates in Esnaf.inl are bay indices, so recover the centre and
+# projected sign offsets from the actual face. A two-sided blade counts once.
+import ast,re,unicodedata
+def names(script,first):
+ tree=ast.parse((R/'Scripts'/script).read_text())
+ for v in ast.walk(tree):
+  if not isinstance(v,ast.List):continue
+  try:items=ast.literal_eval(v)
+  except (ValueError,TypeError):continue
+  if items and isinstance(items[0],tuple) and items[0][0]==first:return items
+ raise AssertionError(first)
+titles=names('t38_detay.py','Sokak Fırını')
+blades=names('t38_detay.py','KAFE')
+boards=names('t38_simge.py','P')
+boards[3]=('KIBRIS ŞEHİTLERİ CADDESİ',)
+points=collections.defaultdict(list)
+def put_sign(text,p):
+ key=''.join(unicodedata.normalize('NFC',text.replace('i','İ').upper()).split())
+ for old in points[key]:assert dist(p,old)>=10,('Çift tabela',text,p,old)
+ points[key].append(p)
+source=(C/'Mahalle.cpp').read_text()
+geometry=(R/'Scripts/t38_simge.py').read_text()
+assert source.count('Koy("GarYazi",')==source.count('Koy("Gar",')==1
+assert geometry.split('def gar():')[1].split('def gates():')[0].count('yaz(')==1
+put_sign('ALSANCAK GARI',station(.56,8))
+for (x,y,deg,w0),name in zip(gates,['KÜLTÜRPARK LOZAN KAPISI','KÜLTÜRPARK MONTRÖ KAPISI','KÜLTÜRPARK 9 EYLÜL KAPISI']):
+ put_sign(name,(x,y))
+put_sign(boards[1][0],ab(gate))
+# A physical P sign can have two opposing faces on one post.
+for j,entry in enumerate(entries):
+ center=m(entry)
+ rot=radians(entry[2]*.01)
+ booth=shift(center,rot,.55,-3.91)
+ put_sign(boards[0][0],shift(booth,rot,-2.33,6.42) if j==1 else shift(center,rot,0,2.38))
+ if j<4:put_sign('OTOPARK',shift(booth,rot,-1.161))
+poles=re.findall(r'Levha\(\{(-?\d+),(-?\d+),14\},(\d+),',source)
+assert sorted(int(k) for x,y,k in poles)==[2,3,3,4]
+for x,y,k in poles:put_sign(boards[int(k)][0],(-int(x)*.01,-int(y)*.01))
+rows=(C/'Esnaf.inl').read_text().split('int Vitrin[][4]={')[1].split('};')[0]
+storefronts=[tuple(map(int,z.split(',')))for z in re.findall(r'\{([\d,-]+)\}',rows)]
+counts=collections.Counter(v[0] for v in storefronts)
+assert len(storefronts)==2683
+for j,i,k,b in storefronts:
+ a,b1=m(faces[j]),m(faces[j][2:])
+ length=dist(a,b1)/counts[j]
+ t=angle(a,b1)
+ q0=shift(a,t,length*(i+.5))
+ if titles[k]:put_sign(titles[k][0],shift(q0,t-pi/2,.656))
+ if b>=0:put_sign(blades[b][0],shift(q0,t-pi/2,1.267,-min(length,3.72)*.436))
+print('F3 TABELA PASS 10 m',sum(map(len,points.values())),'tabela',len(points),'metin')

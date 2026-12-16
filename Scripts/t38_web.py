@@ -16,7 +16,7 @@ assets={
  'Modeller':'AydinlatmaBank Babalar Cephe6 Cephe13 Cephe20 OSMYapilar',
  'Sokak':'KordonTente IskeleYeni OtoInci OtoDenim OtoVisne OtoTaksi',
  'V6':'BlokGundogdu',
- 'Genis':'Cinar Gar Kulube Levha0 Levha1 Levha2 Levha3 Levha4 Lozan Montro Eylul Parasut Kafe Yuzey'
+ 'Genis':'Cinar Gar GarYazi GarSiva KordonOtu Kulube Levha0 Levha1 Levha2 Levha3 Levha4 Lozan Montro Eylul Parasut Kafe Yuzey'
 }
 assets['Genis']+=' '+' '.join('Kat'+str(n)for n in range(14))+' '+' '.join('Dukkan'+str(n)for n in range(20))
 assets['Genis']+=' Dograma Pruva Klima Canak Menu Aski0 Aski1 Aski2 Aski3 Aski4 SaksiEv Pano Ilan Konteyner MotorEv SkuterEv Oturma0 Oturma1 Sofra Fincan Klasik Katamaran Halat Kopru'

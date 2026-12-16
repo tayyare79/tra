@@ -197,6 +197,8 @@ private:
 	bool Yakinda(FYaya& Y,FVector P,float Dt);
 	void Otur(FVector P,float Yon,int Tip,float Evre);
 	bool bKordon=false;
+ UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> KorfezSuyu;
+ float SuKarisim=-1;
 	TArray<FYaya> Yayalar;
 	TArray<FArac> Araclar;
 	Chaos::FSimpleSuspensionConfig Amortisor;

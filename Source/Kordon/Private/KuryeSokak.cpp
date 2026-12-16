@@ -5,6 +5,7 @@
 #include "KuryeSes.h"
 #include "KordonAssets.h"
 #include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Components/BoxComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMeshActor.h"
@@ -117,6 +118,8 @@ void AKuryeSokak::Kur(bool Kordon)
   {
    // Continue the original water surface north of the harbour. Reuse all
    // material slots to keep the old and new portions under the same light.
+   // Share the optical parameters on both halves. Leave the engine parent intact.
+   KorfezSuyu=C->CreateDynamicMaterialInstance(0);
    auto* Koy=NewObject<UStaticMeshComponent>(this);
    Koy->SetupAttachment(RootComponent);
    Koy->SetStaticMesh(C->GetStaticMesh());
@@ -133,7 +136,7 @@ void AKuryeSokak::Kur(bool Kordon)
    {
     if(!C->GetMaterial(J))continue;
     const FName Mat=C->GetMaterial(J)->GetFName();
-    if(Mat=="M_Cimen") C->SetMaterial(J,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/V6/Cayir.Cayir")));
+    if(Mat=="M_Cimen") C->SetMaterial(J,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genis/KordonOtu.KordonOtu")));
     if(Mat=="M_Parke" || Mat=="M_ParkCebi" || Mat=="M_Tas")
     {
      auto* Yeni=LoadObject<UMaterialInterface>(nullptr,Mat=="M_Tas"?TEXT("/Game/Fab/V4/Kaldirim.Kaldirim"):TEXT("/Game/Fab/V4/Arnavut.Arnavut"));
@@ -332,6 +335,20 @@ FVector AKuryeSokak::IlkYaya() const { return Yayalar[1].P; }
 void AKuryeSokak::Ilerle(float Dt,AKuryeMotor* Motor)
 {
 	const FVector P=Motor->GetActorLocation();
+ if(KorfezSuyu)
+ {
+  // Fade to the existing material well before Cumhuriyet and Konak.
+  float Su=FMath::SmoothStep(-33500.f,-23900.f,float(P.Y));
+  if(FMath::Abs(Su-SuKarisim)>.002f || (Su!=SuKarisim && (Su==0 || Su==1)))
+  {
+   SuKarisim=Su;
+   KorfezSuyu->SetVectorParameterValue("Absorption",FMath::Lerp(FLinearColor(10,150,350,8),FLinearColor(21,44,79,8),Su));
+   KorfezSuyu->SetVectorParameterValue("Scattering",FMath::Lerp(FLinearColor(1,1,1,.5),FLinearColor(.87,.94,1.16,.31),Su));
+   KorfezSuyu->SetScalarParameterValue("Water Roughness",.02f+Su*.045f);
+   KorfezSuyu->SetScalarParameterValue("Water Specular",.225f-Su*.083f);
+   KorfezSuyu->SetScalarParameterValue("Water Fresnel Specular",.225f-Su*.052f);
+  }
+ }
  IsikGuncelle(Dt);
  if(bKordon)MahalleAkim(Dt,P);
 	Trafik(Dt,P,Motor);

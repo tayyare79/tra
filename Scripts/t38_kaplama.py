@@ -1,4 +1,4 @@
-"""F3 ortak malzemeleri ve tek yuvalı renkli örgüler. T38_PARCA=modul veya deniz."""
+"""F3 ortak malzemeleri ve tek yuvalı renkli örgüler. T38_PARCA ile modul, deniz, gar veya siva seçilebilir."""
 from pathlib import Path
 import unreal as u,os
 exec(Path(__file__).with_name('v4.py').read_text().split('for far in')[0].replace('/Game/Fab/V4','/Game/Genis'))
@@ -26,12 +26,12 @@ struct Secim {
 };
 Secim s;
 """
-if not os.getenv('T38_PARCA') or 'modul' in os.getenv('T38_PARCA'):
+if not os.getenv('T38_PARCA') or any(k in os.getenv('T38_PARCA') for k in ['modul','siva']):
  v=setup('Yuzey')
  code=noise+"""
  float2 uv=U.xy;
  float fade=1.-smoothstep(.013,.073,max(fwidth(uv.x),fwidth(uv.y)));
- float grain=s.hash(floor(uv*34.))-.5;
+ float grain=s.value(uv*83.)-.5;
  float shade=1.+grain*.21*fade;
  if(Tag<.2) {
   // Coarse aggregate, repair marks and mottled bitumen.
@@ -48,14 +48,14 @@ if not os.getenv('T38_PARCA') or 'modul' in os.getenv('T38_PARCA'):
   shade*=1.-.18*smoothstep(.65,.73,s.value(uv*2.4)+grain*fade*.13);
  } else if(Tag<.94) {
   float wear=saturate((Tag-.59)*3.17);
-  float coarse=s.value(uv*.76);
-  float dry=s.value(uv*5.2);
-  float streak=s.value(uv*float2(10.,.69)+dry*.074);
+  float coarse=s.value(uv*1.81);
+  float dry=s.value(uv*10.9);
+  float streak=s.value(uv*float2(17.,1.07)+dry*.074);
   float band=1.-smoothstep(.02,.54,frac(-uv.y/3.));
   float seep=smoothstep(.51,.81,.58*streak+.22*dry+.2*coarse);
-  float flake=smoothstep(.63,.72,.57*coarse+.24*dry+.19*s.value(uv*22.));
-  shade*=1.-wear*(.32*(1.-coarse)+.23*flake+.52*seep*(.32+.68*band)+.14*band);
-  return lerp(C.rgb,float3(.25,.209,.156),wear*flake*.48)*shade;
+  float flake=smoothstep(.49,.91,.32*coarse+.38*dry+.30*s.value(uv*46.));
+  shade*=1.-wear*(.22*(1.-coarse)+.12*flake+.39*seep*(.32+.68*band)+.077*band);
+  return lerp(C.rgb,float3(.25,.209,.156),wear*flake*.24)*shade;
  }
  return C.rgb*shade;
  """
@@ -93,13 +93,72 @@ if not os.getenv('T38_PARCA') or 'deniz' in os.getenv('T38_PARCA'):
  """,ins,300),'OPACITY_MASK')
  output(node('Constant',-280,620,r=.41),'ROUGHNESS')
  save(mat)
-for part in os.getenv('T38_PARCA','modul deniz').split():
+if not os.getenv('T38_PARCA') or 'gar' in os.getenv('T38_PARCA'):
+ v=setup('GarSiva')
+ # Model has no surface UVs. Project in metres along the station wall at -10°.
+ code=noise+"""
+ float3 rel=W.xyz*.01-float3(-295.7,-130.,.13);
+ float2 uv=float2(dot(rel.xy,float2(.173648,.984807)),rel.z);
+ float lum=dot(C.rgb,float3(.3,.6,.1));
+ float wall=smoothstep(.22,.44,lum)*(1.-smoothstep(.19,.39,C.r-C.b));
+ float fine=s.value(uv*38.3);
+ float faded=s.value(uv*1.25)*.46+s.value(uv*5.2)*.32+fine*.22;
+ float runoff=s.value(uv*float2(18.,1.17)+.18*faded)*.45+s.value(uv*float2(5.,.44))*.55;
+ float rim=min(abs(uv.y-6.43),min(abs(uv.y-6.17),min(abs(uv.y-1.16),abs(uv.y-10.68))));
+ float edge=1.-smoothstep(.04,.34,rim+.08*(faded-.5));
+ float streak=smoothstep(.39,.86,runoff)*(.29+.61*exp(-1.28*rim)+.34*edge);
+ float foot=1.-smoothstep(.13,1.36,uv.y+faded*.36);
+ float3 grey=lum*float3(.641,.691,.741);
+ float3 paint=lerp(C.rgb,grey,.85)*(.82+.26*faded+.094*(fine-.5));
+ paint*=1.-.32*streak-.09*edge-.18*foot-.09*s.value(uv*.62);
+ return lerp(C.rgb,paint,wall);
+ """
+ output(custom(code,{'C':(v,''),'W':(node('WorldPosition',-900,270),'')}),'BASE_COLOR')
+ output(node('Constant',-200,530,r=.84),'ROUGHNESS')
+ save(mat)
+ m=material('KordonOtu')
+ setp(m,used_with_nanite=True,two_sided=True,used_with_instanced_static_meshes=True)
+ # Cimen is the original north strip only. The V6 surface south of the
+ # join stays untouched. Bank centres follow kordon.py and t38_kiyi.py.
+ code=noise+"""
+ float2 p=W.xy*.01;
+ float v=dot(C.rgb,float3(.30,.60,.10));
+ float a=s.value(p*.23);
+ float b=s.value(p*.66);
+ float c=s.value(p*2.68);
+ float f=s.value(p*12.38);
+ float grain=(f-.5)*.17+(c-.5)*.28;
+ float rag=.51*a+.25*b+.17*c+.07*f;
+ float x=p.x-12.35-.61*sin(p.y*.044)-.42*sin(p.y*.16);
+ float trail=(1.-smoothstep(.23,1.56,abs(x+grain*3.)))*smoothstep(.23,.72,b+.12*a);
+ float by=clamp(floor((47.-p.y)/17.+.5),0.,16.);
+ float active=(by==1. || by==3. || by==6. || by==10.)?0.:1.;
+ float dy=p.y-(47.-by*17.);
+ float2 ell=float2((p.x-18.32)/1.41,dy/2.19);
+ float seat=active*(1.-smoothstep(.26,1.16,length(ell)+grain*2.));
+ float shortcut=active*(1.-smoothstep(.08,1.13,abs(dy+.32*(p.x-18.)+grain*2.7)))*(1.-smoothstep(3.,11.,abs(p.x-16.)));
+ float wear=saturate(.85*seat+.65*trail+.50*shortcut+.29*a+grain);
+ float dry=smoothstep(.545,.91,rag+.24*wear);
+ float3 living=float3(.030,.060,.031)+float3(.215,.402,.201)*saturate(v*1.54);
+ float3 hay=float3(.083,.095,.053)+float3(.336,.306,.197)*v;
+ float3 soil=float3(.107,.089,.063)+float3(.257,.209,.161)*v;
+ float3 field=lerp(living,hay,.79*dry);
+ field=lerp(field,soil,smoothstep(.54,.97,wear)*.76);
+ float3 original=float3(.028,.093,.033)+float3(.25,.78,.32)*saturate(v*1.45);
+ return lerp(original,field*(.79+.32*b+.13*f+grain*.22),smoothstep(-235.,-220.,p.y));
+ """
+ col=node('TextureSample',-890,-160,texture=load('/Game/PBR/grass_ground_d'),sampler_type=u.MaterialSamplerType.SAMPLERTYPE_COLOR)
+ output(custom(code,{'C':(col,''),'W':(node('WorldPosition',-910,310),'')}),'BASE_COLOR')
+ output(node('TextureSample',-420,480,texture=load('/Game/PBR/grass_ground_n'),sampler_type=u.MaterialSamplerType.SAMPLERTYPE_NORMAL),'NORMAL')
+ output(node('Constant',-200,610,r=.91),'ROUGHNESS')
+ save(m)
+for part in os.getenv('T38_PARCA','modul deniz gar').split():
  for f in sorted(Path(root,'work/t38-f3',part).glob('*.fbx')):
   name=f.stem
   target='Sokak' if name=='IskeleYeni' else 'Genis'
   mesh=fbx(str(f),'/Game/'+target)
   assert len(mesh.static_materials)==1
-  mesh.set_material(0,load('/Game/Genis/Dograma' if part=='modul' else '/Game/Sokak/Kumas'))
+  mesh.set_material(0,load('/Game/Genis/GarSiva' if name=='Gar' else '/Game/Genis/Dograma' if part=='modul' else '/Game/Sokak/Kumas'))
   ns=mesh.get_editor_property('nanite_settings')
   setp(ns,enabled=False)
   setp(mesh,nanite_settings=ns);save(mesh)

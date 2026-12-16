@@ -111,6 +111,8 @@ void AKuryeSokak::MahalleKur()
  TMap<FString,int> Uzak;
  auto Koy=[&](FString Ad,FVector Q,double T,FVector Boy=FVector(1),int Metre=160)
  {
+  if((Ad==TEXT("Ilan") || Ad==TEXT("Menu")) && Paket.FindOrAdd(Ad).ContainsByPredicate(
+   [Q](const FTransform& V){return FVector::DistSquared2D(Q,V.GetLocation())<1000.*1000.;}))return;
   Paket.FindOrAdd(Ad).Emplace(FRotator(0,T,0),Q,Boy);
   Uzak.Add(Ad,Metre*100);
  };
@@ -502,6 +504,8 @@ void AKuryeSokak::MahalleKur()
  // The station, clock and three independent gate profiles are built in Blender.
  const FVector Gar(-29570,-13000,13);
  Koy("Gar",Gar,-10,FVector(1),650);
+ // Detached F2 letters used to project a second readable line on the facade.
+ Koy("GarYazi",Gar,-10,FVector(1),650);
  for(int I=0;I<3;I++)
  {
   auto& K=Kapi[I];
@@ -575,12 +579,48 @@ void AKuryeSokak::MahalleKur()
  Isaret.Kur(this,Mat,0,false);
  for(auto& Tile:SokakDetay)Tile.Value.Kur(this,Mat,Plan?0:17500,false);
  for(auto& Tile:Pencereler)Tile.Value.Kur(this,Mat,Plan?0:29700,false);
+ // Audit physical signs at their final world transforms. The reverse side
+ // of a single sign and the two lines on one fascia are not extra signs.
+ const bool TabelaTest=FParse::Param(FCommandLine::Get(),TEXT("T38Test")) || FParse::Param(FCommandLine::Get(),TEXT("T38Foto"));
+ int TabelaSay=0,TabelaHata=0;
+ double EnYakin=1.e9;
+ auto Kontrol=[&](const FString& Ad,const FVector Ofset,int Beklenen=-1)
+ {
+  auto* Liste=Paket.Find(Ad);
+  int Adet=Liste?Liste->Num():0;
+  if(Beklenen>=0 && Adet!=Beklenen)++TabelaHata;
+  TabelaSay+=Adet;
+  for(int I=0;I<Adet;++I)
+  {
+   const FVector A=(*Liste)[I].TransformPosition(Ofset);
+   for(int J=0;J<I;++J)
+   {
+    double Mesafe=FVector::Dist2D(A,(*Liste)[J].TransformPosition(Ofset));
+    EnYakin=FMath::Min(EnYakin,Mesafe);
+    if(Mesafe<1000.)
+    {
+     UE_LOG(LogTemp,Error,TEXT("F3 TABELA cift=%s cm=%.2f"),*Ad,Mesafe);
+     ++TabelaHata;
+    }
+   }
+  }
+ };
+ if(TabelaTest)
+ {
+  for(const TCHAR* Ad:{TEXT("GarYazi"),TEXT("Lozan"),TEXT("Montro"),TEXT("Eylul"),TEXT("Levha1"),TEXT("Levha2"),TEXT("Levha4")})
+   Kontrol(Ad,FVector::ZeroVector,1);
+  Kontrol(TEXT("Levha3"),FVector::ZeroVector,2);
+  for(int J=0;J<20;++J)if(J<10 || J>13)Kontrol(FString::Printf(TEXT("Dukkan%d"),J),FVector(65.6,0,0));
+  for(int J=0;J<5;++J)Kontrol(FString::Printf(TEXT("Aski%d"),J),FVector(74.7,0,0));
+  Kontrol(TEXT("Ilan"),FVector::ZeroVector);
+  Kontrol(TEXT("Menu"),FVector::ZeroVector);
+ }
  for(auto& It:Paket)
  {
   FString Ad=It.Key;
   FString Asset=Ad.Contains(TEXT("/"))?Ad:TEXT("Genis/")+Ad;
   auto* Mesh=LoadObject<UStaticMesh>(nullptr,*(TEXT("/Game/")+Asset+TEXT(".")+FPaths::GetCleanFilename(Asset)));
-  if(!ensure(Mesh))continue;
+  if(!ensure(Mesh)){++TabelaHata;continue;}
   UInstancedStaticMeshComponent* G=It.Value.Num()>60?
    NewObject<UHierarchicalInstancedStaticMeshComponent>(this):NewObject<UInstancedStaticMeshComponent>(this);
   G->SetupAttachment(RootComponent);G->SetStaticMesh(Mesh);
@@ -589,9 +629,11 @@ void AKuryeSokak::MahalleKur()
   G->SetAffectDistanceFieldLighting(false);G->SetAffectDynamicIndirectLighting(false);
   if(!Plan)G->SetCullDistances(Uzak[Ad]-1800,Uzak[Ad]);
   if(Ad!=TEXT("Gar") && !Ad.Contains(TEXT("Oto")) && !Ad.Contains(TEXT("Palmiye")) && Ad!=TEXT("Cinar") && Ad!=TEXT("Lozan") && Ad!=TEXT("Eylul") && Ad!=TEXT("Montro") && Ad!=TEXT("Parasut") && Ad!=TEXT("Kulube"))G->SetCastShadow(false);
+  if(TabelaTest && Ad=="GarYazi" && G->CastShadow)++TabelaHata;
   G->InstancingRandomSeed=38881;
   G->AddInstances(It.Value,false,false,false);
   G->RegisterComponent();
  }
+ if(TabelaTest)UE_LOG(LogTemp,Display,TEXT("F3 TABELA %s adet=%d enYakinCm=%.2f hata=%d"),TabelaHata?TEXT("FAIL"):TEXT("PASS"),TabelaSay,EnYakin,TabelaHata);
  UE_LOG(LogTemp,Display,TEXT("T38 bina=%d katModul=%d arac=%d yaya=%d karo=%d"),int(UE_ARRAY_COUNT(Yapi)),KatSay,int(UE_ARRAY_COUNT(Araba)),int(UE_ARRAY_COUNT(Yuruyus)),SokakDetay.Num());
 }
