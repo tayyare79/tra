@@ -12,7 +12,7 @@ Ana sürüm için iki yerel web paketi üretildi. Varsayılan pakette Cumhuriyet
 
 **Kıvrımların kök nedeni.** `Scripts/t38_ag.py` yol şeridini `quad_segs=4` ile tamponluyor (parça başına 22,5 derece), aynı satırdaki `simplify(.055)` yayı yeniden kabalaştırıyor ve eksen OSM'nin kırık çizgisi olarak kalıyordu. Kavşak köşelerinde yarıçap yoktu. Yol poligonunda 20 dereceden sert 259 köşe vardı.
 
-**Çözüm.** Mantık geometrisi (bina, durak, ağaç, yaya, rota) aynen kalır; rastgele akış kaymaz. Yalnız zemin, bordür ve şerit çizgisi için yuvarlatılmış ikinci takım üretilir: `zincirler()` aynı doğrultudaki kenarları birleştirir (53 zincir, 2 kapalı halka), `yuvarla()` iç köşeleri daire yayıyla yuvarlar (eksen en çok 0,60 m kayar), `ribbon_v()` `quad_segs=16` kullanır, `ada_yuvarla()` her adanın köşesini adanın iç yarıçapına göre yuvarlar. Sonuç: en sert köşe 177,6 dereceden 16,5 dereceye, 20 derece üstü köşe 259'dan 0'a iner. Bordür `Mahalle.cpp` içinde gönyeli şerit olarak örülür; kesik çizgi `Serit` tablosundan yuvarlatılmış ekseni izler.
+**Çözüm.** Mantık geometrisi (bina, durak, ağaç, yaya, rota) aynen kalır; rastgele akış kaymaz. Yalnız zemin, bordür ve şerit çizgisi için yuvarlatılmış ikinci takım üretilir: `zincirler()` aynı doğrultudaki kenarları birleştirir (53 zincir, 2 kapalı halka), `yuvarla()` iç köşeleri daire yayıyla yuvarlar (eksen en çok 0,60 m kayar), `ribbon_v()` `quad_segs=16` kullanır, `kose_yuvarla()` adaların keskin köşelerini tek tek yuvarlar: dik köşe en çok 1,0 m, sivri uç 0,6 m geri çekilir; dar refüjler ve iki yol arasındaki yaya boyunları korunur. Üretici iki geçişte çalışır: ilk geçiş eski geometriye bağlı nesneleri (ağaç, fener, durak, yürüyüş hattı, baba, bekleyen yaya, ışık direği) toplar, ikinci geçiş yuvarlatmayı bunlara değmeyecek şekilde sınırlar. Sonuç: görünür 20 derece üstü köşe 259'dan 9'a, en sert görünür köşe 177,6 dereceden 27 dereceye iner; yol içinde kalan nesne sayısı 0. Bordür `Mahalle.cpp` içinde gönyeli şerit olarak örülür; kesik çizgi `Serit` tablosundan yuvarlatılmış ekseni izler.
 
 **Üretim.** Python 3.13+, Shapely 2.2, NumPy ve Pillow gerekir.
 
@@ -26,9 +26,9 @@ python3 Scripts/t41_test.py          # kıvrım ve yerleşim ölçütleri
 zsh Scripts/test-t38-rota.sh -T38Ilk=8 -T38Son=10   # kusurların üstünden sürüş
 ```
 
-- **Zemin.** 2.127 kusur: 170 yama, 76 kazı izi, 300 çatlak, 18 çukur, 72 su izi, 75 yağ lekesi, 119 eksik taş, 687 çökmüş ve 550 kırık taş, 60 sakız öbeği. Poisson disk örnekleme ve 40-90 m ölçekli kümelenme; ağaç dibi ve arka sokaklar daha yoğun.
+- **Zemin.** 2.117 kusur: 170 yama, 76 kazı izi, 300 çatlak, 18 çukur, 71 su izi, 77 yağ lekesi, 121 eksik taş, 685 çökmüş ve 539 kırık taş, 60 sakız öbeği. Poisson disk örnekleme ve 40-90 m ölçekli kümelenme; ağaç dibi ve arka sokaklar daha yoğun.
 - **Şantiyeler.** Beş nokta: Gar kuzeyi (yaya tünelli cephe iskelesi), 1469 Sokak (tadilat), Enver Dündar + 1464 (restorasyon), 1479 + 1472 (kaldırım yenileme), 1476/1 (altyapı kazısı). Hepsi koddan üretilir; dış model yok.
-- **Eski binalar.** Seviye bina kimliğinin SHA-256 karmasından gelir. Arka sokaklarda eski püskü ve terk edilmiş bina oranı %30,5; ana caddede %9,1.
+- **Eski binalar.** Seviye bina kimliğinin SHA-256 karmasından gelir. Kir, çatlak, kablo ve çanak t38 yaşı ile seviye yaşının büyüğüne bağlıdır; hiçbir bina t38'den temiz değildir. Sıva dökülmesi yalnız eski püskü ve terk edilmiş binalarda, ayrı etiket bandındadır. Arka sokaklarda eski püskü ve terk edilmiş bina oranı %30,5; ana caddede %9,1.
 - **Koruma bölgesi.** Atatürk Anıtı merkezli 200 m ve Cumhuriyet Meydanı kutusunda şantiye, kusur ve terk edilmiş bina yoktur; üretici bunu doğrular.
 - **Lisans.** Dört doku CC0 ambientCG ve Poly Haven kaynaklarından türetildi; künyeler [LISANSLAR.md](../LISANSLAR.md) içinde.
 

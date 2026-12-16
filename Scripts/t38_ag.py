@@ -5,7 +5,7 @@ Koordinatlar bu dosyada u,s metre. C++ kayıtları UE X,Y santimetre.
 from pathlib import Path
 from math import *
 from itertools import pairwise,permutations
-import os,random,json,re,collections,hashlib
+import os,sys,random,json,re,collections,hashlib,runpy
 import networkx as nx
 import shapely as sh
 from shapely.geometry import Polygon,Point,LineString,box
@@ -17,6 +17,11 @@ if not O.is_dir():O=R/'Kaynak/Referans/genis-izmir/osm'
 W=R/'work/t38-f3';W.mkdir(parents=True,exist_ok=True)
 C=R/'Source/Kordon/Private'
 q,a,b=[json.load(open(O/(x+'.json'))) for x in ('kurye','yerlesim','adaylar')]
+# t41 | İki geçiş. İlk geçiş eski geometriye bağlı nesneleri (ağaç, fener, durak, yürüyüş
+# hattı, baba, bekleyen yaya, ışık direği) toplar; ikinci geçiş yuvarlatmayı bunlara göre
+# sınırlar ki hiçbiri asfaltta kalmasın. Tablolar yalnız ikinci geçişte yazılır.
+IKINCI='KORUNAN' in globals()
+if not IKINCI:_cikti=sys.stdout;sys.stdout=open(os.devnull,'w')
 rng=random.Random(38117)
 d={int(k):tuple(v) for k,v in q['dugum'].items()}
 nodes=list(d);idx={v:i for i,v in enumerate(nodes)}
@@ -128,7 +133,20 @@ def yuvarla(v,kapali=False,rmax=24.,step=radians(3.),cut=.6):
   out.extend(_yay(a,b,c,r,step))
  return out+[out[0]] if kapali else out+[v[-1]]
 zincir=zincirler()
-gv=[None]*len(main);zhat=[];zuye=[None]*len(main)
+yol_eski=unary_union([street(e).buffer(width(e),quad_segs=4)for e in main if not walk(e)])
+korunan=unary_union([sh.MultiPoint(KORUNAN['nokta']).buffer(.42),*[LineString(l).buffer(.3)for l in KORUNAN['cizgi']]]) if IKINCI else Polygon()
+if IKINCI:sh.prepare(korunan)
+def parcala(line,sira,kapali):
+ r={}
+ for k,ters in sira:
+  l=street(main[k])
+  u0,u1=line.project(Point(l.coords[0])),line.project(Point(l.coords[-1]))
+  lo,hi=min(u0,u1),max(u0,u1)
+  if hi-lo<.01:r[k]=line
+  elif kapali and hi-lo>line.length/2:r[k]=unary_union([substring(line,hi,line.length),substring(line,0,lo)])
+  else:r[k]=substring(line,lo,hi)
+ return r
+gv=[None]*len(main);zhat=[];zuye=[None]*len(main);kisilan=0
 for no,sira in enumerate(zincir):
  pts=[]
  for k,ters in sira:
@@ -136,29 +154,70 @@ for no,sira in enumerate(zincir):
   if ters:c=c[::-1]
   pts.extend(c if not pts else c[1:])
  kapali=len(sira)>2 and dist(pts[0],pts[-1])<.01
- line=LineString(yuvarla(pts[:-1],True) if kapali else yuvarla(pts))
+ # Eksen kayması korunan bir nesneyi asfalta düşürüyorsa payı küçült; gerekirse kırık eksende kal.
+ for cut in (.6,.3,.12,0.):
+  if cut:line=LineString(yuvarla(pts[:-1],True,cut=cut) if kapali else yuvarla(pts,cut=cut))
+  else:line=LineString(pts)
+  parca=parcala(line,sira,kapali)
+  if korunan.is_empty or walk(main[sira[0][0]]):break
+  kazanc=unary_union([parca[k].buffer(width(main[k]),quad_segs=8)for k,_ in sira]).difference(yol_eski)
+  if not kazanc.intersects(korunan):break
+  kisilan+=cut==.6
  zhat.append(line)
- for k,ters in sira:
-  l=street(main[k]);zuye[k]=no
-  u0,u1=line.project(Point(l.coords[0])),line.project(Point(l.coords[-1]))
-  lo,hi=min(u0,u1),max(u0,u1)
-  if hi-lo<.01:gv[k]=line
-  elif kapali and hi-lo>line.length/2:gv[k]=unary_union([substring(line,hi,line.length),substring(line,0,lo)])
-  else:gv[k]=substring(line,lo,hi)
-print('t41 zincir',len(zincir),'kapalı',sum(z.is_ring for z in zhat),'en büyük eksen kayması',round(max(gv[k].hausdorff_distance(street(e))for k,e in enumerate(main)),3))
+ for k,ters in sira:gv[k]=parca[k];zuye[k]=no
+print('t41 zincir',len(zincir),'kapalı',sum(z.is_ring for z in zhat),'payı kısılan',kisilan,'en büyük eksen kayması',round(max(gv[k].hausdorff_distance(street(e))for k,e in enumerate(main)),3))
 def ribbon_v(pad,mode=None,segs=16):
  return unary_union([gv[k].buffer(width(e)+pad,quad_segs=segs)for k,e in enumerate(main) if mode is None or walk(e)==mode])
-def ada_yuvarla(yol,rmax=2.4,oran=.45,segs=16,kucuk=12.):
- """Yol dışındaki her adanın dışbükey köşelerini yuvarlar. Yarıçap adanın iç
- yarıçapına bağlıdır; dar refüjler silinmez. Yol alanı yalnız büyür."""
- dolgu=[]
+def kose_yuvarla(yol,rmax=2.4,segs=16):
+ """Yol dışındaki adaların keskin dışbükey köşelerini tek tek yuvarlar. Genel açma
+ kullanılmaz: dar refüj, ada ucu ve iki yol arasındaki yaya boynu olduğu gibi kalır.
+ Köşe en çok 0,6 m (dik açıda 1,0 m) geri çekilir; sivri uçta yarıçap küçülür.
+ Dilim korunan bir nesneye değiyorsa yarıçap yarıya iner, gerekirse köşe keskin kalır.
+ Dönüş: yola eklenecek dilimler, yuvarlanan ve keskin bırakılan köşe sayısı."""
+ dolgu=[];yuvarlanan=keskin=0
  for p in parts(yol.envelope.buffer(60).difference(yol)):
-  if p.area<kucuk:dolgu.append(p);continue
-  ic=sh.maximum_inscribed_circle(p).length
-  r=max(.25,min(rmax,oran*ic))
-  q=p.buffer(-r,quad_segs=segs).buffer(r,quad_segs=segs)
-  dolgu.extend(k for k in parts(p.difference(q)) if k.distance(yol)<.01)
- return unary_union(dolgu)
+  # Kırıntılar ile üstünde nesne olmayan 8 m²'den küçük ya da iğne (iç yarıçapı 30 cm altı) adalar yola katılır.
+  if p.area<1.5 or (not p.intersects(korunan) and (p.area<8 or (p.area<40 and sh.maximum_inscribed_circle(p).length<.3))):dolgu.append(p);continue
+  # Köşeler 3 cm sadeleştirilmiş halkada aranır (çift köşe tek sayılsın); kesim özgün adada yapılır.
+  ps=sh.orient_polygons(p.simplify(.03))
+  for ring in [g0 for q1 in parts(ps)for g0 in [q1.exterior,*q1.interiors]]:
+   c=points(ring)[:-1];n=len(c)
+   boy=[dist(c[i],c[(i+1)%n])for i in range(n)]
+   sap=[((degrees(angle(c[i],c[(i+1)%n])-angle(c[i-1],c[i]))+180)%360-180)for i in range(n)]
+   sert=[i for i in range(n) if sap[i]>25 and min(boy[i-1],boy[i])>.02]
+   for j,i in enumerate(sert):
+    # Komşu keskin köşeye kadar olan kenar boyu: iki köşe aynı kenarı paylaşmasın.
+    once=sert[j-1];sonra=sert[(j+1)%len(sert)]
+    k=i;geri=0.
+    while k!=once or geri==0:
+     k=(k-1)%n;geri+=boy[k]
+     if k==once or geri>30:break
+    k=i;ileri=0.
+    while True:
+     ileri+=boy[k];k=(k+1)%n
+     if k==sonra or ileri>30:break
+    d=radians(sap[i]);ic=pi-d
+    # Geri çekilme payı: dik köşede 1,0 m, sivrildikçe 0,6 m. İğne uçta, ucun 35 cm'den
+    # dar kısmı kadar (en çok 2,5 m) daha kesilebilir; 5 dereceden sivri uç keskin kalır.
+    pay=max(min(1.,max(.6,.6+.4*(degrees(ic)-60)/30)),min(2.5,.35/(2*tan(ic/2))))
+    pay=min(pay,max(.6,.25*sqrt(p.area)))  # küçük adada uçlar adanın boyuna göre daha az kesilir
+    r=min(rmax,pay/(1/sin(ic/2)-1),.48*min(geri,ileri)/tan(d/2))
+    v=Point(c[i]);tamam=False
+    while r>=.12:
+     tl=r*tan(d/2)
+     yerel=p.intersection(v.buffer(tl+2*r+.8))
+     acik=yerel.buffer(-r,quad_segs=segs).buffer(r,quad_segs=segs)
+     # Dilim köşe çevresinde aranır; yerel dairenin kenarındaki açma artıkları dışarıda kalır.
+     dilim=[q0 for q0 in parts(p.intersection(v.buffer(tl+.6*r+.35)).difference(acik)) if q0.distance(v)<.05]
+     if not dilim:break
+     dilim=unary_union(dilim)
+     # Dilim, ideal köşe diliminden (r²(tan(d/2)-d/2)) belirgin büyükse yarıçap yerel
+     # genişliğe sığmıyor demektir: dar dil ya da küçük ada yenmesin, yarıçapı küçült.
+     if dilim.area>1.6*r*r*(tan(d/2)-d/2)+.05:r*=.7;continue
+     if not korunan.is_empty and dilim.intersects(korunan):r*=.5;continue
+     dolgu.append(dilim);tamam=True;break
+    yuvarlanan+=tamam;keskin+=not tamam
+ return unary_union(dolgu),yuvarlanan,keskin
 # The end of the current 235-680 m shoreline continues on the same grid.
 uz=[tuple(float(n)/100 for n in re.findall(r'-?\d+\.\d+',s)) for s in (C/'Uzanti.inl').read_text().splitlines() if s.startswith('{') and '.' in s]
 last=1664363263
@@ -238,7 +297,9 @@ def ribbon(pad,mode=None):
 road=ribbon(0,False);ped=ribbon(0,True).difference(road)
 side=ribbon(2.25);limit=ribbon(2.5)
 road_v=ribbon_v(0,False)
-road_v=unary_union([road_v,ada_yuvarla(road_v).buffer(.002)]).simplify(.008)
+dolgu,yuvarlanan,keskin=kose_yuvarla(road_v)
+road_v=unary_union([road_v,dolgu.buffer(.002)]).simplify(.008)
+print('t41 köşe yuvarlanan',yuvarlanan,'keskin bırakılan',keskin)
 allroad=unary_union([street(e)for e in main]);pointsOfInterest=sh.MultiPoint(stops)
 dis=Polygon(a['dis']).buffer(0).simplify(.08)
 park=Polygon(a['park']).buffer(0).difference(limit.buffer(.65)).simplify(.4)
@@ -632,7 +693,7 @@ table('Kapi',((*pos((x,y)),round(100*t),round(100*w))for x,y,t,w in gates))
 table('DuvarKapi',[(*pos(ab(gate)),round(degrees(dg)*100))])
 # t41 | Yuvarlanan köşelerde yola düşen ağaç ve fenerler. Rastgele akış bitti.
 yol_ic=road_v.buffer(-.05);sh.prepare(yol_ic)
-n0=len(trees),len(lamps)
+n0=len(trees),len(lamps);trees_ham=list(trees);lamps_ham=list(lamps)
 trees=[r for r in trees if not yol_ic.contains(Point(-r[0]/100,-r[1]/100))]
 lamps=[r for r in lamps if not yol_ic.contains(Point(-r[0]/100,-r[1]/100))]
 print('t41 yoldan çıkarılan ağaç, fener',n0[0]-len(trees),n0[1]-len(lamps))
@@ -671,7 +732,19 @@ table('Alan',bounds)
 table('Zemin',triangles);table('Sinir',rails)
 print('ağaç, fener, yaya',len(trees),len(lamps),len(walkers),'zemin',len(triangles),'sınır',len(rails))
 print('t41 zemin türleri',dict(sorted(collections.Counter(t[6]for t in triangles).items())),'bordür',sum(r[4]==0 for r in rails))
-if os.getenv('T38_KONTROL'):
+if not IKINCI:
+ # Korunan nesneler yalnız eski geometriden ve rastgele akıştan gelir; görsel takıma bağlı değildir.
+ def _us(r):return (-r[0]/100,-r[1]/100)
+ nokta=[_us(r)for r in trees_ham+lamps_ham+boxes]+list(stops)
+ for x,y,t,w,*_k in signal:
+  cx,cy=-x/100,-y/100;t0=radians(t/100);vx,vy=-sin(t0),cos(t0)
+  nokta.append((cx+vx*(w/100+.41)-cos(t0)*2.38,cy+vy*(w/100+.41)-sin(t0)*2.38))
+  if not _k[-1]:nokta.append((cx+vx*(w/100+.65),cy+vy*(w/100+.65)))
+ cizgi=[[_us(k),_us(k[2:])]for k in walkers]+[[_us(k),_us(k[2:])]for k in rails if k[4]]
+ sys.stdout=_cikti
+ _g=runpy.run_path(__file__,init_globals={'KORUNAN':dict(nokta=nokta,cizgi=cizgi)})
+ globals().update({k:v for k,v in _g.items() if not k.startswith('__')})
+elif os.getenv('T38_KONTROL'):
  assert (C/'GenisVeri.inl').read_text()=='\n'.join(out)+'\n'
 else:
  (C/'GenisVeri.inl').write_text('\n'.join(out)+'\n')

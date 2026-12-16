@@ -301,7 +301,8 @@ void AKuryeSokak::MahalleKur()
  const uint32 Arka[]={0xae9e90,0x98908a,0xc0b5a5,0xb2a998,0x928b79};
  int KatSay=0,No=0,Ev=0,Klima=0,Cumba=0;
  // t41: eski binalar. Seviye Scripts/t41_sehir.py çıktısıdır (0 bakımlı ... 3 terk edilmiş).
- int T41Bina[4]={},T41Kepenk=0,T41Pencere=0,T41KlimaYok=0,T41EskiTabela=0;
+ int T41Bina[4]={},T41Kepenk=0,T41Pencere=0,T41KlimaYok=0,T41EskiTabela=0,T41Canak=0,T38Canak=0,T41KirAzalan=0;
+ TSet<int> T41Kablo,T38Kablo,T41Catlak,T38Catlak;
  // Kapalı dükkan: paslı kepenk, kasası ve yazısı silinmiş tabela.
  auto Kepenk=[&](FParsel& F,FVector Q,FVector U,FVector N,double Gen,int Tohum,bool Terk)
  {
@@ -323,7 +324,7 @@ void AKuryeSokak::MahalleKur()
    const FVector P0=O+N*.5+U*X0+Z*(Ust?286:3);
    F.Dort(P0-U*G0,P0+U*G0,P0+U*(G0*.3)+Z*(Ust?-B0:B0*.5),P0-U*(G0*.3)+Z*(Ust?-B0:B0*.5),I%2?0x6f5a48:0x7b6650);
   }
-  F.Dort(O+N*3-U*(W+12)+Z*318,O+N*3+U*(W+12)+Z*318,O+N*3+U*(W+12)+Z*368,O+N*3-U*(W+12)+Z*368,Pano[(Tohum/5)%5],Terk?234:224);
+  F.Dort(O+N*3-U*(W+12)+Z*318,O+N*3+U*(W+12)+Z*318,O+N*3+U*(W+12)+Z*368,O+N*3-U*(W+12)+Z*368,Pano[(Tohum/5)%5],Terk?84:64);
   F.Cita(O+N*3-U*(W+12)+Z*314,O+N*3+U*(W+12)+Z*314,8,4,0x4b4d4c);
   if(Terk)
   {
@@ -344,7 +345,7 @@ void AKuryeSokak::MahalleKur()
    F.Dort(O-U*W,O+U*W,O+U*W+Z*H,O-U*W+Z*H,0x1a1d1f);
    for(int Yan:{-1,1})F.Direk(O+N*.6+U*(Yan*W),6,H,0x77705f);
    F.Cita(O+N*.6-U*(W+4)+Z*H,O+N*.6+U*(W+4)+Z*H,2.4,7,0x77705f);
-   F.Cita(O+N*4-U*(W+9)-Z*8,O+N*4+U*(W+9)-Z*8,13,8,0x9b9588,226);
+   F.Cita(O+N*4-U*(W+9)-Z*8,O+N*4+U*(W+9)-Z*8,13,8,0x9b9588,64);
    if(Tur<4)
    {
     for(int I=0;I<3;I++)
@@ -356,7 +357,7 @@ void AKuryeSokak::MahalleKur()
    else if(Tur<6)
    {
     const uint32 Kanat=Tohum%2?0x4f6457:0x6b5b46;
-    F.Dort(O+N*2-U*(W-2)+Z*3,O+N*2+U*(W-2)+Z*3,O+N*2+U*(W-2)+Z*(H-3),O+N*2-U*(W-2)+Z*(H-3),Kanat,226);
+    F.Dort(O+N*2-U*(W-2)+Z*3,O+N*2+U*(W-2)+Z*3,O+N*2+U*(W-2)+Z*(H-3),O+N*2-U*(W-2)+Z*(H-3),Kanat,64);
     for(int I=1;I<8;I++)F.Cita(O+N*2.4-U*(W-5)+Z*(H*I/8.),O+N*2.4+U*(W-5)+Z*(H*I/8.),1.4,1.6,0x33392f);
     F.Direk(O+N*2.6+Z*3,2.4,H-6,0x2e332b);
    }
@@ -370,7 +371,7 @@ void AKuryeSokak::MahalleKur()
    else
    {
     // Menteşesinden sarkmış tek kanat.
-    F.Dort(O+N*3-U*W+Z*6,O+N*26-U*(W-18)+Z*2,O+N*26-U*(W-18)+Z*(H-12),O+N*3-U*W+Z*(H-4),0x5d6a55,226);
+    F.Dort(O+N*3-U*W+Z*6,O+N*26-U*(W-18)+Z*2,O+N*26-U*(W-18)+Z*(H-12),O+N*3-U*W+Z*(H-4),0x5d6a55,64);
    }
    ++T41Pencere;
   };
@@ -380,7 +381,7 @@ void AKuryeSokak::MahalleKur()
    // Levanten evin ahşap cumbası: grileşmiş gövde, konsollar, üç dar pencere.
    const FVector O=Q+N*34+Z*24;
    const double Cw=FMath::Min(Gen*.5-14,104.);
-   F.Cita(O-U*Cw,O+U*Cw,68,Kat*.9,0x7d7568,236);
+   F.Cita(O-U*Cw,O+U*Cw,68,Kat*.9,0x7d7568,84);
    F.Cita(O-U*(Cw+7)+Z*(Kat*.9),O+U*(Cw+7)+Z*(Kat*.9),82,9,0x5f594f);
    F.Cita(O-U*(Cw+5)-Z*7,O+U*(Cw+5)-Z*7,76,7,0x6a6358);
    for(int Yan:{-1,1})F.Cita(Q+U*(Yan*(Cw-12))+N*4-Z*38,Q+U*(Yan*(Cw-12))+N*60+Z*16,9,10,0x645d52);
@@ -399,7 +400,13 @@ void AKuryeSokak::MahalleKur()
   // Eski hesap yalnız rastgele akışı korumak için sürüyor.
   const int YasEski=Tip==5?159:Tip==6?230:Zar.RandRange(0,4)==0?167:Zar.RandRange(194,234);
   const int Sev=Far?0:Eskilik[Kimlik-1][0];
-  const int Yas=Far?YasEski:Sev==0?156+(Kimlik*37)%23:Sev==1?185+(Kimlik*53)%21:Sev==2?212+(Kimlik*29)%15:230+(Kimlik*17)%9;
+  // Hiçbir yakın bina t38'den temiz olmaz: kir, çatlak, kablo ve çanak eski yaş ile seviye
+  // yaşının büyüğüne bağlıdır. Sıva dökülmesi yalnız E2 ve E3'te, ayrı etiket bandındadır
+  // (56-70 eski püskü, 80-88 terk edilmiş); E0 ve E1 sağlam sıva bandında kalır.
+  const int SevYas=Sev==0?156+(Kimlik*37)%23:Sev==1?185+(Kimlik*53)%21:240;
+  const int YasKir=Far?YasEski:FMath::Max(YasEski,SevYas);
+  const int Yas=Far?YasEski:Sev==2?56+(Kimlik*29)%15:Sev==3?80+(Kimlik*17)%9:YasKir;
+  if(!Far && Sev<2 && Yas<YasEski)++T41KirAzalan;
   if(!Far)++T41Bina[Sev];
   FRandomStream Zar2(7741+Kimlik*92821);
   bool Santiyeli=false;
@@ -471,10 +478,11 @@ void AKuryeSokak::MahalleKur()
     }
     // t41: rastgele akış eski yaşa göre tüketilir (klima sayısı ve yerleşim t38 ile aynı kalsın);
     // çatlak ve kablo yeni seviyeye göre çizilir. Yeni yaşlanan binalar ikinci akışı kullanır.
-    if(YasEski>177 || Yas>177)
+    if(YasKir>177)
     {
      FRandomStream& Zr=YasEski>177?Zar:Zar2;
-     const bool Ciz=Yas>177;
+     const bool Ciz=YasKir>177;
+     T41Catlak.Add(Kimlik);if(YasEski>177)T38Catlak.Add(Kimlik);
      for(int I=0;I<FMath::Min(6,int(L/281)+1);I++)
      {
       double X=Zr.FRandRange(58,L-58),H=Zr.FRandRange(195,Boy-81);
@@ -493,6 +501,7 @@ void AKuryeSokak::MahalleKur()
       // Sagged cable along the first floor and up to the nearest drain.
       int Count=FMath::Max(6,int(L/54));
       double Sagma=Zr.FRandRange(21,64);
+      T41Kablo.Add(Kimlik);if(YasEski>177)T38Kablo.Add(Kimlik);
       auto Tel=[&](int I){double T=double(I)/Count;return W(T*L,121,454-4*T*(1-T)*Sagma);};
       for(int I=0;I<Count;I++)
        for(int H:{0,5})
@@ -560,10 +569,12 @@ void AKuryeSokak::MahalleKur()
     }
     if(S[3]>=0 && !Kapali)Koy(FString::Printf(TEXT("Aski%d"),S[3]),Q-U*(Aciklik*.436)+N*52+FVector(0,0,336),Yaw,FVector(1),66);
     if(Dukkan==13 && (I+J)%2==0 && !Kapali)Koy("Ilan",Q+N*18+FVector(0,0,149),Yaw,FVector(1),34);
-    if(I==0 && Kimlik%3==0 && (YasEski>176 || Yas>176))
+    if(I==0 && Kimlik%3==0 && YasKir>176)
     {
      const double Sapma=(YasEski>176?Zar:Zar2).FRandRange(-41,41);
-     if(Yas>176 && Sev<3)Koy("Canak",Q-N*39+FVector(0,0,Boy-12),Yaw+Sapma,FVector(1),126);
+     if(YasEski>176)++T38Canak;
+     if(Sev<3)++T41Canak;
+     if(Sev<3)Koy("Canak",Q-N*39+FVector(0,0,Boy-12),Yaw+Sapma,FVector(1),126);
     }
     for(int K=1;K<B[3];K++)
     {
@@ -592,7 +603,7 @@ void AKuryeSokak::MahalleKur()
       {
        ++T41KlimaYok;
        const FVector Iz=P0-N*(Avans-2.5);
-       Cam.Dort(Iz-U*36-FVector(0,0,26),Iz+U*36-FVector(0,0,26),Iz+U*33+FVector(0,0,20),Iz-U*34+FVector(0,0,22),0x6e675c,236);
+       Cam.Dort(Iz-U*36-FVector(0,0,26),Iz+U*36-FVector(0,0,26),Iz+U*33+FVector(0,0,20),Iz-U*34+FVector(0,0,22),0x6e675c,84);
       }
       else
       {
@@ -609,6 +620,7 @@ void AKuryeSokak::MahalleKur()
  ensure(No==UE_ARRAY_COUNT(Vitrin));
  UE_LOG(LogTemp,Display,TEXT("F3 vitrin=%d klima=%d cumba=%d esya=%d tamir=%d"),No,Klima,Cumba,int(UE_ARRAY_COUNT(Esya)),int(UE_ARRAY_COUNT(Tamir)));
  UE_LOG(LogTemp,Display,TEXT("T41 bina E0=%d E1=%d E2=%d E3=%d kepenk=%d silikTabela=%d kapaliPencere=%d sokulenKlima=%d"),T41Bina[0],T41Bina[1],T41Bina[2],T41Bina[3],T41Kepenk,T41EskiTabela,T41Pencere,T41KlimaYok);
+ UE_LOG(LogTemp,Display,TEXT("T41 bina kabloluBina=%d (t38 %d) catlakliBina=%d (t38 %d) canak=%d (t38 %d) kirAzalan=%d"),T41Kablo.Num(),T38Kablo.Num(),T41Catlak.Num(),T38Catlak.Num(),T41Canak,T38Canak,T41KirAzalan);
  for(auto& T:Cati)
  {
   static const uint32 CatiTonu[]={0x948f85,0x9c8778,0x976558,0xb5aea0,0x8e7c70};

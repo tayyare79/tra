@@ -49,7 +49,7 @@ code=noise+"""
   float3 col=C.rgb*shade;
   float toz=smoothstep(.3,.75,m0.a*.6+m1.r*.9+.25*eski);
   return lerp(col,float3(.2,.185,.16)*(.75+.5*m0.a),.2*toz);
- } else if(Tag<.6) {
+ } else if(Tag>=.36 && Tag<.6) {
   float2 p=uv*float2(1.38,2.17);
   p.x+=.5*frac(floor(p.y)*.5)*2.;
   float2 r=abs(frac(p+.5)-.5);
@@ -74,7 +74,10 @@ code=noise+"""
   }
   return col;
  } else if(Tag<.94) {
-  float w=(Tag-.59)*3.17;
+  // Etiket .20-.36: eski püskü (E2) ve terk edilmiş (E3) cephe, kir en yüksek.
+  // Etiket .60-.94: sağlam sıva; kir etiketle artar, dökülme yok.
+  float harap=step(Tag,.36);
+  float w=lerp((Tag-.59)*3.17,1.,harap);
   float wear=saturate(w);
   float coarse=s.value(uv*1.81);
   float dry=s.value(uv*10.9);
@@ -84,8 +87,8 @@ code=noise+"""
   float flake=smoothstep(.49,.91,.32*coarse+.38*dry+.30*s.value(uv*46.));
   shade*=1.-wear*(.22*(1.-coarse)+.12*flake+.39*seep*(.32+.68*band)+.077*band);
   float3 col=lerp(C.rgb,float3(.25,.209,.156),wear*flake*.24)*shade;
-  // t41: eski püskü (w .72 üstü) ve terk edilmiş (w 1) cephe.
-  float old=smoothstep(.70,.98,w);
+  // t41: sıva dökülmesi yalnız eski püskü ve terk edilmiş cephede (old > 0).
+  float old=harap*lerp(saturate(.15+.7*(Tag-.2196)/.0549),1.,step(.30,Tag));
   float4 pm=Texture2DSample(Msk,MskSampler,uv*.19);
   float4 pm2=Texture2DSample(Msk,MskSampler,uv*float2(.047,.061)+.5);
   float low=exp(-max(uv.y,0.)/1.7);
