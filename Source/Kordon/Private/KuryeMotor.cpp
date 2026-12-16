@@ -23,6 +23,8 @@
 #include "KuryeSokak.h"
 #include "Kismet/GameplayStatics.h"
 
+#include "T42.inl"
+
 AKuryeMotor::AKuryeMotor()
 {
 	PrimaryActorTick.bCanEverTick=true;
@@ -153,6 +155,7 @@ FVector AKuryeMotor::Supur(FVector P,FRotator Donus,FVector Delta)
 	const FQuat Q=Donus.Quaternion()*FQuat(FVector::RightVector,HALF_PI);
 	const FCollisionShape Sekil=FCollisionShape::MakeCapsule(38,101);
 	FCollisionQueryParams Sorgu(SCENE_QUERY_STAT(KuryeSupur),false,this);
+	if(Scan)for(auto* C:Scan->Passed)Sorgu.AddIgnoredComponent(C);
 	for(int I=0;I<3 && Delta.SizeSquared()>.0001;I++)
 	{
 		FHitResult H;
@@ -162,6 +165,8 @@ FVector AKuryeMotor::Supur(FVector P,FRotator Donus,FVector Delta)
 			P+=Delta;
 			break;
 		}
+		const float Before=Speed;
+		ON_SCOPE_EXIT { if(Scan)Scan->Contact(H,Before,Speed,I); };
 		FVector N=H.Normal.GetSafeNormal2D();
 		if(N.IsNearlyZero()) break;
 		if(H.GetComponent() && H.GetComponent()->ComponentTags.Num())
@@ -265,6 +270,8 @@ FVector AKuryeMotor::Supur(FVector P,FRotator Donus,FVector Delta)
 void AKuryeMotor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+ static const bool Test42=FParse::Param(FCommandLine::Get(),TEXT("T42Test"));
+ if(Test42){FT42::Tick(*this);return;}
 	auto* GM=GetWorld()->GetAuthGameMode<AKuryeGameMode>();
 	if(!GM || GM->Kaza>=0 || GM->bIsiniyor || (GM->bCekim && Speed==0))return;
 	const float Dt=FMath::Min(DeltaSeconds,.05f);

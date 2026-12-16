@@ -196,6 +196,30 @@ void AKuryeSokak::MahalleKur()
    }
   }
  }
+ // KiyiHat has 18 planters from X=-2048 to 3348. Complete the
+ // row up to the buildings and the water without an invisible extension.
+ const double Son=Kiyi(-67100);
+ auto Saksilar=[&](double A,double B)
+ {
+  const int N=FMath::CeilToInt((B-A)/300.);
+  for(int I=0;I<N;++I)
+  {
+   const double X=FMath::Lerp(A,B,double(I)/N),U=FMath::Lerp(A,B,double(I+1)/N);
+   Kabuk.Cita({X+2,-67100,8},{U-2,-67100,8},74,80,0x979389);
+   Kabuk.Cita({X+5,-67100,78},{U-5,-67100,78},62,35,0x536337);
+  }
+ };
+ Saksilar(-2400,-2050);
+ Saksilar(3350,Son);
+ Engel("Set",(Son-2400)/2,-67100,(Son+2400)/2,37,113);
+ // The pier stands 40 cm above the promenade. Cap the exposed edge
+ // along the same surveyed segments as the quay collision.
+ for(int Y=-11300;Y>-14500;Y-=200)
+ {
+  FVector A(Kiyi(Y),Y,10),B(Kiyi(Y-200),Y-200,10);
+  Kabuk.Cita(A,B,54,70,0x97958d);
+  Kabuk.Cita(A+FVector(0,0,70),B+FVector(0,0,70),54,6,0xe2b455);
+ }
  Taban(-32000,-17000,32000,45000,9);
  // t41: bordür zincirleri ardışık satırlardır. Köşeler gönyeli örülür; kutu yerine
  // üst yüz ve iki yan yüz. Kıvrımlarda taşlar kendiliğinden kısalır.

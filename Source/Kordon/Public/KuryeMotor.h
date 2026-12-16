@@ -39,6 +39,8 @@ public:
 protected:
 	virtual void BeginPlay() override;
 private:
+ friend struct FT42;
+ struct FT42* Scan=nullptr;
 	FVector Supur(FVector Konum,FRotator Donus,FVector Delta);
 	FTransform Baslangic;
 	bool bKordon=false;

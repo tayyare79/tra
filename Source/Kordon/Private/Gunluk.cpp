@@ -81,7 +81,7 @@ void AKuryeSokak::GunKur()
  };
  // Seven barriers on the physical pier. Leave the space between them
  // for the queue and reserve the approach separately from the coast path.
- for(int Y=-12300;Y>=-13500;Y-=200)YayaEngeli("Turnike",7010,Y,63,11,0);
+ for(int Y=-12300;Y>=-13500;Y-=200)Engel("Turnike",7010,Y,63,10.5,170);
  int T=0;
  for(auto& E:Esya)
  {
@@ -390,7 +390,8 @@ void AKuryeSokak::GunNesne(FYaya& Y,FKarar& A,FVector P)
 {
  if(A.Rol==EGun::Kosu || A.Rol==EGun::Grup)return;
  const bool Buyuk=A.Rol==EGun::Gevrek || A.Rol==EGun::Bisiklet;
- const bool Yakin=FVector::DistSquared2D(P,Y.P)<(Buyuk?6400.*6400:2650.*2650);
+ static const bool Tarama=FParse::Param(FCommandLine::Get(),TEXT("T42Test"));
+ const bool Yakin=(Tarama && A.Rol==EGun::Gevrek) || FVector::DistSquared2D(P,Y.P)<(Buyuk?6400.*6400:2650.*2650);
  bool Aktif=Yakin && Y.Dusus<0 && Y.Sinir<0 && !Y.Eve && Y.Kacis<0;
  auto Koy=[&](int No,FString Ad,FVector Q,FRotator R,FVector Olcek=FVector(1))
  {

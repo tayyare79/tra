@@ -14,9 +14,7 @@ namespace
 
 void AKuryeSokak::YayaEngeli(FName Ad,double X,double Y,double RX,double RY,double Aci)
 {
- if(!bKordon || Ad=="Trafik" || Ad=="Rihtim" || Ad=="Kafe")return;
- // v6city.py builds the first Republic Tree step with a 5.90 m radius.
- if(Ad=="AgacAniti")RX=RY=590;
+ if(!bKordon || Ad=="Trafik" || Ad=="Rihtim")return;
  if(Ad=="AtliAnit"){RX+=95;RY+=95;}
  const double A=FMath::DegreesToRadians(Aci);
  const double C=FMath::Cos(A),S=FMath::Sin(A);

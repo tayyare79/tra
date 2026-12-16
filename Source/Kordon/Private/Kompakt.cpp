@@ -83,13 +83,28 @@ void AKuryeSokak::Meydanlar()
   const double A=Kiyi(Y),B=Kiyi(Y-100);
   Engel("Rihtim",(A+B)/2,Y-50,28,54,155,FMath::RadiansToDegrees(FMath::Atan2(B-A,100.)));
  }
- Engel("Set",900,-67100,3300,39,110);
- Engel("AgacAniti",1700,-29200,480,480,150);
+ // Follow the visible plinths with connected faces. A circumscribed
+ // rectangle blocks the open corners by up to two metres.
+ auto Cevre=[this](FName Ad,double X,double Y,int N,double R,double H)
+ {
+  const double Adim=360./N;
+  const double YariEn=R*FMath::Tan(FMath::DegreesToRadians(Adim*.5));
+  for(int I=0;I<N;++I)
+  {
+   const double A=Adim*I;
+   const FVector P=FVector(X,Y,0)+FRotator(0,A,0).Vector()*(R-7);
+   Engel(Ad,P.X,P.Y,7,YariEn+1,H,A);
+  }
+ };
+ // The lowest 31 cm step is below the capsule on the 9 cm paving.
+ Cevre("AgacAniti",1700,-29200,16,490,48);
  Engel("Sutun",1700,-29200,122,122,1320);
  Engel("Bayrak",2700,-28200,73,73,2700);
 
- Engel("Kule",650,-61000,499,499,2500,30.4);
- Engel("Cami",-1500,-60100,540,603,1850);
+ // The clock tower steps form a cross, rotated with the static mesh.
+ Engel("Kule",650,-61000,505,235,2500,30.4);
+ Engel("Kule",650,-61000,235,505,2500,30.4);
+ Cevre("Cami",-1500,-60150,8,540,1850);
  for(int Y:{-39300,-42500})Engel("Cit",2200,Y,800,84,121);
  FRandomStream R(628);
  auto Palm=[&](double X,double Y)

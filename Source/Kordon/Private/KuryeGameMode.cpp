@@ -361,7 +361,8 @@ void AKuryeGameMode::Tick(float DeltaSeconds)
 	if (bPerf)
 	{
 		static const double OlcumSuresi=FParse::Param(FCommandLine::Get(),TEXT("Kisa")) ? 15. :
-   FParse::Param(FCommandLine::Get(),TEXT("Dakika")) ? 60. : 90.;
+   FParse::Param(FCommandLine::Get(),TEXT("Dakika")) ? 60. :
+   FParse::Param(FCommandLine::Get(),TEXT("UcDakika")) ? 180. : 90.;
   static double Start = FPlatformTime::Seconds();
 		static bool Done = false;
 		static bool Recording = false;

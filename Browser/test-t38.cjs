@@ -78,7 +78,7 @@ if(require.main===module){
  const path=require('node:path');
  const site=path.resolve(process.argv[2]||'Browser/yayin');
  const mode=process.argv[3]||'bolge';
- assert(/^(bolge|meydan|rota[0-7])$/.test(mode));
+ assert(/^(bolge|meydan|cim|rota[0-7])$/.test(mode));
  const server=require('./server.cjs')(site);
  const {chromium}=require(process.env.PW||'playwright');
  async function test(){
@@ -113,7 +113,8 @@ if(require.main===module){
    const state=()=>p.evaluate(()=>stat());
    const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    const noop=()=>{};
-   await module.exports({p,mode,play,out,state,wait,press:(k,delay=130)=>p.keyboard.press(k,{delay}),
+   const drive=mode==='cim'?require('./t42-drive.cjs'):module.exports;
+   await drive({p,mode,play,out,state,wait,press:(k,delay=130)=>p.keyboard.press(k,{delay}),
     snap:noop,save:noop,memory:noop,version:path.basename(site).replace(/^yayin-/,'')||'t38'});
    assert.deepEqual(errors,[]);
    console.log('PASS',mode);

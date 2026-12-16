@@ -203,8 +203,11 @@ void AKuryeSokak::Kur(bool Kordon)
   }
 		for(int Y=6500;Y>-23500;Y-=200)
 			Hat("Rihtim",{Kiyi(Y),double(Y)},{Kiyi(Y-200),double(Y-200)},27,155);
-		Engel("Iskele",8000,-12900,855,1210,560);
-		Engel("Set",2200,-3750,23,3600,58);
+		// IskeleYeni: terminal walls, not the projecting roof. The old
+		// 72 m planter strip belonged to the retired CimDetay mesh.
+		Engel("Iskele",7990,-12900,775,940,530);
+		for(int S:{-1,1})for(int X:{6550,8850})
+			Engel("Direk",X,-12900+1170*S,23,25.5,588);
 		for(int I=0;I<7;I++)Engel("Direk",1600+179*I,-10700+160*I,9,9,1080);
 		for(int J=-36;J<130;J++)
 		{
@@ -242,7 +245,8 @@ void AKuryeSokak::Kur(bool Kordon)
 		{
 			double Y=-50*(K[0]+K[1]),X=Yol(Y)-(K[0]==9.07?523:444);
 			const bool Acik=K[0]==-40 || K[0]==44 || K[0]==114;
-            if(!Acik)Engel("Kafe",X-457,Y,465,50*(K[1]-K[0])+4,320);
+			// KordonTente has glass along the front and both returns.
+			if(!Acik)Engel("Kafe",X-460,Y,460,50*(K[1]-K[0]),320);
 			for(int T=0;T<5;T+=2)for(int F=0;F<2;F++)
 			{
 				if(F && R.FRand()<.62)continue;
