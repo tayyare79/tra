@@ -27,6 +27,10 @@ waterfront=[
 south=['S01 S02','S03 S04 S05 S06 S07 MU','S08 S09 S10 S11','S12',
        'C01 C02 C03','C04 C06','C07 C08','P01 P02 P03 P04 P05','P06 P07','P08','P09']
 north={613:'N01',421:'N02',417:'N03',414:'N04',411:'N05',406:'N06',151:'N07',420:'K00'}
+# Exposed concrete, pale plaster and warm render from the T48 elevations.
+# Adjacent fronts on one footprint must agree on the remaining sides.
+side_tone={'N01':0xB4B6B8,'N02':0x7A7D80,'K00':0x7A7D80,'N03':0x7A7D80,
+           'N04':0x7A7D80,'N05':0x7A7D80,'N06':0xD9DDDC,'N07':0xB9AEA0}
 # Existing exact limits of the occupied cafe enclosures. Zero-width spaces
 # keep all four side streets open and never acquire furniture or posts.
 def cafes():
@@ -123,6 +127,47 @@ def fitted(k,length,h):
     x[:]*=length/w
     z[:]*=h/f.height
     return t
+
+def north_shell(name,poly,h,front):
+    """Close only the missing edge. The city still supplies the roof and sides."""
+    a,b=poly[1],poly[0]
+    length=np.linalg.norm(b-a)
+    u=(b-a)/length
+    # The actual footprint can be skew. Pull the jambs inside its two
+    # adjacent edges, so the lining never sticks through the street wall.
+    xy=(poly-a)@np.array([u,[-u[1],u[0]]]).T
+    depth=1.95
+    left=.035+depth*max(0.,xy[2,0]/-xy[2,1])
+    right=length-.035-depth*max(0.,(length-xy[-1,0])/-xy[-1,1])
+    profile=[(0.,0.),(left,-depth),(right,-depth),(length,0.)]
+    if name=='N01':
+        # The northern tip tapers from 2.01 m to just 61 cm. Follow the
+        # surveyed back edge and fit the negative relief under that envelope.
+        end=xy[4,0]
+        tip=-xy[2,1]-.06
+        profile[1:2]=[(left,-tip),(end,-depth)]
+        x,y,_=front['p'].transpose(2,0,1)
+        y*=np.where(y<0,np.interp(x,[left,end],[tip/depth,1.]),1.)
+    start(name)
+    tone=old(side_tone[name])
+    # Looking down -Y, the back and both returns face the recess. The
+    # underside of the roof and top of the plinth meet the same vertices.
+    bottom,top=.04,h-.06
+    def cap(points):
+        # The first and last intervals are triangles. The bake commandlet
+        # encodes those by repeating the last vertex, never the first two.
+        p=list(dict.fromkeys(points))
+        if len(p)==3:
+            p.append(p[-1])
+        quad(*p,tone)
+    with along(*a,*b):
+        for (x,y),(s,t) in zip(profile,profile[1:]):
+            quad((s,t,bottom),(x,y,bottom),(x,y,top),(s,t,top),tone)
+            cap([(x,y,bottom),(s,t,bottom),(s,0,bottom),(x,0,bottom)])
+            cap([(x,0,top),(s,0,top),(s,t,top),(x,y,top)])
+        quad((length,0,-.14),(0,0,-.14),(0,0,bottom),(length,0,bottom),tone)
+        quad((length,0,top),(0,0,top),(0,0,h-.02),(length,0,h-.02),tone)
+    return classify(np.frombuffer(bytes(buf),dtype=layout).copy(),name)
 
 def shell(name,poly,fronts,h,base):
     """Closed convex footprint. Front walls return into the window reveals."""
@@ -223,9 +268,9 @@ def build():
         rec=dict(name=name,origin=[*origin,base],parts=parts,triangles=triangles(data))
         records.append(rec)
         print(name,rec['triangles'],flush=True)
-    def building(name,poly,fronts,h,base=.14,existing=False):
+    def building(name,poly,fronts,h,base=.14):
         origin=np.mean(poly,axis=0)
-        items=[] if existing else [shell(name,poly,fronts,h,base)]
+        items=[] if name in side_tone else [shell(name,poly,fronts,h,base)]
         parts=[]
         for j,labels in fronts.items():
             a=poly[(j+1)%len(poly)]
@@ -237,9 +282,8 @@ def build():
                 p=a+(b-a)*lo
                 q=a+(b-a)*hi
                 t=fitted(k,np.linalg.norm(q-p),h)
-                if existing:
-                    # The existing north walls are retained behind glazing.
-                    t['p'][:,:,1]+=.016
+                if name in side_tone:
+                    items.append(north_shell(name,poly,h,t))
                 items.append(place(t,p,q))
                 parts.append(dict(code=k,a=p.tolist(),b=q.tolist(),h=h,count=len(t)))
                 seen.add(k.split('.')[0])
@@ -252,10 +296,12 @@ def build():
         h=9.45 if i==19 else 24.75 if i in (0,17,18) else 25.36
         building(f'Kiyi{i:02}',poly,fg,h)
     for idx,k in north.items():
-        x,y,u,v=edges[idx,:4]*.01
         b=next(row for row in buildings if row[0]<=idx<row[0]+row[1])
-        poly=rect(np.array([u,v]),np.array([x,y]),3.5)
-        building(k,poly,{0:k},(b[2]-12)*.01,existing=True)
+        first,count=map(int,b[:2])
+        assert b[5]==0 and all(side_tone[code]==side_tone[k] for i,code in north.items() if first<=i<first+count)
+        poly=np.roll(edges[first:first+count,:2]*.01,first-idx,axis=0)
+        assert np.allclose(poly[:2].ravel(),edges[idx,:4]*.01)
+        building(k,poly,{0:k},(b[2]-12)*.01)
     for i,(x,a,b) in enumerate(rows('Blok','Cepheler')[:len(south)]*.01):
         fg={0:south[i]}
         if i==1: fg[1]='S03Y'
@@ -275,7 +321,10 @@ def build():
     (W/'plan.json').write_text(json.dumps(records,indent=1))
     (W/'mac/list.txt').write_text(''.join(r['name']+'\n' for r in records))
     cpp='// Generated by Scripts/t49/yerlesim.py from Kiyi, GenisVeri and Blok. Centimetres.\n'
-    cpp+='constexpr int North[]={'+','.join(map(str,north))+'};\n'
+    cpp+='constexpr struct {int Edge; uint32 Side;} North[]={\n'
+    for i,code in north.items():
+        cpp+=f' {{{i},0x{side_tone[code]:06x}}}, // {code}\n'
+    cpp+='};\n'
     cpp+='constexpr struct {const TCHAR* Id; double X,Y,Z; int Range;} Lots[]={\n'
     for r in records:
         x,y,z=r['origin']

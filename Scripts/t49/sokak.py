@@ -15,14 +15,14 @@ views={
     'kiyi':(4180,-45730,220,-91,-12,87),
     'pasaport':(3030,-48930,250,66,-7,90),
 }
-def capture():
+
+def capture(views,folder):
     guard(.6)
     track=W/'tekrar.txt'
     raw=W/'tekrar.bgra'
     assert not raw.exists()
     original=track.read_bytes()
     rows=[' '.join(map(str,(*v,int(i==0),int(i==41)))) for v in views.values() for i in range(42)]
-    folder=W/'sokak'
     folder.mkdir(exist_ok=True)
     (folder/'kamera.json').write_text(json.dumps(views,indent=1))
     logfile=folder/'oyun.log'
@@ -50,10 +50,14 @@ def capture():
             im=Image.frombytes('RGB',(1920,1080),f.read(frame),'raw','BGRX')
             im.save(folder/(name+'.jpg'),quality=96,subsampling=0)
     raw.unlink()
+
+if __name__=='__main__':
+    from kuzey import north_views
+    folder=W/'sokak'
+    capture({**views,**north_views},folder)
     for i,key in enumerate(('kiyi00','kiyi19','kiyi08','kose'),1):
         shutil.copyfile(folder/(key+'.jpg'),R/f'arka-sokak-{i:02}.jpg')
     for key in ('otel','cam','iskele','kiyi','pasaport'):
         shutil.copyfile(folder/(key+'.jpg'),R/f'detay-{key}.jpg')
-
-if __name__=='__main__':
-    capture()
+    for key in north_views:
+        shutil.copyfile(folder/(key+'.jpg'),R/(key+'.jpg'))

@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 from yerlesim import W,rows,layout,faces,waterfront,cafes
 from doku import sets,guard
+import kuzey
 from PIL import Image
 sys.path.extend([str(Path(__file__).resolve().parents[1]),'../tra/Scripts'])
 from t44_test import check_boxes
@@ -78,6 +79,7 @@ def contacts(folder,edges):
     check_boxes(edges,path)
     with path.open() as src:
         boxes=list(csv.DictReader(src))
+    kuzey.boxes(boxes)
     def check(label,x,y,rx,ry):
         target=[x,y,rx,ry]
         found=[r for r in boxes if r['etiket']==label and all(abs(float(r[k])-v)<.02 for k,v in zip(('cx','cy','rx','ry'),target))]
@@ -92,7 +94,7 @@ def contacts(folder,edges):
             check('Direk',4650+j*146,y,15.5,15.5)
     for y in (-14050,-12180):
         check('Direk',4450,y,4.5,4.5)
-    print(folder,'11 southern blocks, 12 terraces, 18 pergola posts and two flagpoles matched')
+    print(folder,'27 north walls, 11 southern blocks, 12 terraces, 18 pergola posts and two flagpoles matched')
 
 def counts(plan):
     counts={}
@@ -114,4 +116,6 @@ if __name__=='__main__':
     plan,edges=sources()
     print('PASS 66 elevations, 70 atlas tiles, 81 complete perimeters/edges, 12 cafe limits, 8 CC0 source sets')
     for d in sys.argv[1:]:contacts(d,edges)
-    if sys.argv[1:]:counts(plan)
+    if sys.argv[1:]:
+        kuzey.check(plan)
+        counts(plan)

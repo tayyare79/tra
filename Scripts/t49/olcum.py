@@ -5,7 +5,7 @@ from itertools import accumulate
 from bisect import bisect_left
 
 work=Path('work/t49')
-folder=work/'r1'
+folder=work/'r2'
 profile={
     'r.Nanite.MaxPixelsPerEdge':1,
     'r.Nanite.ViewMeshLODBias.Min':-2,
@@ -21,20 +21,21 @@ def stats(times,seconds):
     assert i<=len(times),(seconds,sum(times))
     values=times[:i]
     slow=sorted(values,reverse=True)[:math.ceil(i/100)]
-    return dict(frames=i,ms=round(sum(values),3),fps=round(i*1000/sum(values),3),
-                low=round(len(slow)*1000/sum(slow),3),max_ms=round(max(values),3),
+    return dict(frames=i,ms=round(sum(values),3),fps=round(i*1000/sum(values),6),
+                low=round(len(slow)*1000/sum(slow),6),max_ms=max(values),
                 above_33ms=sum(x>1000/30 for x in values),
                 above_100ms=sum(x>100 for x in values))
 
 def mac(p,seconds=180):
     log=p.with_suffix('.log').read_text(errors='replace')
     assert 'KURYE PERF START viewport=X=2560.000 Y=1440.000' in log
+    normal=p.name in ('ara','son','son-1','son-2')
     if p.name in ('baz','ara'):
         for key,value in profile.items():
             assert f'{key} = "{value}"' in log,key
     if p.name=='ara':
         assert 'r.Lumen.Reflections.Allow = "1"' in log and 'r.ReflectionMethod = "1"' in log
-    if p.name in ('ara','son'):
+    if normal:
         for key,value in profile.items():
             overrides=re.findall(re.escape(key)+r':([-\.0-9]+)\]\]',log)
             assert not overrides or all(float(x)==value for x in overrides),(key,overrides)
@@ -45,19 +46,34 @@ def mac(p,seconds=180):
         fields=['DynamicResolutionPercentage','GPUTime','GPU/NaniteVisBuffer','GPU/ShadowDepths',
                 'GPU/LumenSceneLighting','GPU/LumenReflections','GPU/ScreenSpaceReflections']
         series={header.index(k):[] for k in fields if k in header}
+        counters={header.index(k):[] for k in ('Shaders/NumShadersCreated','PSO/PSOMisses',
+                  'PSO/PSOComputeMisses','Exclusive/GameThread/EventWait','Exclusive/RenderThread/EventWait')
+                  if k in header}
         times=[]
         for row in reader:
             if len(row)<len(header) or not row[pos].replace('.','').isdigit():continue
             times.append(float(row[pos]))
             for i,values in series.items():values.append(float(row[i] or 0))
+            for i,values in counters.items():values.append(float(row[i] or 0))
     result={str(t):stats(times,t) for t in (60,88,180) if t<=seconds}
     for window in result.values():
         n=window['frames']
         window['means']={header[i]:round(sum(v[:n])/n,4) for i,v in series.items()}
-        if p.name in ('ara','son'):assert window['means']['GPU/LumenReflections']>0
+        if normal:assert window['means']['GPU/LumenReflections']>0
     result['long_frames']=[dict(frame=i+1,end_s=round(t/1000,3),ms=round(times[i],3))
                            for i,t in enumerate(accumulate(times)) if times[i]>100]
     if seconds==180:
+        # Include every frame intersecting the approach, even if one of
+        # them starts before the window and ends inside it.
+        ends=list(accumulate(times))
+        idx=[i for i,end in enumerate(ends) if end>=86000 and end-times[i]<88000]
+        approach=[times[i] for i in idx]
+        ranges={}
+        for i,values in {**series,**counters}.items():
+            section=values[idx[0]:idx[-1]+1]
+            ranges[header[i]]=[min(section),max(section)]
+        result['konak_86_88']=dict(frames=len(approach),max_ms=max(approach),
+                                   above_100ms=sum(dt>100 for dt in approach),ranges=ranges)
         parked=[float(t) for t in re.findall(r'KURYE test t=([0-9.]+) konum=.*? hiz=0 km/sa',log) if float(t)>80]
         assert parked
         result.update(stopped_at=parked[0],last_stop=parked[-1])
@@ -81,9 +97,11 @@ def chrome(p):
 
 if __name__=='__main__':
     old=mac(Path('work/t44/fps-mac'))
-    data={'t44':old,'t49_six':mac(work/'fps-mac'),'t49_default':mac(folder/'baz')}
+    data={'t44':old,'r1':mac(work/'r1/son')}
     if 'baseline' not in sys.argv:
-        data.update(interim=mac(folder/'ara',60),final=mac(folder/'son'))
+        data.update(r2_1=mac(folder/'son-1'),r2_2=mac(folder/'son-2'))
+        if (folder/'yansimasiz.csv').exists():
+            data['reflections_off']=mac(folder/'yansimasiz')
         for name in ('t38','t38-anitli'):
             data[name]=chrome(folder/f'fps-{name}.json')
     for item in data.values():

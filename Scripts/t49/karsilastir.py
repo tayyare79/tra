@@ -4,6 +4,7 @@ import json,sys,subprocess,re,shutil
 from io import BytesIO
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
+from kuzey import north_views,check_photos,check_interval
 from film import replay,shots,timing,W,R,guard
 
 pairs=((2,130),(3,51),(6,24))
@@ -46,7 +47,8 @@ def angle_check():
         lag=timing.get(shots[j-1]['pano_id'],{}).get('oyun_one_kare',0)
         idx=sum(round(a['sure_sn']*30)+32 for a in shots[:j-1])+32+k+lag
         observed.append([float(x) for x in rows[idx].split()[:6]])
-    assert np.array_equal(expected,observed)
+    assert np.array_equal(expected[:3],observed)
+    assert np.array_equal(expected[3:],list(north_views.values())[:2])
     print('t47 to web camera samples',len(observed))
 
 def contrast(im):
@@ -61,6 +63,10 @@ def main():
     guard(.2)
     angle_check()
     if 'check' in sys.argv:return
+    start=round(shots[0]['sure_sn']*30)+64+timing.get(shots[1]['pano_id'],{}).get('oyun_one_kare',0)
+    views=[list(map(float,s.split()[:6])) for s in replay.plan(False)[start:start+141]]
+    check_interval(R/'oyun-aralik-02.mp4',views)
+    if 'motion' in sys.argv:return
     web='web' in sys.argv
     results=[]
     if not web:
@@ -80,18 +86,25 @@ def main():
             page([(prev,mac)],('T48','T49'),f'duzluk-once-sonra-{i:02}.jpg',1920)
             results.append(dict(shot=j,frame=k,t48=contrast(prev),t49=contrast(mac)))
     shutil.copyfile(Path(__file__).with_name("incele.html"),R/"INCELE.html")
-    if web and '--once' in sys.argv:
-        # Exact 1:1 pixel crops, before and after, from the same web cameras.
-        before=Path(sys.argv[sys.argv.index('--once')+1])
+    if web:
+        photos=[(R/'kuzey-mac-01.jpg',0)]+[(W/f'web-{i:02}.png',off) for i,off in
+                ((4,0),(6,-12),(7,-4),(8,4),(9,12))]
+        check_photos(W,photos)
+        offsets=R/'kanit/chrome'
+        offsets.mkdir(parents=True,exist_ok=True)
+        for src,_ in photos[1:]:
+            shutil.copyfile(src,offsets/src.name)
         crops=[]
-        for i,x,y in [(1,1280,305),(2,0,0),(2,475,560)]:
-            row=[]
-            for folder in (before,W):
-                im=Image.open(folder/f'web-{i:02}.png').convert('RGB')
-                assert im.size==(1920,1080)
-                row.append(im.crop((x,y,x+640,y+360)))
-            crops.append(row)
-        page(crops,('WEB    /    ÖNCE','WEB    /    R1'),'web-yakin.jpg',640)
+        for i,x,y in [(1,500,235),(4,650,180),(5,275,320)]:
+            other=Image.open(W/f'web-{i:02}.png').convert('RGB')
+            assert other.size==(1920,1080)
+            if i==1:
+                mac=shot(*pairs[0],49)
+            else:
+                mac=Image.open(R/f'kuzey-mac-{i-3:02}.jpg').convert('RGB')
+                other.save(R/f'kuzey-web-{i-3:02}.jpg',quality=96,subsampling=0)
+            crops.append([im.crop((x,y,x+640,y+360)) for im in (mac,other)])
+        page(crops,('MAC    /    NANITE','CHROME    /    WEBGPU'),'web-yakin.jpg',640)
     if results:
         (W/'kontrast.json').write_text(json.dumps(results,indent=2)+'\n')
         print(results)

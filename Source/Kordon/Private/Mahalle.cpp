@@ -468,6 +468,7 @@ void AKuryeSokak::MahalleKur()
   for(auto& Yer:SantiyeYer)Santiyeli|=Yer[4]==Kimlik-1;
   uint32 Ton=Far?Arka[R.RandRange(0,4)]:CepheRenk[Tip][(Kimlik+Kimlik/11)%4];
   FParsel& Katman=Far?Ufuk:Kabuk;
+  const uint32 YanTon=Izmir::T49::SideTone(B[0],B[1]);
   for(int J=0;J<B[1];J++)
   {
    auto& E=Cephe[B[0]+J];
@@ -475,6 +476,18 @@ void AKuryeSokak::MahalleKur()
    const double L=FVector::Dist2D(A,V);
    if(L<1)continue;
    FVector M=(A+V)*.5;
+   if(!Far)Engel("Bina",M.X,M.Y,L*.5+2,9,Boy,U.Rotation().Yaw);
+   if(YanTon || Izmir::T49::SharedBack(B[0]+J))
+   {
+    // The fitted mesh includes its recessed backing and returns. A wall
+    // on the collision plane would cover its glazing and fight the web LOD.
+    if(!Izmir::T49::Replaced(B[0]+J))
+     Katman.Dort(A,V,P(E+2,Boy),P(E,Boy),YanTon?YanTon:Ton,182);
+    // Consume the whole building's shop records without instancing old
+    // windows, shutters, downpipes or air conditioners on its bare sides.
+    while(No<int(UE_ARRAY_COUNT(Vitrin)) && Vitrin[No][0]==B[0]+J)++No;
+    continue;
+   }
    FVector Bitis=P(E,Boy);
    Katman.Yuz(A,V,P(E+2,Boy),Ton,Far?255:Yas,&Bitis);
    FParsel& Cam=Pencereler.FindOrAdd(FIntPoint(FMath::FloorToInt(M.X/12800),FMath::FloorToInt(M.Y/12800)));
@@ -507,13 +520,6 @@ void AKuryeSokak::MahalleKur()
       FVector Z=N*4+FVector(0,0,140+K*Kat);
       Cam.Dort(A+Z+U*128,V+Z-U*128,V+Z-U*128+FVector(0,0,135),A+Z+U*128+FVector(0,0,135),0x6d7272);
      }
-    continue;
-   }
-   Engel("Bina",M.X,M.Y,L*.5+2,9,Boy,U.Rotation().Yaw);
-   if(Izmir::T49::Replaced(B[0]+J))
-   {
-    // The fixed T49 front owns all the storefronts on this edge.
-    while(No<int(UE_ARRAY_COUNT(Vitrin)) && Vitrin[No][0]==B[0]+J)++No;
     continue;
    }
    FVector Z(0,0,Boy-18);

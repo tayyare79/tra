@@ -7,7 +7,7 @@ import numpy as np
 import cv2
 from PIL import Image
 from doku import W,guard,sets
-from yerlesim import layout,triangles,faces,place
+from yerlesim import layout,triangles,faces,place,side_tone
 cv2.setNumThreads(2)
 out=W/'web'
 out.mkdir(exist_ok=True)
@@ -144,7 +144,9 @@ def main():
         name=r['name']
         t=np.fromfile(W/'mac'/(name+'.mesh'),dtype=layout)
         start=len(t)-sum(a['count'] for a in r['parts'])
-        shell=simplify(t[:start],name.startswith('Kafe'))
+        # The eight independent returns are already minimal. Keep even
+        # the triangular soffits at the ends of the tapered northern lot.
+        shell=t[:start] if name in side_tone else simplify(t[:start],name.startswith('Kafe'))
         geometry=[shell];uvs=[np.tile(plain,(len(shell),4,1))]
         for part in r['parts']:
             assert (idx<27)==name.startswith('Kiyi')

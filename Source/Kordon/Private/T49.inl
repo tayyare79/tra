@@ -7,8 +7,22 @@ namespace Izmir::T49
 #include "T49Veri.inl"
 bool Replaced(int Edge)
 {
- for (int I:North) if (Edge==I) return true;
+ for (const auto& Face:North) if (Edge==Face.Edge) return true;
  return false;
+}
+uint32 SideTone(int First,int Count)
+{
+ // K00/N02 and N03/N04 each share a footprint. Match by edge range,
+ // including the faces that precede the first replacement in the loop.
+ for (const auto& Face:North)
+  if (Face.Edge>=First && Face.Edge<First+Count) return Face.Side;
+ return 0;
+}
+bool SharedBack(int Edge)
+{
+ // Opposite faces of the low street row, 4-19 cm from N05 and N06.
+ // Its generic window frames otherwise pass through the shared walls.
+ return Edge==3070 || Edge==3082 || Edge==3075 || Edge==3095;
 }
 }
 

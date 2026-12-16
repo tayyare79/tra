@@ -1,4 +1,4 @@
-// Three camera samples from the shared t47 path. Only the temporary QA
+// Three t47 cameras, two north views and four small offsets. Only the QA
 // document receives the camera arguments. The local published bundle is read-only.
 'use strict';
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
@@ -48,7 +48,7 @@ async function run() {
     args:['--disable-background-networking','--disable-sync','--disable-component-update',
           '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']
   }));
-  try { for(const id of [1,2,3]) await sample(browser,id); }
+  try { for(let id=1;id<=9;id++) await sample(browser,id); }
   finally { await browser.close(); }
 }
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{
