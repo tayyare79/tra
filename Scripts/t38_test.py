@@ -17,7 +17,7 @@ assert len(built)==len(blocks) and abs(sum(r.area for r in built)-mass.area)<.00
 assert all(r.is_valid and r.exterior.is_ccw and not r.interiors for r in built)
 assert all(b0[2]>390 and b0[3]>=2 and b0[1]>=3 for b0 in blocks)
 assert abs(sum(abs((t[2]-t[0])*(t[5]-t[1])-(t[4]-t[0])*(t[3]-t[1]))/20000 for t in roofs)-mass.area)/mass.area<.0002
-row=unary_union([Polygon([(-x,y)for x,y in f['xy']])for f in json.load(open(W/'ilk.json'))])
+row=unary_union([Polygon([(-x,y)for x,y in f['xy']])for f in json.load(open(R/'work/t38-f2/ilk.json'))])
 assert row.distance(allroad)>5.3 and not row.intersects(road)
 assert not dis.intersects(unary_union([mass,row,public,gar,park]))
 assert not gar.intersects(public)

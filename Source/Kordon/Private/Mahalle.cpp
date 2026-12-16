@@ -1,4 +1,11 @@
 #include "KuryeSokak.h"
+#include "EngineUtils.h"
+#include "Engine/DirectionalLight.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/PostProcessComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Engine/SkyLight.h"
 #include "GenisTablo.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/BoxComponent.h"
@@ -11,6 +18,7 @@
 // are independent of instance visibility, including during teleports.
 namespace Izmir
 {
+#include "Esnaf.inl"
 struct FParsel
 {
  TArray<FVector> V,N;
@@ -66,7 +74,35 @@ struct FParsel
 void AKuryeSokak::MahalleKur()
 {
  using namespace Izmir::Veri;
- using Izmir::FParsel;
+ using namespace Izmir;
+ // Retain the existing sun and skylight. Keep the midday and the two
+ // inspection exposures on the same material and colour response.
+ const bool Gece=FParse::Param(FCommandLine::Get(),TEXT("T38Gece"));
+ const bool Aksam=FParse::Param(FCommandLine::Get(),TEXT("T38Aksam"));
+ for(TActorIterator<ADirectionalLight> I(GetWorld());I;++I)
+ {
+  auto* L=I->GetComponentByClass<UDirectionalLightComponent>();
+  if(!L)continue;
+  I->SetActorRotation(FRotator(Gece?-25.:Aksam?-7.:-39.,147.,0));
+  L->SetTemperature(Gece?8700.f:Aksam?4100.f:5820.f);
+  L->SetIntensity(Gece?5.f:Aksam?19500.f:69400.f);
+ }
+ for(TActorIterator<ASkyLight> I(GetWorld());I;++I)
+ {
+  auto* L=I->GetComponentByClass<USkyLightComponent>();
+  if(L)L->SetIntensity(Gece?1.65f:Aksam?.96f:1.49f);
+ }
+ auto* Renk=NewObject<UPostProcessComponent>(this);
+ Renk->SetupAttachment(RootComponent);
+ Renk->bUnbound=true;
+ Renk->Settings.bOverride_ColorSaturation=true;
+ Renk->Settings.ColorSaturation=FVector4(1.,1.,1.,.89);
+ if(Gece)
+ {
+  Renk->Settings.bOverride_AutoExposureMinBrightness=true;
+  Renk->Settings.AutoExposureMinBrightness=.6f;
+ }
+ Renk->RegisterComponent();
  FRandomStream R(3842);
  const bool Plan=FParse::Param(FCommandLine::Get(),TEXT("T38Ust"));
  auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genis/Yuzey.Yuzey"));
@@ -87,7 +123,7 @@ void AKuryeSokak::MahalleKur()
  for(auto& Z:Izmir::Veri::Zemin)
  {
   int K=Z[6];double H=Kotlar[K];
-  Tabanlar.Yuz(P(Z,H),P(Z+2,H),P(Z+4,H),Boya[K],K==1 || K==3 || K==6 || K==11?110:255);
+  Tabanlar.Yuz(P(Z,H),P(Z+2,H),P(Z+4,H),Boya[K],K==1 || K==3 || K==6 || K==11?110:K==0 || K==2?26:255);
  }
  // Distant land continues under the silhouette on the east and at Konak.
  Tabanlar.Dort({-440000,-420000,-79},{140000,-420000,-79},{140000,390000,-79},{-440000,390000,-79},0x4b737a);
@@ -97,6 +133,11 @@ void AKuryeSokak::MahalleKur()
   auto Etek=[](int J,double R,double H)
   {
    double T=J*UE_TWO_PI/96;
+   // The real opposite shore is in front of the new ridge. Keep the
+   // backdrop behind all three rows even when viewed along the shoreline.
+   const double Katman=FMath::SmoothStep(-.24,.13,FMath::Cos(T));
+   R*=1+1.52*Katman;
+   if(H>0)H*=1+.48*Katman;
    return FVector(R*FMath::Cos(T)-12500,R*FMath::Sin(T)-22800,H);
   };
   auto Sirt=[&](int J){return Etek(J,278000.+22000*FMath::Sin(J*.89),
@@ -149,7 +190,14 @@ void AKuryeSokak::MahalleKur()
   double L=FVector::Dist2D(A,B);
   if(L<2)continue;
   FParsel& Y=Detayli(A);
-  if(K==0){Y.Cita(A,B,13,6.5,0xc9c2ae);continue;}
+  if(K==0)
+  {
+   const int Adet=FMath::Clamp(FMath::CeilToInt(L/104),1,320);
+   for(int I=0;I<Adet;I++)
+    Y.Cita(FMath::Lerp(A,B,double(I)/Adet),FMath::Lerp(A,B,(I+.984)/Adet),16,6.1+((I+3)%5)*.36,
+     (I+D[0])%7==0?0x8e877a:I%4?0xb7afa0:0xaaa69b);
+   continue;
+  }
   if(K==4){Tabanlar.Cita(A-FVector(0,0,140),B-FVector(0,0,140),48,170,0x8b8984);}
   if(K==1 || K==7)
   {
@@ -200,15 +248,24 @@ void AKuryeSokak::MahalleKur()
  Kabuk.Cita(Door-Axis*260,Door+Axis*260,33,390,0x606761);
  Engel("Duvar",Door.X,Door.Y,260,22,405,D[2]*.01);
  Koy("Levha1",Door+Sag(Axis)*24+FVector(0,0,191),D[2]*.01-90);
- const uint32 CepheRenk[]={0xc8c0af,0xbaa88e,0x83968b,0xc6a08a,0xceaf68,0xe1d5b4,0xbca89b,0xd2c9b7};
+ // A facade shares its pigment, bay types and balcony depth, while individual
+ // households have their own shades, laundry enclosures and air conditioners.
+ const uint32 CepheRenk[][4]={
+  {0xc6bca6,0xbfb397,0x9c9f91,0xd4c8ae},{0xb8a58b,0xafa695,0xcac3b4,0x99897c},
+  {0x71887f,0x929b87,0x9a786a,0xc4ad89},{0xbe9886,0xcab299,0xaf9a86,0xa3a39a},
+  {0xd1ae66,0xb58264,0xbf9861,0xb1765f},{0xe0d1ae,0xe5dcc6,0xc4cbbe,0xaebfbc},
+  {0xb9a695,0xc2a592,0xb9998e,0x9d9a8d},{0xcac2af,0xada595,0xa6988e,0xb39781}};
  const uint32 Arka[]={0xae9e90,0x98908a,0xc0b5a5,0xb2a998,0x928b79};
- int KatSay=0;
+ int KatSay=0,No=0,Ev=0,Klima=0,Cumba=0;
  for(auto& B:Yapi)
  {
+  // The 26-storey tower also uses residential heights in the compact map.
+  const bool Kule=B[3]==26,Far=B[5]!=0;
   const double Boy=B[2],Kat=(Boy-395)/(B[3]-1);
-  const bool Far=B[5]!=0;
-  const int Tip=B[4];
-  uint32 Ton=Far?Arka[R.RandRange(0,4)]:CepheRenk[Tip];
+  const int Tip=B[4],Kimlik=++Ev;
+  FRandomStream Zar(182+Kimlik*314159);
+  const int Yas=Tip==5?159:Tip==6?230:Zar.RandRange(0,4)==0?167:Zar.RandRange(194,234);
+  uint32 Ton=Far?Arka[R.RandRange(0,4)]:CepheRenk[Tip][(Kimlik+Kimlik/11)%4];
   FParsel& Katman=Far?Ufuk:Kabuk;
   for(int J=0;J<B[1];J++)
   {
@@ -217,7 +274,8 @@ void AKuryeSokak::MahalleKur()
    const double L=FVector::Dist2D(A,V);
    if(L<1)continue;
    FVector M=(A+V)*.5;
-   Katman.Dort(A,V,P(E+2,Boy),P(E,Boy),Ton);
+   FVector Bitis=P(E,Boy);
+   Katman.Yuz(A,V,P(E+2,Boy),Ton,Far?255:Yas,&Bitis);
    FParsel& Cam=Pencereler.FindOrAdd(FIntPoint(FMath::FloorToInt(M.X/12800),FMath::FloorToInt(M.Y/12800)));
    if(Far)
    {
@@ -253,54 +311,150 @@ void AKuryeSokak::MahalleKur()
    Engel("Bina",M.X,M.Y,L*.5+2,9,Boy,U.Rotation().Yaw);
    FVector Z(0,0,Boy-18);
    Cam.Cita(A+Z,V+Z,26,28,0xccc3ad);
+   auto W=[&](double X,double Derin,double H){return A+U*X+N*Derin+FVector(0,0,H-7);};
+   auto& Ince=Detayli(M);
+   if(Kule)
+   {
+    for(int K=1;K<=B[3];K++)
+    {
+     double H=395+Kat*(K-1);
+     Cam.Cita(W(0,23,H-23),W(L,23,H-23),123,26,0xbbb6aa);
+     if(!E[4])Cam.Dort(W(2,4,H-235),W(L-2,4,H-235),W(L-2,4,H-68),W(2,4,H-68),0x586770);
+    }
+   }
+   if(L>275 && !Kule)
+   {
+    // Exposed rainwater pipe, couplers, plaster repairs and hairline cracks.
+    if(E[4] && (Kimlik+J)%4!=1)
+    {
+     Ince.Direk(W(8,11,14),12,Boy-14,Kimlik%2?0x66635a:0x99948a);
+     for(double H=55;H<Boy;H+=Kat)Ince.Direk(W(8,11,H),16,7,0x544f47);
+    }
+    if(Yas>177)
+    {
+     for(int I=0;I<FMath::Min(6,int(L/281)+1);I++)
+     {
+      double X=Zar.FRandRange(58,L-58),H=Zar.FRandRange(195,Boy-81);
+      FVector Last=W(X,2,H);
+      for(int D0=0;D0<8;D0++)
+      {
+       H-=Zar.FRandRange(7,21);
+       X=FMath::Clamp(X+Zar.FRandRange(-14,19),3.,L-3.);
+       FVector Next=W(X,2,H);
+       Ince.Dort(Last,Next,Next+U*1.54,Last+U*1.2,0x6a6054);
+       Last=Next;
+      }
+     }
+     if(E[4])
+     {
+      // Sagged cable along the first floor and up to the nearest drain.
+      int Count=FMath::Max(6,int(L/54));
+      double Sagma=Zar.FRandRange(21,64);
+      auto Tel=[&](int I){double T=double(I)/Count;return W(T*L,121,454-4*T*(1-T)*Sagma);};
+      for(int I=0;I<Count;I++)
+       for(int H:{0,5})
+       {
+        FVector Z0(0,0,H);
+        Ince.Cita(Tel(I)+Z0,Tel(I+1)+Z0,2.1,2.1,0x292829);
+       }
+      for(int D0:{0,1})Ince.Cita(W(L*D0,0,454),W(L*D0,123,454),4,4,0x3c3734);
+     }
+    }
+   }
    if(!E[4])
    {
-    if(L>400 && L<3500)
+    if(L>400 && L<3500 && !Kule)
      for(int K=1;K<B[3];K++)
      {
-      const FVector O=N*4+FVector(0,0,395+Kat*(K-1)+85);
+      double H=395+Kat*(K-1)+85;
       for(double T=184;T<L-125;T+=317)
       {
-       FVector W=A+U*T+O;
-       Cam.Dort(W-U*78,W+U*78,W+U*78+FVector(0,0,149),W-U*78+FVector(0,0,149),0x52626a);
+       Cam.Dort(W(T-78,4,H),W(T+78,4,H),W(T+78,4,H+149),W(T-78,4,H+149),0x52626a);
+       Ince.Cita(W(T-90,11,H-10),W(T+90,11,H-10),22,10,0x948974);
+       Ince.Direk(W(T,7,H),6,149,0xb3ab9c);
       }
      }
     continue;
    }
-   int Sayi=FMath::Clamp(FMath::RoundToInt(L/(Tip>=4?295.:342.)),1,40);
-   double Gen=L/Sayi;
-   int Magaza=R.RandRange(0,9);
-   for(int I=0;I<Sayi;I++)
+   int Sayi=0;
+   for(int I=No;I<int(UE_ARRAY_COUNT(Vitrin)) && Vitrin[I][0]==B[0]+J;I++)Sayi++;
+   if(!ensure(Sayi))continue;
+   const double Gen=L/Sayi,Yaw=N.Rotation().Yaw;
+   // Keep signs, joinery and oriels near their modelled proportions.
+   // On wide entrances a pair of piers absorbs the remaining frontage.
+   const double Aciklik=FMath::Min(Gen,372.);
+   for(int I=0;I<Sayi;I++,No++)
    {
     FVector Q=A+U*(Gen*(I+.5));
-    const double Yaw=N.Rotation().Yaw;
-    int Dukkan=I==Sayi/2 && Sayi>2?10:I%2==1?11+(I+Magaza)%3:(Magaza+I*3)%10;
-    bool Cadde=Q.X<-6500 && Q.X>-12200 && Q.Y<6600 && Q.Y>-26200 && Izmir::Yaya(Q+N*339);
-    if(Cadde && I==0)Dukkan=Magaza%3==0?4:Magaza%3==1?1:8;
-    Koy(FString::Printf(TEXT("Dukkan%d"),Dukkan),Q+FVector(0,0,9),Yaw,{1,Gen/320,1},99);
-    if(Cadde && Gen>=268 && (Dukkan==1 || Dukkan==4 || Dukkan==8))
+    const auto& S=Vitrin[No];
+    const int Dukkan=S[2];
+    if(Gen-Aciklik>3.)
     {
-     FVector Aksam=Q+N*132+FVector(0,0,11);
-     if(Izmir::Iceride(Aksam))Koy("Kafe",Aksam,Yaw,FVector(1),73);
+     for(int Yan:{-1,1})
+     {
+      const FVector Payanda=Q+U*(Yan*Aciklik*.5)+N*24;
+      Ince.Cita(Payanda,Payanda+U*(Yan*(Gen-Aciklik)*.5),51,373,Kimlik%2?0x867967:0xafa99d);
+     }
     }
+    Koy(FString::Printf(TEXT("Dukkan%d"),Dukkan),Q+FVector(0,0,10),Yaw,{1,Aciklik/320,1},85);
+    if(Gece && S[3]>=0 && Q.X<-6000 && Q.X>-15000 && Q.Y>-34000 && Q.Y<7600)
+    {
+     auto* Aplik=NewObject<UPointLightComponent>(this);
+     Aplik->SetupAttachment(RootComponent);
+     Aplik->SetRelativeLocation(Q+N*182+FVector(0,0,215));
+     Aplik->SetCastShadows(false);
+     Aplik->SetLightColor(FLinearColor(1,.61,.3));
+     Aplik->SetIntensity(1300);
+     Aplik->SetAttenuationRadius(593);
+     Aplik->RegisterComponent();
+    }
+    if(S[3]>=0)Koy(FString::Printf(TEXT("Aski%d"),S[3]),Q-U*(Aciklik*.436)+N*52+FVector(0,0,336),Yaw,FVector(1),66);
+    if(Dukkan==13 && (I+J)%2==0)Koy("Ilan",Q+N*18+FVector(0,0,149),Yaw,FVector(1),34);
+    if(I==0 && Yas>176 && Kimlik%3==0)
+     Koy("Canak",Q-N*39+FVector(0,0,Boy-12),Yaw+Zar.FRandRange(-41,41),FVector(1),126);
     for(int K=1;K<B[3];K++)
     {
-     int Model=Tip<4 && K%4==1 && (I+J)%3==0?8+(Tip%2):Tip;
-     Koy(FString::Printf(TEXT("Kat%d"),Model),Q+FVector(0,0,388+Kat*(K-1)),Yaw,{1,Gen/320,Kat/300},123);
+     const int Sec=Zar.RandRange(0,9);
+     int Model=Tip;
+     if(Tip<4)
+     {
+      const int Diziler[][5]={{0,8,12,9,0},{1,3,1,8,10},{2,7,2,12,2},{0,12,11,10,8}};
+      Model=Kule?11:Diziler[Tip][Sec/2];
+     }
+     else if(Tip==4 || Tip==5)Model=(K==1 && I==Sayi/2)?Tip:13;
+     else if(Tip==6)Model=I==Sayi/2?6:13;
+     if(Model==4 || Model==5)++Cumba;
+     const double H=388+Kat*(K-1);
+     Koy(FString::Printf(TEXT("Kat%d"),Model),Q+FVector(0,0,H),Yaw,{1,Aciklik/320,Kat/300},113);
+     if(!Kule && (Tip<4 || Tip==7) && Gen>256 && Zar.RandRange(0,9)<3)
+     {
+      const double Avans=(Model==2 || Model==7)?54:131;
+      FVector P0=Q+N*Avans+U*(Aciklik*(Sec%2?.28:-.28))+FVector(0,0,H+Kat*(Model==10?.48:.62));
+      Koy("Klima",P0,Yaw,FVector(.93),67);++Klima;
+      // Anchor both brackets to the structure behind the unit.
+      for(int Yan:{-1,1})Ince.Cita(P0+U*(Yan*29)-N*Avans-FVector(0,0,30),P0+U*(Yan*29)-FVector(0,0,30),4,4,0x4e4a44);
+     }
      ++KatSay;
     }
    }
   }
  }
+ ensure(No==UE_ARRAY_COUNT(Vitrin));
+ UE_LOG(LogTemp,Display,TEXT("F3 vitrin=%d klima=%d cumba=%d esya=%d tamir=%d"),No,Klima,Cumba,int(UE_ARRAY_COUNT(Esya)),int(UE_ARRAY_COUNT(Tamir)));
  for(auto& T:Cati)
  {
   static const uint32 CatiTonu[]={0x948f85,0x9c8778,0x976558,0xb5aea0,0x8e7c70};
-  Kabuk.Yuz(P(T,T[6]),P(T+2,T[6]),P(T+4,T[6]),T[6]<1100?0x996956:CatiTonu[T[6]%5]);
+  double CatiKotu=T[6];
+  Kabuk.Yuz(P(T,CatiKotu),P(T+2,CatiKotu),P(T+4,CatiKotu),T[6]<1100?0x996956:CatiTonu[T[6]%5]);
  }
+ int Dal=0;
  for(auto& T:Agac)
  {
+  int Olcek=T[2];
+  if(Dal<int(UE_ARRAY_COUNT(Budama)) && Budama[Dal][0]==&T-Agac)Olcek=Budama[Dal++][1];
+  if(!Olcek)continue;
   bool Palm=T[3]!=0;
-  Koy(Palm?"Sokak/Palmiye":"Cinar",P(T,12),R.FRandRange(-180,180),FVector(T[2]*.01*(Palm?.92:1)),Palm?240:145);
+  Koy(Palm?"Sokak/Palmiye":"Cinar",P(T,12),R.FRandRange(-180,180),FVector(Olcek*.01*(Palm?.92:1),Olcek*.01*(Palm?.92:1),T[2]*.01*(Palm?.92:1)),Palm?240:145);
   if(Izmir::Iceride(P(T)))Engel("Agac",T[0],T[1],13,13,420);
  }
  for(auto& D0:Saksilik)
@@ -315,11 +469,34 @@ void AKuryeSokak::MahalleKur()
   Koy("Sokak/Palmiye",Q+FVector(0,0,64),D0[2]*.01,FVector(.53),240);
   Engel("Saksi",D0[0],D0[1],123,49,82,D0[2]*.01);
  }
+ TArray<FVector> Direkler;
  for(auto& D0:Fener)
  {
   FVector A=P(D0,15);
-  FParsel& Y=Detayli(A);Y.Direk(A,11,520,0x485054);
-  Y.Cita(A+FVector(-36,0,520),A+FVector(36,0,520),32,9,0xd6d2be);
+  if(Direkler.ContainsByPredicate([&](FVector P0){return FVector::DistSquared2D(A,P0)<375*375;}))continue;
+  Direkler.Add(A);
+  FParsel& Y=Detayli(A);
+  const FVector X=Yon(D0[2]*.01),V=Sag(X);
+  const int Stil=FMath::Abs(D0[0]/117+D0[1]/221)%3;
+  Y.Direk(A,11,520,Stil?0x485054:0x777871);
+  Y.Direk(A,19,48,0x3c4040);
+  FVector O=A+FVector(0,0,520);
+  if(Stil==0)
+  {
+   Y.Cita(O,O+V*92+FVector(0,0,23),7,7,0x575855);
+   O+=V*92+FVector(0,0,20);
+  }
+  if(Stil==1)
+  {
+   Y.Cita(O-X*26,O+X*26,51,6,0x484641);
+   Y.Direk(O+FVector(0,0,6),32,38,0xded8c8);
+   Y.Cita(O-X*27+FVector(0,0,44),O+X*27+FVector(0,0,44),54,8,0x384149);
+  }
+  else
+  {
+   Y.Cita(O-X*36,O+X*36,32,9,0xd6d2be);
+   Y.Cita(O-X*38+FVector(0,0,8),O+X*38+FVector(0,0,8),34,6,0x474945);
+  }
   Engel("Direk",A.X,A.Y,7,7,542);
  }
  // The station, clock and three independent gate profiles are built in Blender.
@@ -343,23 +520,23 @@ void AKuryeSokak::MahalleKur()
   Koy(Modeller[T[3]],P(T,14),T[2],FVector(.94),210);
   Engel("Park",T[0],T[1],206,86,133,T[2]);
  }
- int I=0;
+ int GirisNo=0;
  for(auto& T:Giris)
  {
   const FVector Q=P(T,15),X=-Yon(T[2]*.01),Y=Sag(X);
   const FVector V=Q+Y*238;
   const double Rot=T[2]*.01;
-  if(I!=1)Koy("Levha0",V+FVector(0,0,260),Rot,FVector(1.08));
-  if(I!=1)Koy("Levha0",V+FVector(0,0,260),Rot+180,FVector(1.08));
-  if(I!=1)Isaret.Direk(V,11,231,0x4b5256);
+  if(GirisNo!=1)Koy("Levha0",V+FVector(0,0,260),Rot,FVector(1.08));
+  if(GirisNo!=1)Koy("Levha0",V+FVector(0,0,260),Rot+180,FVector(1.08));
+  if(GirisNo!=1)Isaret.Direk(V,11,231,0x4b5256);
   Isaret.Direk(Q-Y*218,32,114,0xe7e2cb);
   for(int J=0;J<11;J++)Isaret.Direk(Q-Y*218+FVector(0,0,112+J*24),10,24,J%2?0xf2ebce:0xc1352a);
-  if(I<4)
+  if(GirisNo<4)
   {
    FVector S=Q+X*55-Y*391;
    Koy("Kulube",S,Rot);
    Engel("Kulube",S.X,S.Y,108,113,270,Rot);
-   if(I==1)
+   if(GirisNo==1)
    {
     Koy("Levha0",S+Y*642-X*233+FVector(0,0,384),Rot,FVector(1.6));
     Isaret.Cita(S-Y*110+FVector(0,0,376),S+Y*712+FVector(0,0,376),448,24,0x505354);
@@ -372,7 +549,7 @@ void AKuryeSokak::MahalleKur()
    Isaret.Cita(A-U*84,A+U*84,14,1,0xe2e0d5);
    for(int S:{-1,1})Isaret.Cita(A+U*84,A+U*25+Y*(40*S),14,1,0xe2e0d5);
   }
-  I++;
+  GirisNo++;
  }
  // Direction signs are mounted beside, never in, the travel lane.
  auto Levha=[&](FVector Q,int Id,double Rot)
@@ -393,6 +570,7 @@ void AKuryeSokak::MahalleKur()
   for(double S=320;S<E[6]-450;S+=520)
    Isaret.Cita(A+X*S+FVector(0,0,15),A+X*(S+210)+FVector(0,0,15),11,.65,0xdbd7bf);
  }
+ #include "Doku.inl"
  Tabanlar.Kur(this,Mat,0,false);Kabuk.Kur(this,Mat,0,true);Ufuk.Kur(this,Mat,0,false);
  Isaret.Kur(this,Mat,0,false);
  for(auto& Tile:SokakDetay)Tile.Value.Kur(this,Mat,Plan?0:17500,false);
@@ -410,7 +588,8 @@ void AKuryeSokak::MahalleKur()
   G->SetCollisionEnabled(ECollisionEnabled::NoCollision);
   G->SetAffectDistanceFieldLighting(false);G->SetAffectDynamicIndirectLighting(false);
   if(!Plan)G->SetCullDistances(Uzak[Ad]-1800,Uzak[Ad]);
-  if(Ad.StartsWith(TEXT("Kat")) || Ad.StartsWith(TEXT("Dukkan")) || Ad.StartsWith(TEXT("Levha")))G->SetCastShadow(false);
+  if(Ad!=TEXT("Gar") && !Ad.Contains(TEXT("Oto")) && !Ad.Contains(TEXT("Palmiye")) && Ad!=TEXT("Cinar") && Ad!=TEXT("Lozan") && Ad!=TEXT("Eylul") && Ad!=TEXT("Montro") && Ad!=TEXT("Parasut") && Ad!=TEXT("Kulube"))G->SetCastShadow(false);
+  G->InstancingRandomSeed=38881;
   G->AddInstances(It.Value,false,false,false);
   G->RegisterComponent();
  }

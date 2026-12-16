@@ -227,7 +227,12 @@ void AKuryeSokak::Kur(bool Kordon)
 		{
 			int Y=-I*100;
 			if(I!=-37 && I!=-21 && I!=50 && I!=125)Palm(Yol(Y)-748,Y);
-			if(I%3==0 || I>60)Palm(Kiyi(Y)-800,Y);
+			if(I%3==0 || I>60)
+   {
+    // The quay outline includes the pier. Keep the palm row on dry land.
+    if(I==125 || I==140)Palm(4730,Y+(I==125?1550:-1210));
+    else Palm(Kiyi(Y)-800,Y);
+   }
 		}
 		const double Kafeler[][2]={{-54,-41},{-40,-25},{-20,-9},{-8,1.8},{9.07,24.56},{25,31},{31.3,42},{44,58},{59,74},{76,95},{96,112},{114,132},{138,149},{152,173},{175,188},{192,214},{216,234}};
 		for(const auto& K:Kafeler)

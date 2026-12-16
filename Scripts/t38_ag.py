@@ -14,7 +14,7 @@ from shapely.affinity import rotate,translate
 R=Path(__file__).resolve().parents[1]
 O=R/'Source/Maps/t38'
 if not O.is_dir():O=R/'Kaynak/Referans/genis-izmir/osm'
-W=R/'work/t38-f2';W.mkdir(parents=True,exist_ok=True)
+W=R/'work/t38-f3';W.mkdir(parents=True,exist_ok=True)
 C=R/'Source/Kordon/Private'
 q,a,b=[json.load(open(O/(x+'.json'))) for x in ('kurye','yerlesim','adaylar')]
 rng=random.Random(38117)
@@ -296,7 +296,14 @@ def building(p,osm=0,levels=None,far=0):
  if levels and int(levels)==2:typ=rng.choice([4,5,6])
  if levels and int(levels)>10:typ=1
  n=int(levels or rng.choice(((5,6,7),(5,6,7),(4,5,6),(6,7),(2,),(2,3),(2,3),(2,3,4))[typ]))
- height=11000 if n==26 else 395+(n-1)*rng.randint(291,313)
+ # Keep the random stream fixed. Clipped remnant plots cannot support the
+ # proportions of a broad, seven-storey bay with blank 3 m party walls.
+ pitch=0 if n==26 else rng.randint(291,313)
+ if not far and not levels:
+  slim=2*z.area/z.length
+  if slim<2.85 or z.area<46:n=min(n,2 if z.area<37 else 3)
+  elif slim<3.6:n=min(n,4)
+ height=7815 if n==26 else 395+(n-1)*pitch
  base=len(faces)
  for u,s in pairwise(pts):
   theta=angle(u,s)

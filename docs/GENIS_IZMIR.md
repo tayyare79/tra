@@ -1,5 +1,23 @@
 # Geniş İzmir | t38
 
+## t38 F3
+
+Kıbrıs Şehitleri ve bağlantılarında sekiz yapı tipine göre 14 kat modülü seçiliyor. Yerel yaş, camlı balkon, kepenk ve klima yerleşimi binaya ve kata göre değişiyor. 2.683 zemin açıklığının 1.534 tanesi tabelalı. Geri kalanlarda apartman girişi, kepenk ve benzeri cephe parçaları var. Kablo, boya akıntısı, rögar, yama ve çim aşınması koddan geliyor. Yeni kafe ve lokanta adları kurgusal. Gerçek işletme logosu veya fotoğraf dokusu yok.
+
+**Üretim ve test.** F2 bölümündeki bağımlılıklarla aşağıdaki komutları depo kökünden çalıştır. [Esnaf yerleşimi](../Source/Kordon/Private/Esnaf.inl) ve güncellenmiş [yapı tablosu](../Source/Kordon/Private/GenisVeri.inl) © [OpenStreetMap katkıda bulunanları](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Yerleşim değişince önce `t38_ag.py`, sonra `t38_esnaf.py` ile tabloları üret.
+
+```sh
+python3 -B Scripts/t38_esik.py
+python3 -B Scripts/t38_test.py
+python3 -B Scripts/t38_esnaf.py --test
+```
+
+Tam yerel projede önce F2 simgelerini, ardından Blender ile [vitrin ve katları](../Scripts/t38_detay.py) ve [yolcu teknelerini](../Scripts/t38_deniz.py) üret. Unreal içinde [t38_kaplama.py](../Scripts/t38_kaplama.py) iki grubu da içe alır. Ana materyaller ve eski oyun varlıkları tam kurulum gerektirir. Tabelalar için yerel Arial Bold, Arial Narrow Bold ve Georgia Bold kullanıldı. Yazı tipi ve model dosyaları depoya dahil edilmez.
+
+**Körfez.** Açık denizde 440 saniyelik rota korunuyor. Konak'taki klasik vapur ve Alsancak'taki katamaran 154 saniyede bir kendi iskelelerine dönüyor. İki halat sabitlenince geçiş başlıyor. Ana rotaya `-T38VapurTest` eklenirse her iskelede 9.241 örnekte açıklık, hız, yalpa, halat ve köprü sırası kontrol edilir. Beklenen kayıt `F3 DENIZ devir=440 hata=0`.
+
+**F5 için.** `python3 -B Scripts/t38_web.py MAC_PROJESI YENI_KLASOR` bu sürümde 27 kaynak ve 85 özel pişirme girdisiyle `t38-f3.json` oluşturur. Özel web projesinde `KuryeSes.cpp` yerinde kalır. `KuryeSes.h` web sürümünden, `Sehir.cpp` ise yerel sesleri korumak için Mac projesinden alınır. Açık depodaki `Sehir.cpp` boş ses bankası kontrolünü korur. F4 sonrasında girdileri yeniden çıkar. `/Game/Genis` pişirme ayarını, özel haritayı ve web menüsünü koru. Genel erişime açık sürüm için [hassas içerik kuralı](HASSAS_ICERIK.md) geçerli. Betik yayın yapmaz.
+
 ## t38 F2
 
 Mac sürümünde Konak ile Gar arasında kıyı ve iç sokaklar bağlandı. Bu dalda web için uyarlanmış oyun kaynakları ve üreticiler var. Tam Wasm derlemesi ve iki ayrı web paketinin sınanması F5 kapsamında. [Hassas içerik kuralı](HASSAS_ICERIK.md) geçerli.
@@ -17,7 +35,7 @@ python3 Scripts/t38_test.py
 
 **Yerel üretim.** Tam proje ve önceki üretim girdileri gerekir. Blender tarafında `t38_kiyi.py` ve `t38_simge.py`, Unreal tarafında `t38_yuzey.py` ve `t38_import.py` kullanılır. Kıyı üreticisi `Blok.inl` dosyasını da günceller. Tam kurulumda `-T38Test -nullrhi -UseFixedTimeStep -FPS=30` ile ışık, teslim ve rota pilotlarını çalıştır. `T38 SON hata=0` beklenir. Çapraz trafik deneyi için `-FPS=75 -T38Trafik=6 -T38Ilk=3 -T38Son=5` kullan. Bu koşuda otomobiller altı saniye önce harekete geçer. Pilot, Kordon ile Kıbrıs Şehitleri arasında iki yönde sürer. Kırmızıda bekleme sırasında bile 29 saniye içinde bir metre ilerleyemezse pilot hata verir.
 
-**Web hazırlığı.** `python3 Scripts/t38_web.py MAC_PROJESI YENI_KLASOR` yalnız yeni bir yerel dizine 22 kaynak dosyası, 51 özel pişirme girdisi ve SHA-256 listesi çıkarır. Bu dizini Git dışında tut. Web kopyasında `/Game/Genis` için [pişirme ayarını](../Config/DefaultGame.ini) eşle. F3 ve F4 değişikliklerini ayrıca denetle. Komut web kopyasına yazmaz ve yayın yapmaz.
+**F2 web hazırlığı (eski).** `python3 Scripts/t38_web.py MAC_PROJESI YENI_KLASOR` yalnız yeni bir yerel dizine 22 kaynak dosyası, 51 özel pişirme girdisi ve SHA-256 listesi çıkarır. Bu dizini Git dışında tut. Web kopyasında `/Game/Genis` için [pişirme ayarını](../Config/DefaultGame.ini) eşle. F3 ve F4 değişikliklerini ayrıca denetle. Komut web kopyasına yazmaz ve yayın yapmaz.
 
 ## t38 F1
 
