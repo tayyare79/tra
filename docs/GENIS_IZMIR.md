@@ -15,7 +15,7 @@ python3 Scripts/t38_esik.py
 python3 Scripts/t38_test.py
 ```
 
-**Yerel üretim.** Tam proje ve önceki üretim girdileri gerekir. Blender tarafında `t38_kiyi.py` ve `t38_simge.py`, Unreal tarafında `t38_yuzey.py` ve `t38_import.py` kullanılır. Kıyı üreticisi `Blok.inl` dosyasını da günceller. Tam kurulumda `-T38Test -nullrhi -UseFixedTimeStep -FPS=30` ile ışık, teslim ve rota pilotlarını çalıştır. `T38 SON hata=0` beklenir.
+**Yerel üretim.** Tam proje ve önceki üretim girdileri gerekir. Blender tarafında `t38_kiyi.py` ve `t38_simge.py`, Unreal tarafında `t38_yuzey.py` ve `t38_import.py` kullanılır. Kıyı üreticisi `Blok.inl` dosyasını da günceller. Tam kurulumda `-T38Test -nullrhi -UseFixedTimeStep -FPS=30` ile ışık, teslim ve rota pilotlarını çalıştır. `T38 SON hata=0` beklenir. Çapraz trafik deneyi için `-FPS=75 -T38Trafik=6 -T38Ilk=3 -T38Son=5` kullan. Bu koşuda otomobiller altı saniye önce harekete geçer. Pilot, Kordon ile Kıbrıs Şehitleri arasında iki yönde sürer. Kırmızıda bekleme sırasında bile 29 saniye içinde bir metre ilerleyemezse pilot hata verir.
 
 **Web hazırlığı.** `python3 Scripts/t38_web.py MAC_PROJESI YENI_KLASOR` yalnız yeni bir yerel dizine 22 kaynak dosyası, 51 özel pişirme girdisi ve SHA-256 listesi çıkarır. Bu dizini Git dışında tut. Web kopyasında `/Game/Genis` için [pişirme ayarını](../Config/DefaultGame.ini) eşle. F3 ve F4 değişikliklerini ayrıca denetle. Komut web kopyasına yazmaz ve yayın yapmaz.
 

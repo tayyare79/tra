@@ -57,7 +57,7 @@ void AKuryeGameMode::GenisPilot(AKuryeMotor* M,float Dt)
 {
  if(bOlcum && !Basladi)return;
  static int Tur=0;
- static double S=0,Bekle=0,Donuk=0,MaxD=0,Dakika=0;
+ static double S=0,Bekle=0,Donuk=0,MaxD=0,Dakika=0,Hareketsiz=0,SonMetre=0;
  static Izmir::FYol Hat;
  static int Hatalar=0,Kip=-1,Ilk=0,Son=8,Ofset=0,OnceTeslim=0;
  static FName Temas=NAME_None;
@@ -70,6 +70,12 @@ void AKuryeGameMode::GenisPilot(AKuryeMotor* M,float Dt)
   if(!bOlcum)
   {
    Hatalar+=!Sokak->YeniIsikTest(this);
+   // Reproduce the head start that moving traffic gets during CSV warm-up.
+   int Trafik=0;
+   FParse::Value(FCommandLine::Get(),TEXT("T38Trafik="),Trafik);
+   for(int J=0;J<FMath::Clamp(Trafik,0,60)*75;J++)
+    Sokak->MahalleAkim(1.f/75,M->GetActorLocation());
+   UE_LOG(LogTemp,Display,TEXT("T38 ON AKIM sn=%d"),Trafik);
    for(int I=0;I<7;I++)
    {
     SonrakiDurak(M);
@@ -115,7 +121,7 @@ void AKuryeGameMode::GenisPilot(AKuryeMotor* M,float Dt)
    }
    TestGaz=TestYon=0;return;
   }
-  S=Bekle=Donuk=MaxD=Dakika=0;Kusur=0;Gecen=Mesafe=0;Temas=NAME_None;
+  S=Bekle=Donuk=MaxD=Dakika=Hareketsiz=SonMetre=0;Kusur=0;Gecen=Mesafe=0;Temas=NAME_None;
   Hat=Tur<7?Izmir::Deneme(Tur):Izmir::Tarif(Izmir::Durak(3),Izmir::Durak(9));
   if(Tur==7)
   {
@@ -183,6 +189,16 @@ void AKuryeGameMode::GenisPilot(AKuryeMotor* M,float Dt)
   const FVector C=Auto.Kutu->GetComponentLocation(),F=Auto.Kutu->GetForwardVector();
   const FVector R=C-Q;
   const double On=R|X,Yan=R|Izmir::Veri::Sag(X),A=F|X;
+  // Yield before entering a crossing. The car may still be outside the
+  // near-field rectangle when the bike reaches its braking point.
+  if(FMath::Abs(A)<.72 && Auto.V>25)
+  {
+   const double Yol=-Yan/(F|Izmir::Veri::Sag(X));
+   const double Kesisim=On+Yol*A;
+   if(Yol>0 && Yol<1480 && Kesisim>0 && Kesisim<1150 &&
+      Yol/Auto.V<Kesisim/FMath::Max(215.,V)+1.32)
+    Dur=FMath::Min(Dur,Kesisim-410.);
+  }
   if(On<0 || On>1650)continue;
   const double Boy=198*FMath::Abs(A)+85*FMath::Abs(F|Izmir::Veri::Sag(X));
   const double En=85*FMath::Abs(A)+198*FMath::Abs(F|Izmir::Veri::Sag(X));
@@ -197,6 +213,9 @@ void AKuryeGameMode::GenisPilot(AKuryeMotor* M,float Dt)
   Hedef=FMath::Min(Hedef,FMath::Max(0.,Dur*2.32));
   if(Dur<60)Bekle+=Dt;
  }
+ // A full 26-second cycle without clearing one metre is suspicious even
+ // when a vehicle is still detected. Keep this separate from a normal stop.
+ if(S-SonMetre>=100){SonMetre=S;Hareketsiz=0;}else Hareketsiz+=Dt;
  if(V<40 && Dur>70 && Gecen>1)Donuk+=Dt;else Donuk=0;
  TestGaz=FMath::Clamp((Hedef-V)*.029,-1.,1.);
  if(Hedef<2 && FMath::Abs(V)<37)TestGaz=0;
@@ -206,9 +225,10 @@ void AKuryeGameMode::GenisPilot(AKuryeMotor* M,float Dt)
   Dakika=Gecen+1.;Temas=M->SonTemas;
  }
  const bool Bitti=L-S<135 && FVector::Dist2D(Q,Hat.Hat.Last())<300;
- if(Bitti || Donuk>3 || Gecen>FMath::Max(62.,L*.005+50) || D>900 || Kaza>=0)
+ if(Bitti || Donuk>3 || Hareketsiz>29 || Gecen>FMath::Max(62.,L*.005+50) || D>900 || Kaza>=0)
  {
-  bool Ok=Bitti && !M->SinirDuzeltme && !Kusur && Donuk<3 && M->SonTemas.IsNone() && (Tur || (Gecen>=120 && Gecen<=240)) && (Tur!=7 || Teslimat==OnceTeslim+1);
+  bool Ok=Bitti && Hareketsiz<=29 && !M->SinirDuzeltme && !Kusur && Donuk<3 && M->SonTemas.IsNone() && (Tur || (Gecen>=120 && Gecen<=240)) && (Tur!=7 || Teslimat==OnceTeslim+1);
+  if(Hareketsiz>29)UE_LOG(LogTemp,Error,TEXT("T38 TIKANMA tur=%d s=%.1f"),Tur,S*.01);
   UE_LOG(LogTemp,Display,TEXT("T38 ROTA tur=%d %s sn=%.2f m=%.2f bekle=%.2f donuk=%.2f kusur=%d maxYan=%.2f temas=%s can=%.1f teslim=%d sinir=%d"),Tur,Ok?TEXT("PASS"):TEXT("FAIL"),Gecen,Mesafe*.01,Bekle,Donuk,Kusur,MaxD*.01,*M->SonTemas.ToString(),Can,Teslimat-OnceTeslim,M->SinirDuzeltme);
   Hatalar+=!Ok;
   Tur++;Kip=0;TestGaz=TestYon=0;
