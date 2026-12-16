@@ -19,6 +19,7 @@
 namespace Izmir
 {
 #include "Esnaf.inl"
+#include "T41Veri.inl"
 struct FParsel
 {
  TArray<FVector> V,N;
@@ -40,15 +41,25 @@ struct FParsel
   Gir(A);Gir(B);Gir(D);T.Append({J,J+2,J+1});
   if(E){Gir(*E);T.Append({J,J+3,J+2});}
  }
- void Dort(FVector A,FVector B,FVector D,FVector E,uint32 R){Yuz(A,B,D,R,255,&E);}
- void Cita(FVector A,FVector B,double W,double H,uint32 R)
+ void Dort(FVector A,FVector B,FVector D,FVector E,uint32 R,int Etiket=255){Yuz(A,B,D,R,Etiket,&E);}
+ void Cita(FVector A,FVector B,double W,double H,uint32 R,int Etiket=255)
  {
   FVector D=Veri::Sag((B-A).GetSafeNormal2D())*W*.5,Z(0,0,H);
-  Dort(A-D,B-D,B-D+Z,A-D+Z,R);
-  Dort(B+D,A+D,A+D+Z,B+D+Z,R);
-  Dort(A-D+Z,B-D+Z,B+D+Z,A+D+Z,R);
-  Dort(A+D,A-D,A-D+Z,A+D+Z,R);
-  Dort(B-D,B+D,B+D+Z,B-D+Z,R);
+  Dort(A-D,B-D,B-D+Z,A-D+Z,R,Etiket);
+  Dort(B+D,A+D,A+D+Z,B+D+Z,R,Etiket);
+  Dort(A-D+Z,B-D+Z,B+D+Z,A+D+Z,R,Etiket);
+  Dort(A+D,A-D,A-D+Z,A+D+Z,R,Etiket);
+  Dort(B-D,B+D,B+D+Z,B-D+Z,R,Etiket);
+ }
+ // t41: atlas dörtgeni. UV açık verilir; renk doğrusal çarpandır (128 = 1).
+ void Atlas(FVector A,FVector B,FVector D,FVector E,FVector2D U0,FVector2D U1,FColor Ton)
+ {
+  const int J=V.Num();
+  const FVector Normal=((B-A)^(D-A)).GetSafeNormal();
+  V.Append({A,B,D,E});N.Append({Normal,Normal,Normal,Normal});
+  UV.Append({U0,FVector2D(U1.X,U0.Y),U1,FVector2D(U0.X,U1.Y)});
+  C.Append({Ton,Ton,Ton,Ton});
+  T.Append({J,J+2,J+1,J,J+3,J+2});
  }
  void Direk(FVector Q,double W,double H,uint32 R)
  {
@@ -125,7 +136,7 @@ void AKuryeSokak::MahalleKur()
  for(auto& Z:Izmir::Veri::Zemin)
  {
   int K=Z[6];double H=Kotlar[K];
-  Tabanlar.Yuz(P(Z,H),P(Z+2,H),P(Z+4,H),Boya[K],K==1 || K==3 || K==6 || K==11?110:K==0 || K==2?26:255);
+  Tabanlar.Yuz(P(Z,H),P(Z+2,H),P(Z+4,H),Boya[K],K==1?125:K==3 || K==6 || K==11?110:K==0 || K==2?26:255);
  }
  // Distant land continues under the silhouette on the east and at Konak.
  Tabanlar.Dort({-440000,-420000,-79},{140000,-420000,-79},{140000,390000,-79},{-440000,390000,-79},0x4b737a);
@@ -186,18 +197,48 @@ void AKuryeSokak::MahalleKur()
   }
  }
  Taban(-32000,-17000,32000,45000,9);
- for(auto& D:Sinir)
+ // t41: bordür zincirleri ardışık satırlardır. Köşeler gönyeli örülür; kutu yerine
+ // üst yüz ve iki yan yüz. Kıvrımlarda taşlar kendiliğinden kısalır.
+ const int SinirAdet=UE_ARRAY_COUNT(Sinir);
+ int BordurTas=0;
+ for(int SinirNo=0;SinirNo<SinirAdet;SinirNo++)
  {
+  const auto& D=Sinir[SinirNo];
   int K=D[4];FVector A=P(D,13),B=P(D+2,13);
   double L=FVector::Dist2D(A,B);
   if(L<2)continue;
   FParsel& Y=Detayli(A);
   if(K==0)
   {
+   const FVector U=(B-A)/L,N=Sag(U);
+   auto Gonye=[&](int J,bool Bas)->FVector
+   {
+    if(J<0 || J>=SinirAdet || Sinir[J][4]!=0)return N;
+    const auto& Kom=Sinir[J];
+    const bool Bagli=Bas?(Kom[2]==D[0] && Kom[3]==D[1]):(Kom[0]==D[2] && Kom[1]==D[3]);
+    if(!Bagli)return N;
+    FVector M=N+Sag((P(Kom+2)-P(Kom)).GetSafeNormal2D());
+    const double Boy=M.Size();
+    if(Boy<1.25)return N;
+    M/=Boy;
+    return M/FMath::Max(.6,M|N);
+   };
+   const FVector NA=Gonye(SinirNo-1,true),NB=Gonye(SinirNo+1,false);
    const int Adet=FMath::Clamp(FMath::CeilToInt(L/104),1,320);
-   for(int I=0;I<Adet;I++)
-    Y.Cita(FMath::Lerp(A,B,double(I)/Adet),FMath::Lerp(A,B,(I+.984)/Adet),16,6.1+((I+3)%5)*.36,
-     (I+D[0])%7==0?0x8e877a:I%4?0xb7afa0:0xaaa69b);
+   for(int I=0;I<Adet;I++,BordurTas++)
+   {
+    const FVector P0=FMath::Lerp(A,B,double(I)/Adet),P1=FMath::Lerp(A,B,(I+.984)/Adet);
+    const FVector N0=(I==0?NA:N)*8,N1=(I==Adet-1?NB:N)*8,Z(0,0,6.1+((BordurTas+3)%5)*.36);
+    // Yer yer kırık, çökük ve koyulaşmış bordür taşı.
+    const uint32 Karma=uint32(D[0]*73856093)^uint32(D[1]*19349663)^uint32(I*83492791);
+    const bool KirikTas=Karma%23==0,Koyu=Karma%9==1;
+    const uint32 Ton=KirikTas?0x8a8377:Koyu?0x9d9689:(BordurTas+D[0])%7==0?0x8e877a:BordurTas%4?0xb7afa0:0xaaa69b;
+    const FVector Zk=KirikTas?Z*.62:Z;
+    const FVector a0=P0-N0,b0=P1-N1,c0=P1+N1,d0=P0+N0;
+    Y.Dort(a0+Zk,b0+Zk,c0+Zk,d0+Zk,Ton,Koyu?212:255);
+    Y.Dort(a0,b0,b0+Zk,a0+Zk,Ton,Koyu?212:255);
+    Y.Dort(c0,d0,d0+Zk,c0+Zk,Ton,Koyu?212:255);
+   }
    continue;
   }
   if(K==4){Tabanlar.Cita(A-FVector(0,0,140),B-FVector(0,0,140),48,170,0x8b8984);}
@@ -259,6 +300,95 @@ void AKuryeSokak::MahalleKur()
   {0xb9a695,0xc2a592,0xb9998e,0x9d9a8d},{0xcac2af,0xada595,0xa6988e,0xb39781}};
  const uint32 Arka[]={0xae9e90,0x98908a,0xc0b5a5,0xb2a998,0x928b79};
  int KatSay=0,No=0,Ev=0,Klima=0,Cumba=0;
+ // t41: eski binalar. Seviye Scripts/t41_sehir.py çıktısıdır (0 bakımlı ... 3 terk edilmiş).
+ int T41Bina[4]={},T41Kepenk=0,T41Pencere=0,T41KlimaYok=0,T41EskiTabela=0;
+ // Kapalı dükkan: paslı kepenk, kasası ve yazısı silinmiş tabela.
+ auto Kepenk=[&](FParsel& F,FVector Q,FVector U,FVector N,double Gen,int Tohum,bool Terk)
+ {
+  static const uint32 Sac[]={0x8b9690,0x7f8a8e,0x9a8f7d,0x6f7f86,0x86806f};
+  static const uint32 Pano[]={0xa9a08f,0x9aa09d,0xa89a98,0x9ea090,0x8f959c};
+  const double W=Gen*.5-17;
+  const FVector Z(0,0,1),O=Q+N*5;
+  F.Dort(O-U*W+Z*3,O+U*W+Z*3,O+U*W+Z*286,O-U*W+Z*286,Sac[Tohum%5]);
+  for(int I=1;I<12;I++)F.Cita(O-U*W+Z*(3+I*23.5),O+U*W+Z*(3+I*23.5),2.2,1.3,0x4e5658);
+  F.Cita(O-U*W+Z*3,O+U*W+Z*3,5,9,0x41484b);
+  for(int Yan:{-1,1})F.Cita(O+U*(Yan*W)+Z*3,O+U*(Yan*(W+9))+Z*3,7,286,0x4a5053);
+  F.Cita(O-U*(W+9)+N*4+Z*286,O+U*(W+9)+N*4+Z*286,17,27,0x555d60);
+  // Pas akıntıları kasadan ve alt kenardan başlar.
+  FRandomStream Z0(Tohum*977+13);
+  for(int I=0;I<(Terk?4:2);I++)
+  {
+   const double X0=Z0.FRandRange(-W+6,W-6),G0=Z0.FRandRange(1.5,4.5),B0=Z0.FRandRange(25,120);
+   const bool Ust=Z0.FRand()<.6;
+   const FVector P0=O+N*.5+U*X0+Z*(Ust?286:3);
+   F.Dort(P0-U*G0,P0+U*G0,P0+U*(G0*.3)+Z*(Ust?-B0:B0*.5),P0-U*(G0*.3)+Z*(Ust?-B0:B0*.5),I%2?0x6f5a48:0x7b6650);
+  }
+  F.Dort(O+N*3-U*(W+12)+Z*318,O+N*3+U*(W+12)+Z*318,O+N*3+U*(W+12)+Z*368,O+N*3-U*(W+12)+Z*368,Pano[(Tohum/5)%5],Terk?234:224);
+  F.Cita(O+N*3-U*(W+12)+Z*314,O+N*3+U*(W+12)+Z*314,8,4,0x4b4d4c);
+  if(Terk)
+  {
+   // Çapraz çakılmış iki tahta ve yarısı yırtılmış bir kağıt.
+   F.Cita(O+N*3-U*(W-10)+Z*60,O+N*3+U*(W-10)+Z*190,3,15,0x7b6848);
+   F.Cita(O+N*3.5-U*(W-10)+Z*205,O+N*3.5+U*(W-10)+Z*96,3,15,0x6f5d41);
+   F.Dort(O+N*1.2+U*(W*.2)+Z*130,O+N*1.2+U*(W*.2+34)+Z*128,O+N*1.2+U*(W*.2+31)+Z*171,O+N*1.2+U*(W*.2+2)+Z*176,0xd8d2c0);
+  }
+  ++T41Kepenk;
+ };
+ // Kullanılmayan kat: karanlık boşluk, yıpranmış kasa; tahta çakılı, panjuru kapalı ya da camı kırık.
+ auto TerkPencere=[&](FParsel& F,FVector Q,FVector U,FVector N,double Gen,double Kat,int Tohum,bool Cumba0)
+ {
+  const FVector Z(0,0,1);
+  FRandomStream Z0(Tohum*613+7);
+  auto Pencere=[&](FVector O,double W,double H,int Tur)
+  {
+   F.Dort(O-U*W,O+U*W,O+U*W+Z*H,O-U*W+Z*H,0x1a1d1f);
+   for(int Yan:{-1,1})F.Direk(O+N*.6+U*(Yan*W),6,H,0x77705f);
+   F.Cita(O+N*.6-U*(W+4)+Z*H,O+N*.6+U*(W+4)+Z*H,2.4,7,0x77705f);
+   F.Cita(O+N*4-U*(W+9)-Z*8,O+N*4+U*(W+9)-Z*8,13,8,0x9b9588,226);
+   if(Tur<4)
+   {
+    for(int I=0;I<3;I++)
+    {
+     const double H0=H*(.2+I*.27),E0=Z0.FRandRange(-9,9);
+     F.Cita(O+N*2.6-U*(W+6)+Z*(H0-E0),O+N*2.6+U*(W+6)+Z*(H0+E0),2.6,Z0.FRandRange(12,16),I%2?0x7b6848:0x6c5a40);
+    }
+   }
+   else if(Tur<6)
+   {
+    const uint32 Kanat=Tohum%2?0x4f6457:0x6b5b46;
+    F.Dort(O+N*2-U*(W-2)+Z*3,O+N*2+U*(W-2)+Z*3,O+N*2+U*(W-2)+Z*(H-3),O+N*2-U*(W-2)+Z*(H-3),Kanat,226);
+    for(int I=1;I<8;I++)F.Cita(O+N*2.4-U*(W-5)+Z*(H*I/8.),O+N*2.4+U*(W-5)+Z*(H*I/8.),1.4,1.6,0x33392f);
+    F.Direk(O+N*2.6+Z*3,2.4,H-6,0x2e332b);
+   }
+   else if(Tur<8)
+   {
+    // Kırık cam: üst köşede kalan parça.
+    F.Yuz(O+N*1.2-U*W+Z*H,O+N*1.2+U*(W*.5)+Z*H,O+N*1.2-U*W+Z*(H*.35),0x55636b);
+    F.Yuz(O+N*1.2+U*W+Z*H,O+N*1.2+U*W+Z*(H*.55),O+N*1.2+U*(W*.3)+Z*H,0x4c5961);
+    F.Direk(O+N*1.4,2.6,H,0x6f685a);
+   }
+   else
+   {
+    // Menteşesinden sarkmış tek kanat.
+    F.Dort(O+N*3-U*W+Z*6,O+N*26-U*(W-18)+Z*2,O+N*26-U*(W-18)+Z*(H-12),O+N*3-U*W+Z*(H-4),0x5d6a55,226);
+   }
+   ++T41Pencere;
+  };
+  const double W=FMath::Min(Gen*.22,62.),H=FMath::Clamp(Kat*.5,110.,165.);
+  if(Cumba0)
+  {
+   // Levanten evin ahşap cumbası: grileşmiş gövde, konsollar, üç dar pencere.
+   const FVector O=Q+N*34+Z*24;
+   const double Cw=FMath::Min(Gen*.5-14,104.);
+   F.Cita(O-U*Cw,O+U*Cw,68,Kat*.9,0x7d7568,236);
+   F.Cita(O-U*(Cw+7)+Z*(Kat*.9),O+U*(Cw+7)+Z*(Kat*.9),82,9,0x5f594f);
+   F.Cita(O-U*(Cw+5)-Z*7,O+U*(Cw+5)-Z*7,76,7,0x6a6358);
+   for(int Yan:{-1,1})F.Cita(Q+U*(Yan*(Cw-12))+N*4-Z*38,Q+U*(Yan*(Cw-12))+N*60+Z*16,9,10,0x645d52);
+   for(int I=-1;I<=1;I++)Pencere(Q+N*69+U*(I*Cw*.62)+Z*70,Cw*.22,Kat*.48,(Tohum+I*3+12)%10);
+   return;
+  }
+  Pencere(Q+N*3+Z*88,W,H,Tohum%10);
+ };
  for(auto& B:Yapi)
  {
   // The 26-storey tower also uses residential heights in the compact map.
@@ -266,7 +396,14 @@ void AKuryeSokak::MahalleKur()
   const double Boy=B[2],Kat=(Boy-395)/(B[3]-1);
   const int Tip=B[4],Kimlik=++Ev;
   FRandomStream Zar(182+Kimlik*314159);
-  const int Yas=Tip==5?159:Tip==6?230:Zar.RandRange(0,4)==0?167:Zar.RandRange(194,234);
+  // Eski hesap yalnız rastgele akışı korumak için sürüyor.
+  const int YasEski=Tip==5?159:Tip==6?230:Zar.RandRange(0,4)==0?167:Zar.RandRange(194,234);
+  const int Sev=Far?0:Eskilik[Kimlik-1][0];
+  const int Yas=Far?YasEski:Sev==0?156+(Kimlik*37)%23:Sev==1?185+(Kimlik*53)%21:Sev==2?212+(Kimlik*29)%15:230+(Kimlik*17)%9;
+  if(!Far)++T41Bina[Sev];
+  FRandomStream Zar2(7741+Kimlik*92821);
+  bool Santiyeli=false;
+  for(auto& Yer:SantiyeYer)Santiyeli|=Yer[4]==Kimlik-1;
   uint32 Ton=Far?Arka[R.RandRange(0,4)]:CepheRenk[Tip][(Kimlik+Kimlik/11)%4];
   FParsel& Katman=Far?Ufuk:Kabuk;
   for(int J=0;J<B[1];J++)
@@ -332,18 +469,22 @@ void AKuryeSokak::MahalleKur()
      Ince.Direk(W(8,11,14),12,Boy-14,Kimlik%2?0x66635a:0x99948a);
      for(double H=55;H<Boy;H+=Kat)Ince.Direk(W(8,11,H),16,7,0x544f47);
     }
-    if(Yas>177)
+    // t41: rastgele akış eski yaşa göre tüketilir (klima sayısı ve yerleşim t38 ile aynı kalsın);
+    // çatlak ve kablo yeni seviyeye göre çizilir. Yeni yaşlanan binalar ikinci akışı kullanır.
+    if(YasEski>177 || Yas>177)
     {
+     FRandomStream& Zr=YasEski>177?Zar:Zar2;
+     const bool Ciz=Yas>177;
      for(int I=0;I<FMath::Min(6,int(L/281)+1);I++)
      {
-      double X=Zar.FRandRange(58,L-58),H=Zar.FRandRange(195,Boy-81);
+      double X=Zr.FRandRange(58,L-58),H=Zr.FRandRange(195,Boy-81);
       FVector Last=W(X,2,H);
       for(int D0=0;D0<8;D0++)
       {
-       H-=Zar.FRandRange(7,21);
-       X=FMath::Clamp(X+Zar.FRandRange(-14,19),3.,L-3.);
+       H-=Zr.FRandRange(7,21);
+       X=FMath::Clamp(X+Zr.FRandRange(-14,19),3.,L-3.);
        FVector Next=W(X,2,H);
-       Ince.Dort(Last,Next,Next+U*1.54,Last+U*1.2,0x6a6054);
+       if(Ciz)Ince.Dort(Last,Next,Next+U*1.54,Last+U*1.2,0x6a6054);
        Last=Next;
       }
      }
@@ -351,15 +492,15 @@ void AKuryeSokak::MahalleKur()
      {
       // Sagged cable along the first floor and up to the nearest drain.
       int Count=FMath::Max(6,int(L/54));
-      double Sagma=Zar.FRandRange(21,64);
+      double Sagma=Zr.FRandRange(21,64);
       auto Tel=[&](int I){double T=double(I)/Count;return W(T*L,121,454-4*T*(1-T)*Sagma);};
       for(int I=0;I<Count;I++)
        for(int H:{0,5})
        {
         FVector Z0(0,0,H);
-        Ince.Cita(Tel(I)+Z0,Tel(I+1)+Z0,2.1,2.1,0x292829);
+        if(Ciz)Ince.Cita(Tel(I)+Z0,Tel(I+1)+Z0,2.1,2.1,0x292829);
        }
-      for(int D0:{0,1})Ince.Cita(W(L*D0,0,454),W(L*D0,123,454),4,4,0x3c3734);
+      if(Ciz)for(int D0:{0,1})Ince.Cita(W(L*D0,0,454),W(L*D0,123,454),4,4,0x3c3734);
      }
     }
    }
@@ -390,6 +531,7 @@ void AKuryeSokak::MahalleKur()
     FVector Q=A+U*(Gen*(I+.5));
     const auto& S=Vitrin[No];
     const int Dukkan=S[2];
+    const bool Kapali=Sev==3 || (Sev==2 && (Kimlik*7+I*13+J*5)%4==0);
     if(Gen-Aciklik>3.)
     {
      for(int Yan:{-1,1})
@@ -398,8 +540,14 @@ void AKuryeSokak::MahalleKur()
       Ince.Cita(Payanda,Payanda+U*(Yan*(Gen-Aciklik)*.5),51,373,Kimlik%2?0x867967:0xafa99d);
      }
     }
-    Koy(FString::Printf(TEXT("Dukkan%d"),Dukkan),Q+FVector(0,0,10),Yaw,{1,Aciklik/320,1},85);
-    if(Gece && S[3]>=0 && Q.X<-6000 && Q.X>-15000 && Q.Y>-34000 && Q.Y<7600)
+    if(Kapali)
+    {
+     Kepenk(Ince,Q,U,N,Aciklik,Kimlik*31+I*7+J,Sev==3);
+     // Tabelalı dükkan tiplerinde kepengin üstünde yazısı silinmiş eski pano kalır.
+     if(Dukkan<10 || Dukkan>13)++T41EskiTabela;
+    }
+    else Koy(FString::Printf(TEXT("Dukkan%d"),Dukkan),Q+FVector(0,0,10),Yaw,{1,Aciklik/320,1},85);
+    if(!Kapali && Gece && S[3]>=0 && Q.X<-6000 && Q.X>-15000 && Q.Y>-34000 && Q.Y<7600)
     {
      auto* Aplik=NewObject<UPointLightComponent>(this);
      Aplik->SetupAttachment(RootComponent);
@@ -410,10 +558,13 @@ void AKuryeSokak::MahalleKur()
      Aplik->SetAttenuationRadius(593);
      Aplik->RegisterComponent();
     }
-    if(S[3]>=0)Koy(FString::Printf(TEXT("Aski%d"),S[3]),Q-U*(Aciklik*.436)+N*52+FVector(0,0,336),Yaw,FVector(1),66);
-    if(Dukkan==13 && (I+J)%2==0)Koy("Ilan",Q+N*18+FVector(0,0,149),Yaw,FVector(1),34);
-    if(I==0 && Yas>176 && Kimlik%3==0)
-     Koy("Canak",Q-N*39+FVector(0,0,Boy-12),Yaw+Zar.FRandRange(-41,41),FVector(1),126);
+    if(S[3]>=0 && !Kapali)Koy(FString::Printf(TEXT("Aski%d"),S[3]),Q-U*(Aciklik*.436)+N*52+FVector(0,0,336),Yaw,FVector(1),66);
+    if(Dukkan==13 && (I+J)%2==0 && !Kapali)Koy("Ilan",Q+N*18+FVector(0,0,149),Yaw,FVector(1),34);
+    if(I==0 && Kimlik%3==0 && (YasEski>176 || Yas>176))
+    {
+     const double Sapma=(YasEski>176?Zar:Zar2).FRandRange(-41,41);
+     if(Yas>176 && Sev<3)Koy("Canak",Q-N*39+FVector(0,0,Boy-12),Yaw+Sapma,FVector(1),126);
+    }
     for(int K=1;K<B[3];K++)
     {
      const int Sec=Zar.RandRange(0,9);
@@ -427,14 +578,28 @@ void AKuryeSokak::MahalleKur()
      else if(Tip==6)Model=I==Sayi/2?6:13;
      if(Model==4 || Model==5)++Cumba;
      const double H=388+Kat*(K-1);
-     Koy(FString::Printf(TEXT("Kat%d"),Model),Q+FVector(0,0,H),Yaw,{1,Aciklik/320,Kat/300},113);
+     // t41: terk edilmiş binada kat modülü yok; eski püskü binada bazı gözler kapatılmış.
+     const bool Bos=Sev==3 || (Sev==2 && (Kimlik*11+I*17+K*29+J*3)%6==0);
+     if(Bos)TerkPencere(Cam,Q+FVector(0,0,H),U,N,Aciklik,Kat,Kimlik*13+I*5+K*3+J,Sev==3 && Tip>=4 && Tip<=6 && K==1 && I==Sayi/2);
+     else Koy(FString::Printf(TEXT("Kat%d%s"),Model,Sev==2?TEXT("@"):TEXT("")),Q+FVector(0,0,H),Yaw,{1,Aciklik/320,Kat/300},113);
      if(!Kule && (Tip<4 || Tip==7) && Gen>256 && Zar.RandRange(0,9)<3)
      {
       const double Avans=(Model==2 || Model==7)?54:131;
       FVector P0=Q+N*Avans+U*(Aciklik*(Sec%2?.28:-.28))+FVector(0,0,H+Kat*(Model==10?.48:.62));
-      Koy("Klima",P0,Yaw,FVector(.93),67);++Klima;
-      // Anchor both brackets to the structure behind the unit.
-      for(int Yan:{-1,1})Ince.Cita(P0+U*(Yan*29)-N*Avans-FVector(0,0,30),P0+U*(Yan*29)-FVector(0,0,30),4,4,0x4e4a44);
+      // Sayaç planlanan yuvaları sayar; kapatılmış gözde yalnız sökülmüş klimanın izi kalır.
+      ++Klima;
+      if(Bos || Santiyeli)
+      {
+       ++T41KlimaYok;
+       const FVector Iz=P0-N*(Avans-2.5);
+       Cam.Dort(Iz-U*36-FVector(0,0,26),Iz+U*36-FVector(0,0,26),Iz+U*33+FVector(0,0,20),Iz-U*34+FVector(0,0,22),0x6e675c,236);
+      }
+      else
+      {
+       Koy("Klima",P0,Yaw,FVector(.93),67);
+       // Anchor both brackets to the structure behind the unit.
+       for(int Yan:{-1,1})Ince.Cita(P0+U*(Yan*29)-N*Avans-FVector(0,0,30),P0+U*(Yan*29)-FVector(0,0,30),4,4,0x4e4a44);
+      }
      }
      ++KatSay;
     }
@@ -443,6 +608,7 @@ void AKuryeSokak::MahalleKur()
  }
  ensure(No==UE_ARRAY_COUNT(Vitrin));
  UE_LOG(LogTemp,Display,TEXT("F3 vitrin=%d klima=%d cumba=%d esya=%d tamir=%d"),No,Klima,Cumba,int(UE_ARRAY_COUNT(Esya)),int(UE_ARRAY_COUNT(Tamir)));
+ UE_LOG(LogTemp,Display,TEXT("T41 bina E0=%d E1=%d E2=%d E3=%d kepenk=%d silikTabela=%d kapaliPencere=%d sokulenKlima=%d"),T41Bina[0],T41Bina[1],T41Bina[2],T41Bina[3],T41Kepenk,T41EskiTabela,T41Pencere,T41KlimaYok);
  for(auto& T:Cati)
  {
   static const uint32 CatiTonu[]={0x948f85,0x9c8778,0x976558,0xb5aea0,0x8e7c70};
@@ -516,7 +682,7 @@ void AKuryeSokak::MahalleKur()
  for(auto& T:Goz)
  {
   FVector X=Yon(T[2]),Y=Sag(X);
-  for(int S:{-1,1})Isaret.Cita(P(T,15.5)+Y*(S*124)-X*237,P(T,15.5)+Y*(S*124)+X*237,6,1,0xdad6bd);
+  for(int S:{-1,1})Isaret.Cita(P(T,15.5)+Y*(S*124)-X*237,P(T,15.5)+Y*(S*124)+X*237,6,1,0xdad6bd,254-FMath::Abs(T[0]*7+T[1]*13+S)%10);
  }
  const TCHAR* Modeller[]={TEXT("Sokak/OtoInci"),TEXT("Sokak/OtoDenim"),TEXT("Sokak/OtoVisne"),TEXT("Sokak/OtoTaksi")};
  for(auto& T:Araba)
@@ -563,20 +729,18 @@ void AKuryeSokak::MahalleKur()
  };
  Levha({-8930,-1500,14},3,84);Levha({-9970,-11100,14},3,-96);
  Levha({-31710,351,14},2,-43);Levha({-28860,-15200,14},4,102);
- // Public cycle lane to the port and long curbside paint.
- for(auto& E:Kenar)
- {
-  if(E[7] || E[2]==10 || E[3]<305 || E[6]<1050)continue;
-  FVector A=Izmir::Nokta(E[0]),B=Izmir::Nokta(E[1]);
-  if(E[0]>E[1] && E[3]!=335)continue;
-  FVector X=(B-A).GetSafeNormal(),Y=Sag(X);
-  if(A.Y>0 && A.X<-30000 && B.X<-30000 && (B.X>A.X))continue;
-  for(double S=320;S<E[6]-450;S+=520)
-   Isaret.Cita(A+X*S+FVector(0,0,15),A+X*(S+210)+FVector(0,0,15),11,.65,0xdbd7bf);
- }
+ // t41: kesik şerit çizgisi yuvarlatılmış ekseni izler (Serit tablosu). Etiket 241-254
+ // boyanın aşınmasını taşır; malzeme çizgiyi gürültüyle siler.
+ for(auto& E:Serit)
+  Isaret.Cita(P(E,15),P(E+2,15),11,.65,0xdbd7bf,254-E[4]);
+ #include "T41.inl"
  #include "Doku.inl"
  Tabanlar.Kur(this,Mat,0,false);Kabuk.Kur(this,Mat,0,true);Ufuk.Kur(this,Mat,0,false);
  Isaret.Kur(this,Mat,0,false);
+ // t41: şantiyeler gölge verir; hasar atlası ayrı maskeli malzemeyle ve yakında çizilir.
+ Santiyeler.Kur(this,Mat,Plan?0:24000,true);
+ auto* HasarMat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genis/ZeminHasar.ZeminHasar"));
+ if(ensure(HasarMat))for(auto& Tile:HasarKaro)Tile.Value.Kur(this,HasarMat,Plan?0:12500,false);
  for(auto& Tile:SokakDetay)Tile.Value.Kur(this,Mat,Plan?0:17500,false);
  for(auto& Tile:Pencereler)Tile.Value.Kur(this,Mat,Plan?0:29700,false);
  // Audit physical signs at their final world transforms. The reverse side
@@ -614,10 +778,14 @@ void AKuryeSokak::MahalleKur()
   for(int J=0;J<5;++J)Kontrol(FString::Printf(TEXT("Aski%d"),J),FVector(74.7,0,0));
   Kontrol(TEXT("Ilan"),FVector::ZeroVector);
   Kontrol(TEXT("Menu"),FVector::ZeroVector);
+  // t41: kepenkli dükkanların silik panoları da fiziksel tabeladır; okunur ad taşımaz.
+  TabelaSay+=T41EskiTabela;
  }
  for(auto& It:Paket)
  {
   FString Ad=It.Key;
+  // t41: "@" ile biten grup aynı örgüyü eskimiş doğrama malzemesiyle çizer.
+  const bool Yasli=Ad.RemoveFromEnd(TEXT("@"));
   FString Asset=Ad.Contains(TEXT("/"))?Ad:TEXT("Genis/")+Ad;
   auto* Mesh=LoadObject<UStaticMesh>(nullptr,*(TEXT("/Game/")+Asset+TEXT(".")+FPaths::GetCleanFilename(Asset)));
   if(!ensure(Mesh)){++TabelaHata;continue;}
@@ -627,7 +795,12 @@ void AKuryeSokak::MahalleKur()
   G->SetGenerateOverlapEvents(false);G->SetCanEverAffectNavigation(false);
   G->SetCollisionEnabled(ECollisionEnabled::NoCollision);
   G->SetAffectDistanceFieldLighting(false);G->SetAffectDynamicIndirectLighting(false);
-  if(!Plan)G->SetCullDistances(Uzak[Ad]-1800,Uzak[Ad]);
+  if(!Plan)G->SetCullDistances(Uzak[It.Key]-1800,Uzak[It.Key]);
+  if(Yasli)
+  {
+   auto* EskiMat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genis/DogramaEski.DogramaEski"));
+   if(ensure(EskiMat))G->SetMaterial(0,EskiMat);
+  }
   if(Ad!=TEXT("Gar") && !Ad.Contains(TEXT("Oto")) && !Ad.Contains(TEXT("Palmiye")) && Ad!=TEXT("Cinar") && Ad!=TEXT("Lozan") && Ad!=TEXT("Eylul") && Ad!=TEXT("Montro") && Ad!=TEXT("Parasut") && Ad!=TEXT("Kulube"))G->SetCastShadow(false);
   if(TabelaTest && Ad=="GarYazi" && G->CastShadow)++TabelaHata;
   G->InstancingRandomSeed=38881;

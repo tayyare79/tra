@@ -17,7 +17,7 @@ module.exports=async ({mode,p,press,snap,wait,play,state,out,memory,save,version
   return;
  }
  if(mode==='meydan'){
-  assert.equal(version,'t38');
+  assert(!version.endsWith('-anitli'));
   await play();await press('m');await wait(650);await press('m');await wait(2400);
   await snap('bos-meydan');
   const k=p.keyboard;let held='',start=performance.now();
@@ -114,7 +114,7 @@ if(require.main===module){
    const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    const noop=()=>{};
    await module.exports({p,mode,play,out,state,wait,press:(k,delay=130)=>p.keyboard.press(k,{delay}),
-    snap:noop,save:noop,memory:noop,version:path.basename(site).endsWith('-anitli')?'t38-anitli':'t38'});
+    snap:noop,save:noop,memory:noop,version:path.basename(site).replace(/^yayin-/,'')||'t38'});
    assert.deepEqual(errors,[]);
    console.log('PASS',mode);
   }finally{await browser.close()}

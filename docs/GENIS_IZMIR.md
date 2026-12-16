@@ -6,6 +6,32 @@ Ana sürüm için iki yerel web paketi üretildi. Varsayılan pakette Cumhuriyet
 
 [Derleme ve test adımları](DERLEME.md) boş portta çalışan [Chrome sürüşünü](../Browser/test-t38.cjs) içeriyor. M sırasıyla Gündoğdu, Cumhuriyet, Konak, Kıbrıs Şehitleri, Alsancak Garı ve Lozan Kapısı'na götürür. Sonraki durak yine Kordon. R başlangıca döner. 18+ onayının ardından kural kartını geçmeden oyun yüklenmez.
 
+## t41 gerçekçilik
+
+Şehir bilerek kusurlu: pürüzsüz yol kıvrımları, yamalı ve çatlak asfalt, kırık kaldırım taşları, beş şantiye ve arka sokaklarda eski püskü binalar. Oynanış ve fizik değişmedi; motor yüksekliği analitik kalır, kusurlar çarpışma eklemez.
+
+**Kıvrımların kök nedeni.** `Scripts/t38_ag.py` yol şeridini `quad_segs=4` ile tamponluyor (parça başına 22,5 derece), aynı satırdaki `simplify(.055)` yayı yeniden kabalaştırıyor ve eksen OSM'nin kırık çizgisi olarak kalıyordu. Kavşak köşelerinde yarıçap yoktu. Yol poligonunda 20 dereceden sert 259 köşe vardı.
+
+**Çözüm.** Mantık geometrisi (bina, durak, ağaç, yaya, rota) aynen kalır; rastgele akış kaymaz. Yalnız zemin, bordür ve şerit çizgisi için yuvarlatılmış ikinci takım üretilir: `zincirler()` aynı doğrultudaki kenarları birleştirir (53 zincir, 2 kapalı halka), `yuvarla()` iç köşeleri daire yayıyla yuvarlar (eksen en çok 0,60 m kayar), `ribbon_v()` `quad_segs=16` kullanır, `ada_yuvarla()` her adanın köşesini adanın iç yarıçapına göre yuvarlar. Sonuç: en sert köşe 177,6 dereceden 16,5 dereceye, 20 derece üstü köşe 259'dan 0'a iner. Bordür `Mahalle.cpp` içinde gönyeli şerit olarak örülür; kesik çizgi `Serit` tablosundan yuvarlatılmış ekseni izler.
+
+**Üretim.** Python 3.13+, Shapely 2.2, NumPy ve Pillow gerekir.
+
+```sh
+python3 Scripts/t38_ag.py            # GenisVeri.inl (zemin, bordür, Serit)
+python3 Scripts/t38_esnaf.py         # Esnaf.inl (ağaç sıraları değiştiği için Budama)
+python3 Scripts/t41_sehir.py         # T41Veri.inl: Eskilik, Kusur, Santiye, T41Rota
+python3 Scripts/t41_doku.py          # Source/Textures/t41_*.png (CC0 kaynak arşivi yereldedir)
+zsh Scripts/ue.sh t41_kaplama        # dokular, Yuzey, Dograma, DogramaEski, ZeminHasar
+python3 Scripts/t41_test.py          # kıvrım ve yerleşim ölçütleri
+zsh Scripts/test-t38-rota.sh -T38Ilk=8 -T38Son=10   # kusurların üstünden sürüş
+```
+
+- **Zemin.** 2.127 kusur: 170 yama, 76 kazı izi, 300 çatlak, 18 çukur, 72 su izi, 75 yağ lekesi, 119 eksik taş, 687 çökmüş ve 550 kırık taş, 60 sakız öbeği. Poisson disk örnekleme ve 40-90 m ölçekli kümelenme; ağaç dibi ve arka sokaklar daha yoğun.
+- **Şantiyeler.** Beş nokta: Gar kuzeyi (yaya tünelli cephe iskelesi), 1469 Sokak (tadilat), Enver Dündar + 1464 (restorasyon), 1479 + 1472 (kaldırım yenileme), 1476/1 (altyapı kazısı). Hepsi koddan üretilir; dış model yok.
+- **Eski binalar.** Seviye bina kimliğinin SHA-256 karmasından gelir. Arka sokaklarda eski püskü ve terk edilmiş bina oranı %30,5; ana caddede %9,1.
+- **Koruma bölgesi.** Atatürk Anıtı merkezli 200 m ve Cumhuriyet Meydanı kutusunda şantiye, kusur ve terk edilmiş bina yoktur; üretici bunu doğrular.
+- **Lisans.** Dört doku CC0 ambientCG ve Poly Haven kaynaklarından türetildi; künyeler [LISANSLAR.md](../LISANSLAR.md) içinde.
+
 ## t38 F4
 
 Kıbrıs Şehitleri'nde masa sohbeti, vitrin durakları, dükkan girişleri ve birlikte yürüyüş var. Kordon'da koşan, oturan ve balık tutan yayalar, köpek gezdirenler, gevrek arabası ve bisikletliler bulunur. İskelede sıra ilerler. Gar önüne bavullu yolcular, sekiz otoparkın yedisine kapısı açılan birer araç eklendi. Bir otoparkta güvenli yaya yaklaşımı ve kapı açıklığı birlikte sağlanamadı. Araç ve dükkan içleri gösterilmez. Eşikte görünürlük kademeli değişir.

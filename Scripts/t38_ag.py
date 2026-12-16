@@ -5,7 +5,7 @@ Koordinatlar bu dosyada u,s metre. C++ kayıtları UE X,Y santimetre.
 from pathlib import Path
 from math import *
 from itertools import pairwise,permutations
-import os,random,json,re,collections
+import os,random,json,re,collections,hashlib
 import networkx as nx
 import shapely as sh
 from shapely.geometry import Polygon,Point,LineString,box
@@ -61,6 +61,104 @@ for e in edges:
  if not walk(e) and not coastal(e):v.add_edge(i,j,m=l.length)
 assert nx.is_strongly_connected(g) and len(g)==523
 main=[e for e in edges if (e['a']<e['b'] or not g.has_edge(e['b'],e['a'])) and not old(e)]
+# t41 | Görsel geometri. Mantık (bina, durak, ağaç, yaya, rota) yukarıdaki
+# kırık eksenleri ve ribbon() çıktısını kullanmayı sürdürür; rastgele akış
+# değişmez. Zemin, bordür ve şerit çizgisi aşağıdaki yuvarlatılmış takımdan
+# üretilir. Ayrıntı: docs/GENIS_IZMIR.md, t41 gerçekçilik.
+def _sapma(e,f,n):
+ a=points(street(e));c=points(street(f))
+ pa=a[-2] if e['b']==n else a[1]
+ pb=c[1] if f['a']==n else c[-2]
+ t=degrees(angle(pa,d[n])-angle(d[n],pb))
+ return abs((t+180)%360-180)
+def zincirler(esik=50.):
+ komsu=collections.defaultdict(list)
+ for i,e in enumerate(main):
+  komsu[e['a']].append(i);komsu[e['b']].append(i)
+ es={}
+ for n,ids in komsu.items():
+  aday=[]
+  for x in range(len(ids)):
+   for y in range(x+1,len(ids)):
+    e,f=main[ids[x]],main[ids[y]]
+    if walk(e)!=walk(f):continue
+    k=_sapma(e,f,n)
+    if k<esik:aday.append((k-(8 if e['way']==f['way'] else 0),ids[x],ids[y]))
+  dolu=set()
+  for k,x,y in sorted(aday):
+   if x in dolu or y in dolu:continue
+   dolu|={x,y};es[(x,n)]=y;es[(y,n)]=x
+ gorulen=set();sonuc=[]
+ for i in range(len(main)):
+  if i in gorulen:continue
+  bas,n=i,main[i]['a'];iz={i}
+  while (bas,n) in es and es[(bas,n)] not in iz:
+   bas=es[(bas,n)];iz.add(bas)
+   n=main[bas]['a'] if main[bas]['b']==n else main[bas]['b']
+  sira=[];k=bas
+  while True:
+   e=main[k];ters=e['b']==n
+   sira.append((k,ters));gorulen.add(k)
+   n=e['a'] if ters else e['b']
+   if (k,n) not in es or es[(k,n)] in gorulen:break
+   k=es[(k,n)]
+  sonuc.append(sira)
+ return sonuc
+def _yay(a,b,c,r,step):
+ t1,t2=angle(a,b),angle(b,c)
+ th=(t2-t1+pi)%(2*pi)-pi
+ h=abs(th)/2;sgn=1 if th>0 else -1
+ p0=shift(b,t1,-r*tan(h));cen=shift(p0,t1,0,sgn*r)
+ m=max(2,ceil(abs(th)/step))
+ return [(cen[0]+r*cos(t1-sgn*pi/2+th*k/m),cen[1]+r*sin(t1-sgn*pi/2+th*k/m))for k in range(m+1)]
+def yuvarla(v,kapali=False,rmax=24.,step=radians(3.),cut=.6):
+ """İç köşeleri daire yayıyla yuvarlar. Açık zincirde uçlar sabit kalır.
+ cut: eksenin eski köşeden en çok uzaklaşabileceği mesafe (m)."""
+ n=len(v)
+ if n<3:return list(v)
+ out=[] if kapali else [v[0]]
+ for i in (range(n) if kapali else range(1,n-1)):
+  a,b,c=v[i-1],v[i],v[(i+1)%n]
+  th=(angle(b,c)-angle(a,b)+pi)%(2*pi)-pi
+  if abs(th)<radians(1.):out.append(b);continue
+  h=abs(th)/2
+  la=dist(a,b)*(.5 if kapali or i>1 else .92)
+  lc=dist(b,c)*(.5 if kapali or i<n-2 else .92)
+  r=min(rmax,min(la,lc)/tan(h),cut/(1/cos(h)-1))
+  out.extend(_yay(a,b,c,r,step))
+ return out+[out[0]] if kapali else out+[v[-1]]
+zincir=zincirler()
+gv=[None]*len(main);zhat=[];zuye=[None]*len(main)
+for no,sira in enumerate(zincir):
+ pts=[]
+ for k,ters in sira:
+  c=points(street(main[k]))
+  if ters:c=c[::-1]
+  pts.extend(c if not pts else c[1:])
+ kapali=len(sira)>2 and dist(pts[0],pts[-1])<.01
+ line=LineString(yuvarla(pts[:-1],True) if kapali else yuvarla(pts))
+ zhat.append(line)
+ for k,ters in sira:
+  l=street(main[k]);zuye[k]=no
+  u0,u1=line.project(Point(l.coords[0])),line.project(Point(l.coords[-1]))
+  lo,hi=min(u0,u1),max(u0,u1)
+  if hi-lo<.01:gv[k]=line
+  elif kapali and hi-lo>line.length/2:gv[k]=unary_union([substring(line,hi,line.length),substring(line,0,lo)])
+  else:gv[k]=substring(line,lo,hi)
+print('t41 zincir',len(zincir),'kapalı',sum(z.is_ring for z in zhat),'en büyük eksen kayması',round(max(gv[k].hausdorff_distance(street(e))for k,e in enumerate(main)),3))
+def ribbon_v(pad,mode=None,segs=16):
+ return unary_union([gv[k].buffer(width(e)+pad,quad_segs=segs)for k,e in enumerate(main) if mode is None or walk(e)==mode])
+def ada_yuvarla(yol,rmax=2.4,oran=.45,segs=16,kucuk=12.):
+ """Yol dışındaki her adanın dışbükey köşelerini yuvarlar. Yarıçap adanın iç
+ yarıçapına bağlıdır; dar refüjler silinmez. Yol alanı yalnız büyür."""
+ dolgu=[]
+ for p in parts(yol.envelope.buffer(60).difference(yol)):
+  if p.area<kucuk:dolgu.append(p);continue
+  ic=sh.maximum_inscribed_circle(p).length
+  r=max(.25,min(rmax,oran*ic))
+  q=p.buffer(-r,quad_segs=segs).buffer(r,quad_segs=segs)
+  dolgu.extend(k for k in parts(p.difference(q)) if k.distance(yol)<.01)
+ return unary_union(dolgu)
 # The end of the current 235-680 m shoreline continues on the same grid.
 uz=[tuple(float(n)/100 for n in re.findall(r'-?\d+\.\d+',s)) for s in (C/'Uzanti.inl').read_text().splitlines() if s.startswith('{') and '.' in s]
 last=1664363263
@@ -139,6 +237,8 @@ def ribbon(pad,mode=None):
  return unary_union([street(e).buffer(width(e)+pad,quad_segs=4) for e in main if mode is None or walk(e)==mode]).simplify(.055)
 road=ribbon(0,False);ped=ribbon(0,True).difference(road)
 side=ribbon(2.25);limit=ribbon(2.5)
+road_v=ribbon_v(0,False)
+road_v=unary_union([road_v,ada_yuvarla(road_v).buffer(.002)]).simplify(.008)
 allroad=unary_union([street(e)for e in main]);pointsOfInterest=sh.MultiPoint(stops)
 dis=Polygon(a['dis']).buffer(0).simplify(.08)
 park=Polygon(a['park']).buffer(0).difference(limit.buffer(.65)).simplify(.4)
@@ -147,7 +247,8 @@ def station(x,y):return shift((295.7,130),radians(-10),-x,y)
 gar=Polygon([station(x,y)for x,y in [(.9,-47),(-25,-47),(-25,67),(-5,67),(-1,46),(.9,18)]]).buffer(.4)
 port=LineString([(301.88,15.66),(310.37,8.81),(329.29,-8.79),(332.65,-12.46),(341.71,-21.36),(380.09,-54.54)])
 quay=Polygon([*port.coords,(415,-92),(270,-117),(274,12)])
-portwalk=port.offset_curve(-2.32)
+port_v=LineString(yuvarla(points(port)))
+portwalk=port_v.offset_curve(-2.32)
 
 coast=[(-51.38,-65),(-51.38,-87),(-45,-128),(-30,-167),(-9,-194),(31,-216),(78,-227),(111,-228),(154,-219),(196,-199),(232,-175),(311,-149),(402,-119),(581,-82),(790,-71),(1540,-60)]
 shore=LineString(coast)
@@ -197,6 +298,11 @@ table('Araba',cars);table('Goz',spaces);table('Giris',entries)
 tarmac=unary_union(lots+connect).difference(road).simplify(.04)
 public=unary_union([side,unary_union(lots+connect).buffer(.55)]).simplify(.065)
 walkway=public.difference(unary_union([road,ped,tarmac]))
+# t41 | Görsel karşılıklar. Kaldırımın bina tarafı eski sınırı da kapsar.
+public_v=unary_union([public,ribbon_v(2.25)]).simplify(.01)
+ped_v=ribbon(0,True).difference(road_v)
+tarmac_v=unary_union(lots+connect).difference(road_v).simplify(.02)
+walkway_v=public_v.difference(unary_union([road_v,ped_v,tarmac_v]))
 triangles=[];rails=[]
 def tris(z):
  for p in parts(z):
@@ -211,16 +317,18 @@ def stroke(line,kind,gap=0):
  for p,r in pairwise(line.coords):
   if dist(p,r)>.04:rails.append((*pos(p),*pos(r),kind))
 def fence(z,kind):
+ # Bordür zincirleri birleşik gider; C++ ardışık satırları gönyeli örer.
+ if kind==0:z=sh.line_merge(z)
  for line in lines(z):stroke(line,kind)
 # Cut pavement where the existing Kordon streets take over. Leave the ramps
 # flush across all five junctions. The meadows, dock and sea share a long seam.
 clip=unary_union([box(-150,-65,2.6,235),box(-150,235,3.5,680)])
-for kind,z in enumerate([road,ped,tarmac,walkway]):floorzone(z.difference(clip),kind)
-fence(road.boundary.difference(clip.buffer(.1)).intersection(walkway.buffer(.035)).difference(unary_union(connect)),0)
+for kind,z in enumerate([road_v,ped_v,tarmac_v,walkway_v]):floorzone(z.difference(clip),kind)
+fence(road_v.boundary.difference(clip.buffer(.1)).intersection(walkway_v.buffer(.035)).difference(unary_union(connect)),0)
 floorzone(park,4)
-floorzone(portwalk.buffer(.81,cap_style=2).intersection(road),9)
+floorzone(portwalk.buffer(.81,cap_style=2,quad_segs=16).intersection(road_v),9)
 for off in [-.81,.81]:
- floorzone(portwalk.offset_curve(off).buffer(.055,cap_style=2).intersection(road),10)
+ floorzone(portwalk.offset_curve(off).buffer(.055,cap_style=2,quad_segs=16).intersection(road_v),10)
 # Forecourt paving ends flush with the three gates and station curb.
 apron=Polygon([station(x,y)for x,y in [(1,-46),(22,-46),(23,23),(14,56),(-4,56)]]).union(gar)
 floorzone(apron.difference(public),6)
@@ -393,17 +501,17 @@ mass=unary_union(built)
 openings=unary_union([box(-120,-65,13.95,235),box(-130,235,14,680)])
 dock=Polygon([(-130,-300),(780,-300),(780,-50),(430,-65),(310,-112),(210,-113),(115,-143),(-130,-71)]).union(quay)
 # Port frontage sits outside the cycle path. Low brick piers along the public road.
-fence(port.offset_curve(-5.98),9)
+fence(port_v.offset_curve(-5.98),9)
 fence(outside.offset_curve(-6.1),9)
 # Only the small number of public stretches adjacent to this approach are planted.
 
-ends=public.boundary.difference(openings).difference(port.buffer(6.8).intersection(quay)).difference(apron).difference(mass.buffer(.55)).simplify(.18)
+ends=public_v.boundary.difference(openings).difference(port.buffer(6.8).intersection(quay)).difference(apron).difference(mass.buffer(.55)).simplify(.18)
 fence(ends.difference(dock).difference(park.buffer(1.4)).difference(cuts),1)
 fence(ends.intersection(cuts),8)
 fence(ends.intersection(dock).difference(outside.buffer(4.7)),5)
 fence(ends.intersection(dock).intersection(outside.buffer(4.7)),8)
 # A line of bollards separates the station drop-off from the concourse.
-fence(public.boundary.intersection(apron).difference(cuts),8)
+fence(public_v.boundary.intersection(apron).difference(cuts),8)
 for aLot,link in zip(lots,connect):
  fence(aLot.boundary.difference(link.buffer(.65)).simplify(.06),10)
 
@@ -522,9 +630,39 @@ trees.extend(extra)
 trees=[r for r in trees if not (0<r[1]*-.01-420<14 and 268<r[0]*-.01<285 and not r[3])]
 table('Kapi',((*pos((x,y)),round(100*t),round(100*w))for x,y,t,w in gates))
 table('DuvarKapi',[(*pos(ab(gate)),round(degrees(dg)*100))])
+# t41 | Yuvarlanan köşelerde yola düşen ağaç ve fenerler. Rastgele akış bitti.
+yol_ic=road_v.buffer(-.05);sh.prepare(yol_ic)
+n0=len(trees),len(lamps)
+trees=[r for r in trees if not yol_ic.contains(Point(-r[0]/100,-r[1]/100))]
+lamps=[r for r in lamps if not yol_ic.contains(Point(-r[0]/100,-r[1]/100))]
+print('t41 yoldan çıkarılan ağaç, fener',n0[0]-len(trees),n0[1]-len(lamps))
+# t41 | Kesik şerit çizgisi yuvarlatılmış ekseni izler. Satır: x0,y0,x1,y1,aşınma 0-12.
+# Uzun kavşak kollarında 3,2 m içeriden başlar; kısa kollar (10,5 m altı) boş kalır.
+serit=[];boya=random.Random(4117)
+for no,line in enumerate(zhat):
+ aralik=[]
+ for k,e in enumerate(main):
+  if zuye[k]!=no or coastal(e) or walk(e) or round(100*width(e))<305:continue
+  l=street(e)
+  if round(l.length*100)<1050 or gv[k].geom_type!='LineString':continue
+  u0,u1=sorted((line.project(Point(gv[k].coords[0])),line.project(Point(gv[k].coords[-1]))))
+  aralik.append((u0+3.2,u1-2.4))
+ kume=boya.uniform(0,6.28)
+ for lo,hi in sorted(aralik):
+  t=lo
+  while t+2.1<=hi:
+   # Lastik izinde aşınma: sokak parçası boyunca yavaş değişen küme + kesik başına oynama.
+   w=.5+.5*sin(kume+t*.045)+boya.uniform(-.35,.35)
+   asinma=min(13,max(0,round(13*w*w)))
+   if asinma<13:
+    c=points(substring(line,t,t+2.1).simplify(.004))
+    for p,r in pairwise(c):serit.append((*pos(p),*pos(r),asinma))
+   t+=5.2
+table('Serit',serit)
+print('t41 şerit kesiği',len(serit))
 table('Agac',trees);table('Fener',lamps);table('Yuruyus',walkers)
 # Bind the motion boundary to the same layout, including parking forecourts.
-zone=public.buffer(.1).union(box(-120,-65,13.95,235)).union(box(-120,235,46,670)).difference(dis)
+zone=public_v.buffer(.1).union(box(-120,-65,13.95,235)).union(box(-120,235,46,670)).difference(dis)
 bounds=[]
 for ln in lines(zone.boundary.simplify(.09)):
  for p,r in pairwise(ln.coords):
@@ -532,6 +670,7 @@ for ln in lines(zone.boundary.simplify(.09)):
 table('Alan',bounds)
 table('Zemin',triangles);table('Sinir',rails)
 print('ağaç, fener, yaya',len(trees),len(lamps),len(walkers),'zemin',len(triangles),'sınır',len(rails))
+print('t41 zemin türleri',dict(sorted(collections.Counter(t[6]for t in triangles).items())),'bordür',sum(r[4]==0 for r in rails))
 if os.getenv('T38_KONTROL'):
  assert (C/'GenisVeri.inl').read_text()=='\n'.join(out)+'\n'
 else:

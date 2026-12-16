@@ -23,17 +23,10 @@ for(auto& D0:Tamir)
  auto& F=Detayli(Q);
  if(K==0)
  {
-  for(int I=0;I<3;I++)
-  {
-   double R0=I==0?41:I==1?36:32;
-   Leke(F,Q+Z*(I*.28),X*R0,Y*R0,I==0?0x777570:I==1?0x303132:0x565555,.012);
-  }
-  for(int I=-3;I<=3;I++)
-  {
-   FVector A=Q+Z*.63+Y*(I*7);
-   double L=FMath::Sqrt(28.*28-49*I*I);
-   F.Dort(A-X*L,A+X*L,A+X*L+Y*1.9,A-X*L+Y*1.9,0x353636);
-  }
+  // t41: rögar kapağı hasar atlasından (ManholeCover009, CC0). Çevresinde koyu asfalt yakası.
+  Leke(F,Q,X*48,Y*48,0x2b2c2e,.04);
+  const FVector O=Q+Z*.22;
+  Hasarli(Q).Atlas(O-X*44-Y*44,O+X*44-Y*44,O+X*44+Y*44,O-X*44+Y*44,{0.,.5},{.5,1.},FColor(116,110,102));
  }
  else if(K==1)
  {

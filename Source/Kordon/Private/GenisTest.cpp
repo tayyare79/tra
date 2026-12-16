@@ -9,6 +9,11 @@
 #include "Components/BoxComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+// t41: zemin kusurları ve sürüş testi rotaları (Scripts/t41_sehir.py).
+namespace T41{
+#include "T41Veri.inl"
+}
+
 
 // Use the same swept steps and balance updates as the player's motor.
 bool AKuryeSokak::GecisTest(AKuryeGameMode* GM)
@@ -127,6 +132,10 @@ void AKuryeGameMode::GenisPilot(AKuryeMotor* M,float Dt)
  static Izmir::FYol Hat;
  static int Hatalar=0,Kip=-1,Ilk=0,Son=8,Ofset=0,OnceTeslim=0;
  static FName Temas=NAME_None;
+ // t41: tur 8-10 zemin kusurlarının üstünden geçer. Geçilen kusurlar ve zemin sapması sayılır.
+ static TSet<int> Ustunde;
+ static int ZeminSapma=0;
+ static double EnDusukHiz=1.e9;
  if(Kip<0)
  {
   FParse::Value(FCommandLine::Get(),TEXT("T38Ilk="),Ilk);
@@ -198,7 +207,13 @@ void AKuryeGameMode::GenisPilot(AKuryeMotor* M,float Dt)
    TestGaz=TestYon=0;return;
   }
   S=Bekle=Donuk=MaxD=Dakika=Hareketsiz=SonMetre=0;Kusur=0;Gecen=Mesafe=0;Temas=NAME_None;
-  Hat=Tur<7?Izmir::Deneme(Tur):Izmir::Tarif(Izmir::Durak(3),Izmir::Durak(9));
+  Ustunde.Reset();ZeminSapma=0;EnDusukHiz=1.e9;
+  if(Tur>=8)
+  {
+   Hat=Izmir::FYol();
+   for(auto& R0:T41::T41Rota)if(R0[2]==Tur-8)Hat.Ekle(FVector(R0[0],R0[1],0));
+  }
+  else Hat=Tur<7?Izmir::Deneme(Tur):Izmir::Tarif(Izmir::Durak(3),Izmir::Durak(9));
   if(Tur==7)
   {
    M->Yerlestir(Hat.Hat[0],(Hat.Konum(280)-Hat.Hat[0]).Rotation().Yaw);
@@ -258,7 +273,24 @@ void AKuryeGameMode::GenisPilot(AKuryeMotor* M,float Dt)
  }
 #endif
  FVector N=Yon(S+Bak);
- if(Q.X<-1000 && !Izmir::Yaya(Q) && (X|N)>.94)W+=Izmir::Veri::Sag(N)*71;
+ if(Tur<8 && Q.X<-1000 && !Izmir::Yaya(Q) && (X|N)>.94)W+=Izmir::Veri::Sag(N)*71;
+ // t41: motorun altındaki kusurlar. Yama ve kazı izi yönlü dikdörtgen, diğerleri daire.
+ for(int I=0;I<int(UE_ARRAY_COUNT(T41::Kusur));I++)
+ {
+  const auto& K0=T41::Kusur[I];
+  const FVector Fark(Q.X-K0[0],Q.Y-K0[1],0);
+  const int Tur0=K0[3];
+  const double R0=Tur0>=6 && Tur0<=8?30.:Tur0<=1?FMath::Max(K0[4],K0[5])*.5:K0[4]*.5;
+  if(Fark.SizeSquared()>R0*R0)continue;
+  if(Tur0<=1)
+  {
+   const FVector Xk=-Izmir::Veri::Yon(K0[2]);
+   if(FMath::Abs(Fark|Xk)>K0[4]*.5 || FMath::Abs(Fark|Izmir::Veri::Sag(Xk))>K0[5]*.5)continue;
+  }
+  Ustunde.Add(I);
+ }
+ if(FMath::Abs(M->GetActorLocation().Z-AKuryeSokak::Zemin(M->GetActorLocation()))>.01)++ZeminSapma;
+ if(Gecen>4 && L-S>600)EnDusukHiz=FMath::Min(EnDusukHiz,V);
  double Aci=FRotator::NormalizeAxis((W-Q).Rotation().Yaw-M->GetActorRotation().Yaw);
  TestYon=FMath::Clamp(Aci*.055,-1.,1.);
  if(FMath::Abs(Aci)>25)Hedef=FMath::Min(225.,Hedef);
@@ -318,6 +350,11 @@ void AKuryeGameMode::GenisPilot(AKuryeMotor* M,float Dt)
  if(Bitti || Donuk>3 || Hareketsiz>29 || Gecen>FMath::Max(62.,L*.005+50) || D>900 || Kaza>=0)
  {
   bool Ok=Bitti && Hareketsiz<=29 && !M->SinirDuzeltme && !Kusur && Donuk<3 && M->SonTemas.IsNone() && (Tur || (Gecen>=120 && Gecen<=240)) && (Tur!=7 || Teslimat==OnceTeslim+1);
+  int Say[10]={};
+  for(int I:Ustunde)++Say[T41::Kusur[I][3]];
+  if(Tur>=8)Ok=Ok && !ZeminSapma && Ustunde.Num()>=5;
+  UE_LOG(LogTemp,Display,TEXT("T41 SURUS tur=%d %s gecilen=%d yama=%d kazi=%d catlak=%d cukur=%d su=%d yag=%d eksik=%d cokuk=%d kirik=%d sakiz=%d zeminSapma=%d sekme=%d ortHiz=%.1f enDusukHiz=%.1f"),
+   Tur,Ok?TEXT("PASS"):TEXT("FAIL"),Ustunde.Num(),Say[0],Say[1],Say[2],Say[3],Say[4],Say[5],Say[6],Say[7],Say[8],Say[9],ZeminSapma,Kusur,Gecen>0?Mesafe/Gecen:0.,EnDusukHiz>1.e8?0.:EnDusukHiz);
   if(Hareketsiz>29)UE_LOG(LogTemp,Error,TEXT("T38 TIKANMA tur=%d s=%.1f"),Tur,S*.01);
   UE_LOG(LogTemp,Display,TEXT("T38 ROTA tur=%d %s sn=%.2f m=%.2f bekle=%.2f donuk=%.2f kusur=%d maxYan=%.2f temas=%s can=%.1f teslim=%d sinir=%d"),Tur,Ok?TEXT("PASS"):TEXT("FAIL"),Gecen,Mesafe*.01,Bekle,Donuk,Kusur,MaxD*.01,*M->SonTemas.ToString(),Can,Teslimat-OnceTeslim,M->SinirDuzeltme);
 #if PLATFORM_WASM

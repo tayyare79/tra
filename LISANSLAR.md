@@ -9,3 +9,26 @@ TRA için yazılmış kod ve üçüncü taraf içeriği taşımayan özgün mode
 Gar, iskele, kapılar, otoparklar, dükkan ve cephe modülleri, sokak eşyaları, iki yolcu gemisi ve yıpranma desenleri proje için kod ve Blender ile üretildi. İşletme adları kurgudur. Yeni yazı tipi dosyası dağıtılmıyor. Yerel pişirmede kullanılan karakterler, animasyonlar, müzik, ses ve özel anıt varlıkları Git dışında kalır.
 
 Yerel karşılaştırma fotoğrafları dokuya veya modele aktarılmadı. Anıt ve kaidesi için [hassas içerik kuralları](docs/HASSAS_ICERIK.md) geçerlidir. Varsayılan web paketinde ikisi de yoktur.
+
+## t41 gerçekçilik
+
+Yıpranmış zemin ve cepheler için aşağıdaki doku kaynakları kullanıldı. Hepsi [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) ile yayımlanmıştır ([ambientCG lisansı](https://docs.ambientcg.com/license/), [Poly Haven lisansı](https://polyhaven.com/license)). 16 Aralık 2026 tarihinde 1K çözünürlükte indirildi ve `Scripts/t41_doku.py` ile dört ortak dokuda birleştirildi (`Source/Textures/t41_*.png`, oyunda `Content/Genis/T41_*`).
+
+| Kaynak | Yazar | Site | Oyundaki doku ve kullanım |
+|---|---|---|---|
+| [Road012B](https://ambientcg.com/view?id=Road012B) | Lennart Demes | ambientCG | `T41_Asfalt`: asfalt rengi |
+| [AsphaltDamageSet001](https://ambientcg.com/view?id=AsphaltDamageSet001) | Lennart Demes | ambientCG | `T41_Hasar`: çatlak ve dökülmüş asfalt |
+| [AsphaltDamageSet002](https://ambientcg.com/view?id=AsphaltDamageSet002) | Lennart Demes | ambientCG | `T41_Hasar`: çukur |
+| [ManholeCover009](https://ambientcg.com/view?id=ManholeCover009) | Lennart Demes | ambientCG | `T41_Hasar`: rögar kapağı |
+| [ChewingGum001](https://ambientcg.com/view?id=ChewingGum001) | Lennart Demes | ambientCG | `T41_Hasar`: sakız lekeleri (yalnız opaklık haritası) |
+| [PaintedPlaster009](https://ambientcg.com/view?id=PaintedPlaster009) | Lennart Demes | ambientCG | `T41_Maske` R: sıva dökülmesi (yükseklik haritasından) |
+| [Rust007](https://ambientcg.com/view?id=Rust007) | Lennart Demes | ambientCG | `T41_Maske` G: pas |
+| [Leaking006](https://ambientcg.com/view?id=Leaking006) | Lennart Demes | ambientCG | `T41_Maske` B: akıntı izi |
+| [Leaking010A](https://ambientcg.com/view?id=Leaking010A) | Lennart Demes | ambientCG | `T41_Maske` B: akıntı izi |
+| [SurfaceImperfections017](https://ambientcg.com/view?id=SurfaceImperfections017) | Lennart Demes | ambientCG | `T41_Maske` A: toz ve kir |
+| [Damaged Plaster](https://polyhaven.com/a/damaged_plaster) | Amal Kumar | Poly Haven | `T41_Siva`: dökülen sıvanın altındaki tuğla ve astar |
+
+- İskele, branda, sac çit, plastik bariyer, koni, duba, konteyner, yığınlar, uyarı levhaları, kepenkler ve tahta çakılı pencereler koddan üretilir (`Source/Kordon/Private/T41.inl`, `Mahalle.cpp`); dış kaynaklı model yoktur. Levhalarda yazı, firma, kurum ya da marka adı yoktur.
+- Zemin kusurlarının, şantiyelerin ve eski binaların yerleşimi `Scripts/t41_sehir.py` çıktısıdır. Yol ağı ve bina izleri © [OpenStreetMap katkıda bulunanları](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+- Referans fotoğraflar oyuna girmedi. Sanat yönü için yalnız Wikimedia Commons'tan açık lisanslı 34 fotoğrafa bakıldı (CC BY-SA 25, CC BY 7, CC0 2); liste ve atıflar yerel `t41-fable-gercekcilik/KAYNAKLAR.md` dosyasındadır. Hiçbir fotoğraf dokuya ya da pakete alınmadı. Google görüntüsü, Fab, Megascans, MetaHuman ve City Sample varlığı kullanılmadı.
+- Hazırlık sırasında indirilen ama oyunda kullanılmayan CC0 varlıklar depoya ve pakete alınmadı (Road006, Asphalt026C, PavingStones149 ve 152, PaintedPlaster012, Plaster007, RoadLines032C, CorrugatedSteel003, Tape002, Ground029; Poly Haven concrete_debris, corrugated_iron_02, cement_bag, concrete_road_barrier_02, WetFloorSign_01, water_manhole_cover, trashbag).
