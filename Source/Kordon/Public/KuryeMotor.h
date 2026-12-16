@@ -18,6 +18,7 @@ public:
 	void Yerlestir(FVector Konum,float Aci,float Hiz=0);
 	float SagYatis() const;
 	FName SonTemas;
+ int SinirDuzeltme=0;
 	UPROPERTY(VisibleAnywhere) TObjectPtr<USkeletalMeshComponent> Surucu;
  UStaticMeshComponent* On=nullptr;
  UStaticMeshComponent* Arka=nullptr;

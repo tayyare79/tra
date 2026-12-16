@@ -1,6 +1,27 @@
-# Geniş İzmir | t38 F1
+# Geniş İzmir | t38
 
-**16 Aralık 2026 · Tasarım önerisi.** Mevcut oyunun kıyı turu korunacak. Yeni bölge henüz oynanabilir değil. Bu belge yerel keşfin paylaşılabilir özetidir.
+## t38 F2
+
+Mac sürümünde Konak ile Gar arasında kıyı ve iç sokaklar bağlandı. Bu dalda web için uyarlanmış oyun kaynakları ve üreticiler var. Tam Wasm derlemesi ve iki ayrı web paketinin sınanması F5 kapsamında. [Hassas içerik kuralı](HASSAS_ICERIK.md) geçerli.
+
+**Sürüş.** M ile Kordon, Gündoğdu, Cumhuriyet, Konak, Kıbrıs Şehitleri, Alsancak Garı ve Lozan durakları arasında ilerle. R başlangıca döner. Yaya kesiminde üst sınır 10 km/sa. Uyarı ve kademeli yavaşlatma var. Diğer trafik kuralları korunuyor. İlk beş teslimden sonra altı yeni işletme ile sekiz yeni adres de siparişlere katılıyor.
+
+**Harita verisi.** [Sıkıştırılmış ağ ve yapı kesiti](../Source/Maps/t38) ile [oyun tabloları](../Source/Kordon/Private/GenisVeri.inl) © [OpenStreetMap katkıda bulunanları](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Tablolarda oyun için eklenen L1 dönüşü, kapı payları, tahmini katlar, yol ve kaldırım yüzeyleri bulunur. Askeri bölge yalnız birleşik dış sınır olarak kullanılır.
+
+**Tekrar üretim.** Depo kökünde Python 3.13, Shapely 2.2, NetworkX ve NumPy ile aşağıdaki komutları sırayla çalıştır. İlk komut kıyı kesitini de yazar. İkinci komut yerleşimi bellekte yeniden üretip kurulu tabloyla karşılaştırır. Oyun ağını değiştirdiğinde sınamadan önce `python3 Scripts/t38_ag.py` ile tabloyu yenile.
+
+```sh
+python3 Scripts/t38_esik.py
+python3 Scripts/t38_test.py
+```
+
+**Yerel üretim.** Tam proje ve önceki üretim girdileri gerekir. Blender tarafında `t38_kiyi.py` ve `t38_simge.py`, Unreal tarafında `t38_yuzey.py` ve `t38_import.py` kullanılır. Kıyı üreticisi `Blok.inl` dosyasını da günceller. Tam kurulumda `-T38Test -nullrhi -UseFixedTimeStep -FPS=30` ile ışık, teslim ve rota pilotlarını çalıştır. `T38 SON hata=0` beklenir.
+
+**Web hazırlığı.** `python3 Scripts/t38_web.py MAC_PROJESI YENI_KLASOR` yalnız yeni bir yerel dizine 22 kaynak dosyası, 51 özel pişirme girdisi ve SHA-256 listesi çıkarır. Bu dizini Git dışında tut. Web kopyasında `/Game/Genis` için [pişirme ayarını](../Config/DefaultGame.ini) eşle. F3 ve F4 değişikliklerini ayrıca denetle. Komut web kopyasına yazmaz ve yayın yapmaz.
+
+## t38 F1
+
+**16 Aralık 2026 · İlk tasarım önerisi.** Aşağıdaki plan F2 öncesindeki keşif çalışmasını özetler.
 
 ## Oyuncunun yolu
 

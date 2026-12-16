@@ -114,7 +114,7 @@ void AKuryeSokak::HatKur()
 		Y.Yon=((Id/6+I*3)%5<2)?-1:1;
 		if(Id==2)Y.Yon=-1;
 	}
- if(bKordon)GecitKur();
+ if(bKordon){GecitKur();KiyiSon=Yayalar.Num();MahalleAkimKur();}
 	Dagit();
 	Musteri();
 	UE_LOG(LogTemp,Display,TEXT("KURYE MassCrowd=%d hat=%d kayit=%d"),Id,S.Lanes.Num(),
@@ -124,6 +124,7 @@ void AKuryeSokak::HatKur()
 void AKuryeSokak::Yuru(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
 {
 	if(Tepki(Y,Id,Dt,P,Motor))return;
+ if(Y.SokakNo>=0 || Y.Kavsak>=0){SokaktaYuru(Y,Dt,P,Motor);return;}
  if(Y.GecitNo>=0){GecitteYuru(Y,Dt,P,Motor);return;}
  Y.Saat+=Dt;
 	if(Y.Etkinlik==6)

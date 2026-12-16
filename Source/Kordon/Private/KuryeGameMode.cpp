@@ -1,4 +1,5 @@
 #include "KuryeGameMode.h"
+#include "Genis.h"
 #include "KuryeHUD.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "InputKeyEventArgs.h"
@@ -69,6 +70,12 @@ AKuryeGameMode::AKuryeGameMode()
   {TEXT("Sahil Yürüyüşü"),{1200,-21000}},
   {TEXT("Konak İskelesi"),{5510,-62300}}
  };
+ const TCHAR* Yeni[]={TEXT("Kumru Durağı"),TEXT("Fincan Arası"),TEXT("Çınar Sofrası"),
+  TEXT("Sokak Fırını"),TEXT("Saat Büfesi"),TEXT("Gölge Kafe"),TEXT("1476 Otopark Girişi"),
+  TEXT("1472 İş Hanı"),TEXT("1469 Kitapçısı"),TEXT("Alsancak Garı"),TEXT("Liman Önü"),
+  TEXT("Lozan Kapısı"),TEXT("Montrö Kapısı"),TEXT("9 Eylül Kapısı")};
+ for(int I=0;I<14;I++)
+  (I<6?Restoranlar:Adresler).Add({Yeni[I],FVector2D(Izmir::Durak(I))});
 }
 
 FTransform AKuryeGameMode::BaslangicBul() const
@@ -120,7 +127,7 @@ void AKuryeGameMode::StartPlay()
  bOlcum=FParse::Param(FCommandLine::Get(),TEXT("KuryePerf")) && bSiparisModu;
  bSehirVideo=FParse::Param(FCommandLine::Get(),TEXT("V9Video"));
  bRotaVideo=bSehirVideo || FParse::Param(FCommandLine::Get(),TEXT("V6Video"));
- bRota=bOlcum || bRotaVideo || FParse::Param(FCommandLine::Get(),TEXT("RotaTest"));
+ bRota=FParse::Param(FCommandLine::Get(),TEXT("T38Test")) || bOlcum || bRotaVideo || FParse::Param(FCommandLine::Get(),TEXT("RotaTest"));
  bVideo=FParse::Param(FCommandLine::Get(),TEXT("V5Video")) || FParse::Param(FCommandLine::Get(),TEXT("V8Video"));
  bRadyoPilot=bSiparisModu && (bVideo || bDogrula || bOlcum) && FParse::Param(FCommandLine::Get(),TEXT("RadyoPilot"));
  SonTeslim=BaslangicBul().GetLocation();
@@ -203,7 +210,12 @@ void AKuryeGameMode::YeniSiparis()
 	}
 	const int32 A = Ilk?Teslimat:Uygun.Num() ? Uygun[FMath::RandRange(0, Uygun.Num() - 1)] : 0;
 
-	Restoran = Restoranlar[R].Ad;
+ SiparisiKur(R,A,Ilk);
+}
+
+void AKuryeGameMode::SiparisiKur(int R,int A,bool Ilk)
+{
+ Restoran = Restoranlar[R].Ad;
 	Adres = Adresler[A].Ad;
 	RestoranKonum = ZemineOtur(Restoranlar[R].XY);
 	AdresKonum = ZemineOtur(Adresler[A].XY);
@@ -212,6 +224,12 @@ void AKuryeGameMode::YeniSiparis()
 	const FVector Oyuncu = PC && PC->GetPawn() ? PC->GetPawn()->GetActorLocation() : RestoranKonum;
 	const float Yol = FVector::Dist2D(Oyuncu, RestoranKonum) + FVector::Dist2D(RestoranKonum, AdresKonum);
 	KalanSure = Yol / OrtalamaHiz + 20.f;
+ if(!Ilk)
+ {
+  auto Al=Izmir::Tarif(Oyuncu,RestoranKonum),Ver=Izmir::Tarif(RestoranKonum,AdresKonum);
+  KalanSure=Al.Sn+Ver.Sn+20.;
+  UE_LOG(LogTemp,Display,TEXT("T38 siparis %s -> %s m=%.1f sn=%.2f"),*Restoran,*Adres,(Al.Uzunluk()+Ver.Uzunluk())*.01,KalanSure);
+ }
 	Odul = 40.f + FVector::Dist2D(RestoranKonum, AdresKonum) / 100.f * 0.4f;
 
 	Ihlal=false;
@@ -333,7 +351,7 @@ void AKuryeGameMode::Tick(float DeltaSeconds)
  if(bSiparisModu && FParse::Param(FCommandLine::Get(),TEXT("AnitTest"))){AnitTest(Motor);return;}
  if(bSiparisModu && FParse::Param(FCommandLine::Get(),TEXT("Anit"))){AnitKare(Motor,Gercek);return;}
  if(bRota && bCekim && FParse::Param(FCommandLine::Get(),TEXT("MarkaCekim"))){MarkaKare(Motor,Gercek);return;}
- if(bRota)RotaPilot(Motor,Gercek);
+ if(bRota && FParse::Param(FCommandLine::Get(),TEXT("T38Test")))GenisPilot(Motor,Gercek);else if(bRota)RotaPilot(Motor,Gercek);
  if(bVideo)Video(Motor,Gercek);
  if(bCekim && FParse::Param(FCommandLine::Get(),TEXT("V6"))){AltiKare(Motor,Gercek);return;}
  if(bCekim && FParse::Param(FCommandLine::Get(),TEXT("V5"))){BesKare(Motor,Gercek);return;}

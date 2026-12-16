@@ -1,0 +1,36 @@
+"""F2 için web cook girdilerini yeni bir yerel çalışma klasörüne çıkar.
+
+Bu araç web projesine yazmaz. Hedef klasör önceden bulunmamalı.
+python3 Scripts/t38_web.py MAC_PROJESI YENI_KLASOR
+"""
+from pathlib import Path
+from hashlib import sha256
+import json,shutil,sys
+base=Path(__file__).resolve().parents[1]
+if not (base/'Browser').is_dir():base=base.parent/'tra'
+mac=Path(sys.argv[1]).resolve()
+target=Path(sys.argv[2]).resolve()
+assert (mac/'Kordon.uproject').is_file() and (base/'Browser').is_dir()
+assert not target.exists()
+assets={
+ 'Modeller':'AydinlatmaBank Babalar Cephe6 Cephe13 Cephe20 OSMYapilar',
+ 'Sokak':'KordonTente IskeleYeni OtoInci OtoDenim OtoVisne OtoTaksi',
+ 'V6':'BlokGundogdu',
+ 'Genis':'Cinar Gar Kulube Levha0 Levha1 Levha2 Levha3 Levha4 Lozan Montro Eylul Parasut Kafe Yuzey'
+}
+assets['Genis']+=' '+' '.join('Kat'+str(n)for n in range(10))+' '+' '.join('Dukkan'+str(n)for n in range(14))
+files=[(mac,Path('Content')/k/(n+'.uasset'))for k,names in assets.items()for n in names.split()]
+for folder,names in {
+ 'Private':'Genis.cpp Genis.h GenisTest.cpp GenisTablo.h GenisVeri.inl Mahalle.cpp MahalleAkim.cpp Blok.inl Kiyi.inl Cim.cpp Gecit.cpp Kalabalik.cpp Kompakt.cpp KuryeGameMode.cpp KuryeHUD.cpp KuryeMotor.cpp KuryeSokak.cpp Rota.cpp Teras.cpp',
+ 'Public':'KuryeGameMode.h KuryeMotor.h KuryeSokak.h'
+}.items():
+ files.extend((base,Path('Source/Kordon')/folder/f)for f in names.split())
+assert all((root/p).is_file() for root,p in files)
+manifest={}
+for root,p in files:
+ f=target/p
+ f.parent.mkdir(exist_ok=True,parents=True);shutil.copy2(root/p,f)
+ manifest[str(p)]=sha256(f.read_bytes()).hexdigest()
+assert len(manifest)==len(files)
+(target/'t38-f2.json').write_text(json.dumps(manifest,indent=2)+'\n')
+print(len(files),'dosya. DefaultGame.ini içinde /Game/Genis AlwaysCook satırını da eşle.')

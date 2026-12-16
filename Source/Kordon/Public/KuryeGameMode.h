@@ -37,11 +37,14 @@ public:
  void SehirVideo(AKuryeMotor* Motor);
  bool bSehirVideo=false;
  bool bVideo=false,bRota=false,bRotaVideo=false,bOlcum=false;
+ int DurakSirasi=0;
+ void BaslangicHazirla();
  void SonrakiDurak(class AKuryeMotor* M);
  void RotaPilot(class AKuryeMotor* M,float Dt);
  void AnitKare(AKuryeMotor* M,float Dt);
  void AnitTest(AKuryeMotor* M);
  void MarkaKare(AKuryeMotor* M,float Dt);
+ void GenisPilot(class AKuryeMotor* M,float Dt);
  void AltiKare(class AKuryeMotor* M,float Dt);
  float Gecen=0,Mesafe=0,YavasSure=0;
  int Kusur=0,SonDurak=-1;
@@ -100,6 +103,7 @@ private:
 	float YeniSiparisBekleme = 0.f;
 
 	void YeniSiparis();
+ void SiparisiKur(int R,int A,bool Ilk);
 	void SiparisBitti(float Bekleme);
 	void Goster(const FString& Metin, const FLinearColor& Renk, float Sure = 3.f);
 	FVector ZemineOtur(const FVector2D& XY) const;

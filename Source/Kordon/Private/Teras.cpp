@@ -1,4 +1,5 @@
 #include "KuryeSokak.h"
+#include "Genis.h"
 #include "KuryeMotor.h"
 #include "KuryeSes.h"
 #include "Components/BoxComponent.h"
@@ -13,7 +14,8 @@ void AKuryeSokak::Teras()
 		Kirik.Add(Ad,LoadObject<UGeometryCollection>(nullptr,*("/Game/Sokak/GC_"+Ad+".GC_"+Ad)));
 	auto Ekle=[&](FString Ad,double X,double Y,float Aci,FVector Boyut,float Kg)
 	{
-		FVector P(X,Y,0);
+		if(X<0 && Izmir::Agiz(Y) && Y>-20000)return;
+  FVector P(X,Y,0);
 		P.Z=Zemin(P);
 		FTransform T(FRotator(0,Aci,0),P);
 		auto* G=Ad=="Sofra"?V4Grup("MasaFab",5500):Ad=="Sandalye"?V4Grup("Tabure",5500):Grup(Ad,7900);

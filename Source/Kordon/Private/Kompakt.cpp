@@ -33,7 +33,7 @@ void AKuryeSokak::Akis(double Y)
  for(int I=0;I<4;++I)
  {
   auto& L=Seviyeler[I];
-  const double D=FMath::Max(BolgeSiniri[I]+Y*.01,-Y*.01-BolgeSiniri[I+1]);
+  const double D=FParse::Param(FCommandLine::Get(),TEXT("T38Ust"))?0:FMath::Max(BolgeSiniri[I]+Y*.01,-Y*.01-BolgeSiniri[I+1]);
   if(D>275 && L && L->ShouldBeLoaded())
   {
    L->SetShouldBeVisible(false);L->SetShouldBeLoaded(false);
@@ -60,7 +60,7 @@ void AKuryeSokak::Meydanlar()
  for(const auto& B:Cepheler)
  {
   const double Y=(B[1]+B[2])*.5, RY=(B[1]-B[2])*.5;
-  Engel("Bina",B[0]-1000,Y,1000,RY,2200);
+  Engel("Bina",B[0]-(B[1]==-34000?300:1000),Y,B[1]==-34000?300:1000,RY,2200);
   // v6city.py: 1.73 m cornice, extended to 2.88 m at cafes and markets.
   // Shorten the spring arm under the overhang without blocking the pavement.
   const bool Tente=Y>-35900 || Y<-57100;
@@ -109,6 +109,7 @@ void AKuryeSokak::Meydanlar()
   for(int S=BolgeSiniri[I]+6;S<BolgeSiniri[I+1];S+=17)
   {
    const int Y=-100*S;
+   if(S==258 || S==309)continue;
    Engel("Direk",Yol(Y)-353,Y,10,10,710);
    Engel("Agac",S<570?Yol(Y)-620:-1900,Y,16,16,390);
    Engel("Bank",Kiyi(Y)-1155,Y,29,98,83);

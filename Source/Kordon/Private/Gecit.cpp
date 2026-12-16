@@ -66,14 +66,15 @@ void AKuryeSokak::GecitKur()
    const double B=Y+Yon*Gecit::Cizgi;
    Boya->AddInstance(FTransform(FQuat::Identity,{Yol(B)+(Sag-260)/2,B,2.6},{(Sag+232)/100,.32,.018}));
    const double A=X+(Yon>0?Sag+46:-318);
-   Direk->AddInstance(FTransform(FQuat::Identity,{A,Y,148},{.135,.135,2.86}));
-   Kutu->AddInstance(FTransform(FQuat::Identity,{A,Y,324},{.57,.32,1.48}));
+   const double Ofs=Yon<0 && Y>=-26200?-620.:0.;
+   Direk->AddInstance(FTransform(FQuat::Identity,{A,Y+Ofs,148},{.135,.135,2.86}));
+   Kutu->AddInstance(FTransform(FQuat::Identity,{A,Y+Ofs,324},{.57,.32,1.48}));
    for(int J=0;J<3;++J)
    {
     const double Z=369-45*J;
-    Kutu->AddInstance(FTransform(FQuat::Identity,{A,Y,Z+21},{.54,.62,.04}));
-    Lens->AddInstance(FTransform(FRotator(0,0,90),{A,Y,Z},{.405,.405,.36}));
-    G.Lamba[J]->AddInstance(FTransform(FRotator(0,0,90),{A,Y,Z},{.36,.36,.39}));
+    Kutu->AddInstance(FTransform(FQuat::Identity,{A,Y+Ofs,Z+21},{.54,.62,.04}));
+    Lens->AddInstance(FTransform(FRotator(0,0,90),{A,Y+Ofs,Z},{.405,.405,.36}));
+    G.Lamba[J]->AddInstance(FTransform(FRotator(0,0,90),{A,Y+Ofs,Z},{.36,.36,.39}));
    }
   }
   // One stable pedestrian per crossing, using the same pose, capsule and recovery
@@ -116,6 +117,7 @@ double AKuryeSokak::IsikMesafesi(double Y,double Hiz) const
 void AKuryeSokak::CizgiKontrol(FVector A,FVector B,AKuryeGameMode* GM)
 {
  // Called only on swept motion, never on respawn or waypoint teleports.
+ YeniCizgi(A,B,GM);
  if(A.Y==B.Y)return;
  const int Yon=A.Y>B.Y?1:-1;
  for(auto& G:Gecitler)
@@ -131,6 +133,7 @@ void AKuryeSokak::CizgiKontrol(FVector A,FVector B,AKuryeGameMode* GM)
 
 bool AKuryeSokak::IsiktaBekliyor() const
 {
+ if(YeniBekleme())return true;
  for(const auto& G:Gecitler)
   if(G.Renk==Gecit::Dur && G.Bekleme>0 && G.Bekleme<=9)return true;
  return false;

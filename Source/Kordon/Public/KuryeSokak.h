@@ -34,6 +34,14 @@ public:
  static float KesitV6(double Y,int I);
  static bool Cayir(double Y);
  void Meydanlar();
+ void MahalleKur();
+ void MahalleAkimKur();
+ void MahalleAkim(float Dt,FVector Konum);
+ double DurMesafe(FVector A,FVector Yon,double Hiz,bool Pilot=false) const;
+ void YeniCizgi(FVector A,FVector B,class AKuryeGameMode* GM);
+ bool YeniBekleme() const;
+ bool YeniIsikTest(class AKuryeGameMode* GM);
+ int KiyiSon=0;
  bool AnitYayaTest(AKuryeMotor* M);
  void Akis(double Y);
  UPROPERTY() TArray<TObjectPtr<class ULevelStreamingDynamic>> Seviyeler;
@@ -54,6 +62,7 @@ public:
  void Kuslar(float Dt);
 	FVector IlkYaya() const;
 private:
+ friend class AKuryeGameMode;
 	struct FYaya
 	{
 		FVector P, V = FVector::ZeroVector;
@@ -82,6 +91,7 @@ private:
   float DonusAci=0,Sinir=-1,Yumruk=-1,Havla=0;
   bool Eve=false,ArkaUstu=false;
   int GecitNo=-1;
+  int SokakNo=-1,Kavsak=-1;
   int Etkinlik=0; // 1 sandwich, 2 tea, 3 coffee, 4 water, 5 sun, 6 ball, 7 dog
   
 	};
@@ -94,6 +104,29 @@ private:
   UInstancedStaticMeshComponent* Lamba[3]={};
  };
  TArray<FGecit> Gecitler;
+ struct FKol
+ {
+  FVector Merkez,Yon;
+  int Gen,No,Faz,Renk;
+  double Bekle=0,Durus=0;
+  bool Yaya=false,Odendi=false,Yaklasti=false;
+  UInstancedStaticMeshComponent* Lamba[3]={};
+ };
+ struct FServis
+ {
+  UBoxComponent* Kutu;
+  UInstancedStaticMeshComponent* Grup;
+  int Hat,No;
+  double S,V;
+ };
+ bool bAkimDenetle=false;
+ int KirmizidaArac=0;
+ TArray<FKol> Kollar;
+ TArray<FServis> Servisler;
+ double IsikSaat=0;
+ double IsikKilidi[7]={};
+ void SokaktaYuru(FYaya& Y,float Dt,FVector Konum,AKuryeMotor* Motor);
+
  void GecitKur();
  void IsikGuncelle(float Dt);
  double IsikMesafesi(double Y,double Hiz) const;

@@ -1,0 +1,216 @@
+#include "KuryeGameMode.h"
+#include "KuryeSokak.h"
+#include "KuryeMotor.h"
+#include "KuryeHedef.h"
+#include "GenisTablo.h"
+#include "Components/BoxComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+
+bool AKuryeSokak::YeniIsikTest(AKuryeGameMode* GM)
+{
+ const int Once=GM->Para;
+ bool Ok=true;
+ TArray<bool> Durum;
+ for(auto& K:Kollar){Durum.Add(K.Yaya);K.Yaya=false;}
+ for(auto& K:Kollar)
+ {
+  FVector Stop=K.Merkez-K.Yon*310;
+  const double T=IsikSaat;
+
+  double Kirmizi=21-K.No*7-3+78;
+  IsikSaat=Kirmizi;MahalleAkim(0,Stop);
+  IsikKilidi[K.No]=0;
+  int TL=GM->Para;
+  const double D=DurMesafe(Stop-K.Yon*675,K.Yon,320.);
+  // Use the live braking curve at 30 Hz, continue through a full stop.
+  FVector Test=Stop-K.Yon*1020;
+  double V=460.,Sabit=0;
+  for(int I=0;I<150;I++)
+  {
+   double Pay=DurMesafe(Test,K.Yon,V);
+   V=FMath::FInterpConstantTo(V,FMath::Clamp(Pay*1.62,0.,460.),1./30,520.);
+   Test+=K.Yon*FMath::Min(V/30,FMath::Max(0.,Pay));
+   Sabit=V<27.77?Sabit+1./30:0;
+  }
+  double Bosluk=((Stop-Test)|K.Yon)-195;
+  bool Dur=K.Renk==0 && D>0 && D<675 && Sabit>=.65 && Bosluk>0 && Bosluk<150;
+  YeniCizgi(Stop-K.Yon*65,Stop+K.Yon*14,GM);
+  YeniCizgi(Stop+K.Yon*14,Stop+K.Yon*37,GM);
+  bool Ceza=GM->Para==TL-GM->KirmiziCezasi;
+  IsikSaat=Kirmizi-19+(K.Faz?10:0);MahalleAkim(0,Stop);
+  IsikKilidi[K.No]=0;
+  YeniCizgi(Stop-K.Yon*40,Stop+K.Yon*27,GM);
+  bool Git=K.Renk==2 && GM->Para==TL-GM->KirmiziCezasi;
+  Ok&=Dur && Ceza && Git;
+  UE_LOG(LogTemp,Display,TEXT("T38 ISIK no=%d kol=%d dur=%d d=%.2f tek=%d yesil=%d bekle=%.2f bosluk=%.2f"),K.No+1,K.Faz+1,Dur,D,Ceza,Git,Sabit,Bosluk);
+  IsikSaat=T;
+ }
+ for(auto& K:Kollar){K.Yaya=Durum[&K-Kollar.GetData()];K.Yaklasti=false;IsikKilidi[K.No]=0;}
+ GM->Para=Once;GM->Ihlal=false;GM->KuralSuresi=0;
+ MahalleAkim(0,{0,0,0});
+ UE_LOG(LogTemp,Display,TEXT("T38 ISIK %s"),Ok?TEXT("PASS"):TEXT("FAIL"));
+ return Ok;
+}
+
+void AKuryeGameMode::GenisPilot(AKuryeMotor* M,float Dt)
+{
+ if(bOlcum && !Basladi)return;
+ static int Tur=0;
+ static double S=0,Bekle=0,Donuk=0,MaxD=0,Dakika=0;
+ static Izmir::FYol Hat;
+ static int Hatalar=0,Kip=-1,Ilk=0,Son=8,Ofset=0,OnceTeslim=0;
+ static FName Temas=NAME_None;
+ if(Kip<0)
+ {
+  FParse::Value(FCommandLine::Get(),TEXT("T38Ilk="),Ilk);
+  FParse::Value(FCommandLine::Get(),TEXT("T38Son="),Son);
+  FParse::Value(FCommandLine::Get(),TEXT("T38Faz="),Ofset);
+  Tur=Ilk;Kip=0;
+  if(!bOlcum)
+  {
+   Hatalar+=!Sokak->YeniIsikTest(this);
+   for(int I=0;I<7;I++)
+   {
+    SonrakiDurak(M);
+    bool Ok=Izmir::Iceride(M->GetActorLocation());
+    UE_LOG(LogTemp,Display,TEXT("T38 M %d %s %s"),DurakSirasi,*M->GetActorLocation().ToString(),Ok?TEXT("PASS"):TEXT("FAIL"));
+    Hatalar+=!Ok;
+   }
+   M->ResetToStart();
+   Hatalar+=DurakSirasi!=0;
+   UE_LOG(LogTemp,Display,TEXT("T38 R %s %s"),*M->GetActorLocation().ToString(),DurakSirasi==0?TEXT("PASS"):TEXT("FAIL"));
+   int Cift=0,Is=0;
+   for(int I=0;I<14;I++)
+   {
+    bool Ok=Izmir::Iceride(Izmir::Durak(I));
+    Hatalar+=!Ok;
+    UE_LOG(LogTemp,Display,TEXT("T38 DURAK %d %s"),I,Ok?TEXT("PASS"):TEXT("FAIL"));
+    for(int J=0;J<14;J++)if(I!=J)
+    {
+     auto Yol=Izmir::Tarif(Izmir::Durak(I),Izmir::Durak(J));
+     bool Var=Yol.Sn>0 && Yol.Uzunluk()>=FVector::Dist2D(Izmir::Durak(I),Izmir::Durak(J))-.1;
+     for(double U=0;U<Yol.Uzunluk();U+=110)Var&=Izmir::Iceride(Yol.Konum(U));
+     if(!Var)UE_LOG(LogTemp,Warning,TEXT("T38 BAG FAIL %d %d"),I,J);
+     Cift+=Var;
+     Is+=Var && I<6 && J>=6 && FVector::Dist2D(Izmir::Durak(I),Izmir::Durak(J))>6000;
+    }
+   }
+   Hatalar+=Cift!=182 || Is!=48;
+   UE_LOG(LogTemp,Display,TEXT("T38 BAG cift=%d is=%d"),Cift,Is);
+  }
+ }
+ if(Kip==0)
+ {
+  if(Tur>=Son)
+  {
+   if(!bOlcum)
+   {
+    double SinyalSure=0;
+    for(auto& K:Sokak->Kollar)SinyalSure+=K.Durus;
+    UE_LOG(LogTemp,Display,TEXT("T38 AKIM kirmizi=%d durusSn=%.2f"),Sokak->KirmizidaArac,SinyalSure);
+    Hatalar+=Sokak->KirmizidaArac;
+    UE_LOG(LogTemp,Display,TEXT("T38 SON hata=%d"),Hatalar);
+    FPlatformMisc::RequestExitWithStatus(false,Hatalar?1:0);
+   }
+   TestGaz=TestYon=0;return;
+  }
+  S=Bekle=Donuk=MaxD=Dakika=0;Kusur=0;Gecen=Mesafe=0;Temas=NAME_None;
+  Hat=Tur<7?Izmir::Deneme(Tur):Izmir::Tarif(Izmir::Durak(3),Izmir::Durak(9));
+  if(Tur==7)
+  {
+   M->Yerlestir(Hat.Hat[0],(Hat.Konum(280)-Hat.Hat[0]).Rotation().Yaw);
+   SiparisiKur(Restoranlar.Num()-3,Adresler.Num()-5,false);
+   Hatalar+=FVector::Dist2D(RestoranKonum,Izmir::Durak(3))>1 ||
+     FVector::Dist2D(AdresKonum,Izmir::Durak(9))>1;
+   UE_LOG(LogTemp,Display,TEXT("T38 TESLIM %s -> %s sn=%.1f"),*Restoran,*Adres,KalanSure);
+  }
+  if(Tur==0 || Tur==3 || Tur==4)
+  {
+   for(auto& G:Sokak->Gecitler)G.Faz=FMath::Fmod(G.Faz+Ofset,26.);
+   Sokak->IsikSaat+=Ofset;
+  }
+  OnceTeslim=Teslimat;
+  Sokak->Akis(Hat.Hat[0].Y);
+  M->Yerlestir(Hat.Hat[0],(Hat.Konum(280)-Hat.Hat[0]).Rotation().Yaw);
+  Onceki=M->GetActorLocation();Kip=1;
+  TestGaz=TestYon=0;
+  UE_LOG(LogTemp,Display,TEXT("T38 BASLA tur=%d uzunluk=%.2f faz=%d"),Tur,Hat.Uzunluk()*.01,Ofset);
+  return;
+ }
+ FVector Q=M->GetActorLocation();Q.Z=0;
+ double V=M->IleriHiz(),L=Hat.Uzunluk();
+ // Local projection prevents jumping over a hairpin onto the return lane.
+ double D=1.e15,DurakS=S;
+ for(int I=1;I<Hat.Hat.Num();I++)
+ {
+  if(Hat.Cm[I]<S-100)continue;
+  if(Hat.Cm[I-1]>S+450)break;
+  FVector R=FMath::ClosestPointOnSegment(Q,Hat.Hat[I-1],Hat.Hat[I]);
+  double H=FVector::Dist2D(Q,R);
+  if(H<D){D=H;DurakS=Hat.Cm[I-1]+FVector::Dist2D(R,Hat.Hat[I-1]);}
+ }
+ S=FMath::Max(S,DurakS);
+ Gecen+=Dt;Mesafe+=FVector::Dist2D(Q,Onceki);MaxD=FMath::Max(MaxD,D);
+ if(M->GetActorLocation().Z<-.1 || M->GetActorLocation().Z>25 || M->Sekme>0 || FVector::Dist2D(Q,Onceki)>96)Kusur++;
+ Onceki=Q;
+ auto Yon=[&](double U){return (Hat.Konum(U+115)-Hat.Konum(U-115)).GetSafeNormal();};
+ FVector X=Yon(S);
+ double Hedef=760;
+ if(Izmir::Yaya(Q) || Izmir::Yaya(Hat.Konum(S+312)))Hedef=265;
+ for(int J=1;J<=7;J++)
+ {
+  double Fark=X|Yon(S+J*95);
+  if(Fark<.89)Hedef=FMath::Min(Hedef,(Fark<.4?229.:330.)+FMath::Max(0,J-3)*89.);
+ }
+ double Bak=FMath::Clamp(V*.46+94,225.,450.);
+ FVector W=Hat.Konum(S+Bak);
+ FVector N=Yon(S+Bak);
+ if(Q.X<-1000 && !Izmir::Yaya(Q) && (X|N)>.94)W+=Izmir::Veri::Sag(N)*71;
+ double Aci=FRotator::NormalizeAxis((W-Q).Rotation().Yaw-M->GetActorRotation().Yaw);
+ TestYon=FMath::Clamp(Aci*.055,-1.,1.);
+ if(FMath::Abs(Aci)>25)Hedef=FMath::Min(225.,Hedef);
+ double Dur=Sokak->DurMesafe(Q,M->GetActorForwardVector(),V,true);
+ for(const auto& Y:Sokak->Yayalar)if(Y.Kavsak>=0 && Sokak->Kollar[Y.Kavsak].Yaya)
+ {
+  FVector R=Y.P-Q;
+  double On=R|X;
+  if(On>0 && On<1200 && FMath::Abs(R|Izmir::Veri::Sag(X))<308)Dur=FMath::Min(Dur,On-175.);
+ }
+ // Keep clear of moving traffic, including the side road at Lozan.
+ for(const auto& Auto:Sokak->Servisler)
+ {
+  const FVector C=Auto.Kutu->GetComponentLocation(),F=Auto.Kutu->GetForwardVector();
+  const FVector R=C-Q;
+  const double On=R|X,Yan=R|Izmir::Veri::Sag(X),A=F|X;
+  if(On<0 || On>1650)continue;
+  const double Boy=198*FMath::Abs(A)+85*FMath::Abs(F|Izmir::Veri::Sag(X));
+  const double En=85*FMath::Abs(A)+198*FMath::Abs(F|Izmir::Veri::Sag(X));
+  if((FMath::Abs(Yan)<En+101 && A>-.6) ||
+    (FMath::Abs(A)<.65 && FMath::Abs(Yan)<En+390 && FVector::DotProduct(R,F)<0 && Auto.V>25))
+   Dur=FMath::Min(Dur,On-Boy-252.);
+  if(FMath::Abs(Yan)<En+167 && On<870 && Gecen>Dakika)
+   UE_LOG(LogTemp,Display,TEXT("T38 YAKIN hat=%d x=%.1f y=%.1f on=%.1f yan=%.1f aci=%.2f v=%.1f"),Auto.Hat,C.X*.01,C.Y*.01,On,Yan,A,Auto.V);
+ }
+ if(Dur<1500)
+ {
+  Hedef=FMath::Min(Hedef,FMath::Max(0.,Dur*2.32));
+  if(Dur<60)Bekle+=Dt;
+ }
+ if(V<40 && Dur>70 && Gecen>1)Donuk+=Dt;else Donuk=0;
+ TestGaz=FMath::Clamp((Hedef-V)*.029,-1.,1.);
+ if(Hedef<2 && FMath::Abs(V)<37)TestGaz=0;
+ if(M->SonTemas!=Temas || Gecen>Dakika)
+ {
+  UE_LOG(LogTemp,Display,TEXT("T38 ADIM tur=%d s=%.1f t=%.2f x=%.1f y=%.1f v=%.1f yon=%.2f d=%.2f dur=%.2f temas=%s"),Tur,S*.01,Gecen,Q.X*.01,Q.Y*.01,V,TestYon,D*.01,Dur,*M->SonTemas.ToString());
+  Dakika=Gecen+1.;Temas=M->SonTemas;
+ }
+ const bool Bitti=L-S<135 && FVector::Dist2D(Q,Hat.Hat.Last())<300;
+ if(Bitti || Donuk>3 || Gecen>FMath::Max(62.,L*.005+50) || D>900 || Kaza>=0)
+ {
+  bool Ok=Bitti && !M->SinirDuzeltme && !Kusur && Donuk<3 && M->SonTemas.IsNone() && (Tur || (Gecen>=120 && Gecen<=240)) && (Tur!=7 || Teslimat==OnceTeslim+1);
+  UE_LOG(LogTemp,Display,TEXT("T38 ROTA tur=%d %s sn=%.2f m=%.2f bekle=%.2f donuk=%.2f kusur=%d maxYan=%.2f temas=%s can=%.1f teslim=%d sinir=%d"),Tur,Ok?TEXT("PASS"):TEXT("FAIL"),Gecen,Mesafe*.01,Bekle,Donuk,Kusur,MaxD*.01,*M->SonTemas.ToString(),Can,Teslimat-OnceTeslim,M->SinirDuzeltme);
+  Hatalar+=!Ok;
+  Tur++;Kip=0;TestGaz=TestYon=0;
+ }
+}
