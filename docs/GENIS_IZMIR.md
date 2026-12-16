@@ -93,3 +93,9 @@ Mevcut 18+ girişi ile [hassas içerik kuralları](HASSAS_ICERIK.md) geçerlidir
 [Yol haritasının](../ROADMAP.md) ilk aşamasında farklı donanımlarda soğuk ilk turu ve sessiz oynanışı ölç. Şive denemesi için izinli sesle altyazıyı ayrı sınayalım. Karşıyaka denemesinde ilk bölgeye başka semtin indirme yükünü eklemeyelim.
 
 Sokak ilişkileri ve mesafe çalışması © [OpenStreetMap katkıda bulunanları](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Veriye 16 Aralık 2026'da Overpass üzerinden erişildi.
+
+## F5 sürüş kontrolü
+
+Konak çıkışında karşıdan gelen minibüs Yalı Camii yönüne döner. Web test sürücüsü dönüşün önünde kaldırım kenarından 1,15 m açılıp geçitten önce yeniden hattına girer. Bu yalnız deneme sürücüsünün direksiyon hedefini etkiler. Yolun ölçümü, çarpışmalar, trafik ve oyuncu denetimi aynı kalır. Konak ile Gar arasında iki yerel WebGPU paketinde de 175 saniyelik sürüşte temas, kusur ve sınır düzeltmesi sıfırdı.
+
+Ölçümde arayüzü ve yüklemeyi sürüşten ayrı çalıştır. [Pilot](../Browser/test-t38.cjs) motorun kare sürelerini kullanır. En yavaş yüzde birlik bölümün ortalama kare süresini FPS'e çevirir. Sürüş tamamlanana kadar görüntü almaz. Süre ve FPS cihazla değişebilir.

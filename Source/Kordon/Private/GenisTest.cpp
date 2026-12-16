@@ -184,6 +184,16 @@ void AKuryeGameMode::GenisPilot(AKuryeMotor* M,float Dt)
  }
  double Bak=FMath::Clamp(V*.46+94,225.,450.);
  FVector W=Hat.Konum(S+Bak);
+#if PLATFORM_WASM
+ // The oncoming coastal lane crosses toward the mosque in Konak. The
+ // Wasm pilot should leave room for the van before it straightens out.
+ // Only steer inside the open square. Keep the measured route unchanged.
+ if(Tur==0 && W.Y < -55000.)
+ {
+  double Pay=FMath::SmoothStep(-60100.,-58500.,W.Y)*(1.-FMath::SmoothStep(-57400.,-55100.,W.Y));
+  W.X+=115.*Pay;
+ }
+#endif
  FVector N=Yon(S+Bak);
  if(Q.X<-1000 && !Izmir::Yaya(Q) && (X|N)>.94)W+=Izmir::Veri::Sag(N)*71;
  double Aci=FRotator::NormalizeAxis((W-Q).Rotation().Yaw-M->GetActorRotation().Yaw);
@@ -235,6 +245,10 @@ void AKuryeGameMode::GenisPilot(AKuryeMotor* M,float Dt)
  if(M->SonTemas!=Temas || Gecen>Dakika)
  {
   UE_LOG(LogTemp,Display,TEXT("T38 ADIM tur=%d s=%.1f t=%.2f x=%.1f y=%.1f v=%.1f yon=%.2f d=%.2f dur=%.2f temas=%s"),Tur,S*.01,Gecen,Q.X*.01,Q.Y*.01,V,TestYon,D*.01,Dur,*M->SonTemas.ToString());
+#if PLATFORM_WASM
+  if(!M->SonTemas.IsNone() && M->SonTemas!=Temas)
+   MAIN_THREAD_EM_ASM({console.log("T38CONTACT",UTF8ToString($0),$1,$2,$3);},TCHAR_TO_UTF8(*M->SonTemas.ToString()),Gecen,double(Q.X),double(Q.Y));
+#endif
   Dakika=Gecen+1.;Temas=M->SonTemas;
  }
  const bool Bitti=L-S<135 && FVector::Dist2D(Q,Hat.Hat.Last())<300;
