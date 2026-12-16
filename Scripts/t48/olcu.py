@@ -51,8 +51,8 @@ def f(code, name, z, levels, bays, depth, trim, note):
 f(
     "N01",
     "Şantiye gerisindeki yüksek yapı",
-    12.8,
-    [3.35, 3.28] + [3.12] * 9,
+    20.63,
+    [3.35, 3.28] + [3.12] * 7,
     [2.4, 1.2, 4.7, 5.4, 1.5],
     1.36,
     "beyaz çift saçak 32/14 cm",
@@ -67,7 +67,7 @@ f(
     0,
     "koyu kapak 18 cm",
     "Penceresiz duvar. Döküm izleri, kirli gri şeritler, koyu köşe dönüşü.",
-).view(1, -74, 18.3, -137, -118)
+).view(1, -74, 18.3, -137, -118, 0.813)
 f(
     "N03",
     "Siyah çerçeveli mavi cephe",
@@ -77,7 +77,7 @@ f(
     0.38,
     "antrasit çerçeve 42 cm",
     "İki mavi bölme, koyu çapraz düşey dikmeler, içte beyaz parapet, mavi zemin tabelası.",
-).view(1, -177, 13.1, -118, -109.2)
+).view(1, -177, 13.1, -118, -109.2, 0.813)
 f(
     "N04",
     "İnce beyaz balkonlar",
@@ -87,7 +87,7 @@ f(
     1.18,
     "kademeli söve 18/7 cm",
     "Gümüş renkli kapama ve beyaz döşeme kenarı. Zeminde koyu teras.",
-).view(1, -177, 13.1, -109.2, -103.8)
+).view(1, -177, 13.1, -109.2, -103.8, 0.813)
 f(
     "N05",
     "Koyu beyaz bantlı köşe",
@@ -97,27 +97,27 @@ f(
     1.04,
     "koyu parapet 38 cm",
     "Dönüşümlü beyaz parapet, koyu girinti ve üstte açık mavi cam.",
-).view(1, -177, 13.1, -103.8, -100.1)
+).view(1, -177, 13.1, -103.8, -100.1, 0.813)
 f(
     "N06",
     "Ara sokaktaki beyaz sıva",
     3.38,
-    [3.11] * 5,
-    [2.9, 3.2, 3.15, 2.95],
-    0.23,
-    "düz bant 16 cm",
-    "Karşı köşe, vitrin üstünde açık renk düz pencere dizisi ve dış üniteler.",
-).view(1, -265, 6.4, -212, -193.1)
+    [3.11] * 6,
+    [2.91, 2.37, 2.54, 2.18, 2.45],
+    0.12,
+    "alçak söve ve sıva dönüşü 12 cm",
+    "Balkonsuz beyaz sıva. 0,88 ile 1,22 m arasında tek kanatlı küçük pencereler, 32 cm girinti ve dar denizlik.",
+).view(1, -274.7, 4.65, -201.6, -193.94)
 f(
     "N07",
     "Sokak içi sarı tabelalı sıra",
-    3.28,
+    3.45,
     [3.04] * 5,
-    [3.3, 3.45, 3.2, 3.45, 3.55],
-    0.87,
-    "beyaz kat bandı 20 cm",
-    "Güneşin solunda kalan pas rengi balkon, sarı tabela ve ince vitrinler.",
-).view(1, -265, 6.4, -193.1, -186.8)
+    [2.34, 2.43, 2.62, 2.58, 3.34, 3.6, 3.1, 3.5, 3.62, 3.7, 3.21, 3.38, 3.76],
+    0.41,
+    "dar açık renk bant 12 cm",
+    "İlk dört aks beyaz köşenin devamı. Sarı tabelalar, gerisinde yeşil alın, dar pencereler ve sıralı dış üniteler.",
+).view(1, -274.7, 4.65, -193.94, -188.58)
 
 # 358 / 1479. Aynı köşenin iki kaydı var.
 f(
@@ -371,7 +371,7 @@ f(
     0.52,
     "taş konsol ve diş 34/14 cm",
     "Kahverengi yatay bant, beyaz söve, ortada taş balkon, sol tarafta bakım iskelesi ve önde küçük kabin.",
-).view(6, -184, 15.2, -246, -229)
+).view(6, -184, 15.2, -246, -229).view(7, -222, 23.4, -269, -258)
 f(
     "S02",
     "Siyah şantiye örtüsü",
@@ -381,7 +381,7 @@ f(
     0.24,
     "üstte çift geçici boru 112 cm",
     "Lacivert alt paneller, siyah üst file, iskele ve ay yıldızlı kırmızı kumaş. Gerideki yapının içi görünmüyor.",
-).view(6, -184, 15.2, -229, -175.8).view(7, -179, 14.1, -250, -247)
+).view(6, -184, 15.2, -229, -175.8).view(7, -219, 24.12, -258, -251.8)
 f(
     "S12",
     "Örtünün üzerindeki kule",
@@ -410,8 +410,8 @@ f(
     [1.77, 4.75, 4.54],
     1.38,
     "beyaz ince parapet 25/11 cm",
-    "Köşe dönen beyaz çubuklar, koyu kahve üst storlar, sarı alın, önde siyah masalar.",
-).view(6, -171, 14.45, -153.9, -129).view(7, -173, 14.1, -246, -240.8)
+    "Köşe dönen beyaz çubuklar, koyu kahve üst storlar, sarı eğimli tente, önde açık tabla ve siyah banklar.",
+).view(6, -171, 14.45, -153.9, -129).view(7, -181, 17.8, -251.3, -244.8)
 f(
     "S04",
     "Bordo köşe cumbaları",
@@ -421,7 +421,7 @@ f(
     1.17,
     "beyaz pervaz 21 cm",
     "Kırmızı kahve panjurlar, bakır renkli ahşap cam bölmesi, üçlü klima hattı.",
-).view(6, -171, 14.45, -129, -116).view(7, -173, 14.1, -240.8, -234)
+).view(6, -171, 14.45, -129, -116).view(7, -175, 13.15, -244.8, -237)
 f(
     "S05",
     "Dar camlı apartman",
@@ -431,7 +431,7 @@ f(
     0.66,
     "ince gri sac 17 cm",
     "Kesintisiz beyaz düşey kayıtlar. Mavi yansımalı cam ve sarımsı stor.",
-).view(6, -171, 14.45, -116, -110).view(7, -166, 14.1, -234, -226)
+).view(6, -171, 14.45, -116, -110).view(7, -173, 13.02, -237, -226)
 f(
     "S06",
     "Basamaklı açık balkon",
@@ -471,7 +471,7 @@ f(
     1.2,
     "beyaz yatay hat 26 cm",
     "Pembe kör yanak, kırmızı kapalı çıkmalar, köşede açık korkuluk. Geniş gri vitrin ve kırmızı tabela.",
-).view(7, -165, 12.75, -125.2, -110).view(6, -171, 14.45, -94.3, -92)
+).view(7, -165, 12.75, -125.2, -110, 0.795).view(6, -171, 14.45, -94.3, -92)
 f(
     "S09",
     "Koyu zeminli ince balkon",
@@ -481,7 +481,7 @@ f(
     1.14,
     "taş parapet 28 cm",
     "Krem kenarlar, siyah gri kapama, kahve storlar ve zemin üstünde koyu tabela.",
-).view(7, -165, 12.75, -110, -102)
+).view(7, -165, 12.75, -110, -102, 0.786)
 f(
     "S10",
     "Sarı krem balkonlar",
@@ -491,7 +491,7 @@ f(
     1.18,
     "krem bant 21 cm",
     "Cam kapama ve açık balkonlar, altta siyah çevrili kafe, sağda sokak aralığı.",
-).view(7, -165, 12.75, -102, -96.2)
+).view(7, -165, 12.75, -102, -96.2, 0.763)
 f(
     "S11",
     "Sokak ötesi köşe",
@@ -501,7 +501,7 @@ f(
     0.64,
     "düz taş saçak 29 cm",
     "Krem köşe pencere dizileri, dilimli gri parapetler ve teras gerisi.",
-).view(7, -165, 12.75, -94, -88.7)
+).view(7, -165, 12.75, -94, -88.7, 0.625)
 
 # Meydan, iki tarihte ve farklı yönlerde görünen aynı yapılar.
 f(
@@ -512,8 +512,8 @@ f(
     [3.67] * 11,
     0.18,
     "üstte çıkıntılı 45 cm bant",
-    "Dokuz bant pencere, ince düşey kayıt, alt reklam şeritleri ve ağaçlı zemin.",
-).view(8, 80, 65, 52.5, 91).view(9, 82, 76, 92.5, 124.6)
+    "Krem ve şeftali tonlarında dokuz bant pencere, ince düşey kayıt, alt reklam şeritleri ve ağaçlı zemin.",
+).view(8, 92, 59.1, 61.4, 98.6).view(9, 82, 80, 92.5, 124.6)
 f(
     "C02",
     "Meydan köşesi",
@@ -523,7 +523,7 @@ f(
     0.74,
     "dönen üst tabla 34/17 cm",
     "Krem batı kanadı, sarı kahverengi ve turuncu uzun storlar, köşe dönüyor.",
-).view(8, 144, 61, 106, 134).view(9, 170, 98, 131, 150.3)
+).view(8, 124, 58.6, 113.7, 140).view(9, 146, 72, 130.5, 150.3, 0.629)
 f(
     "C03",
     "Somon meydan bloğu",
@@ -533,17 +533,17 @@ f(
     0.94,
     "kat bandı 35 cm",
     "Kare açık ve kapalı balkonlar, somon panolar, beyaz düşey ayırıcılar ve geri çekilen çatı.",
-).view(8, 146, 61, 134, 162).view(9, 145, 112, 150.3, 166.2)
+).view(8, 127, 58.6, 140, 161.7).view(9, 140, 73.8, 150.3, 165.7, 0.613)
 f(
     "C04",
     "Yatay camlı otel",
     5.41,
-    [3.19] * 7,
-    [3.9] * 13,
+    [3.48] * 7,
+    [2.9] * 13,
     0.61,
     "gölge çizgili düz 72 cm",
-    "Beyaz iskeletin içinde yeşilimsi cam ızgara ve çatı tabelası. Zeminde ağaç örtüsü.",
-).view(8, 165, 78, 174, 196).view(9, 175, 86, 172, 192.4, 0.64)
+    "Soluk gri yeşil cam, kesintisiz yatay kayıtlar ve parapetin üstünde açık çelik tabela taşıyıcısı. Zeminde ağaç örtüsü.",
+).view(8, 189, 65.477, 172.8, 194.8, 0.681).view(9, 198, 103, 173, 192.4, 0.634)
 f(
     "C05",
     "Uzak kesik kule",
@@ -553,7 +553,7 @@ f(
     0.32,
     "üstte üç katlı geri çekilme",
     "İnce yatay kat çizgileri ve açık üst taç. Altı ağaçların gerisinde.",
-).view(8, 202, 82, 201, 205.9, 0.254).view(9, 201, 84, 197.5, 202.1, 0.196)
+).view(8, 202, 82, 201, 205.1, 0.269).view(9, 201, 84, 197.5, 202.1, 0.196)
 f(
     "C06",
     "Beyaz kırık köşe",
@@ -563,7 +563,7 @@ f(
     1.08,
     "koyu saçak 32/12 cm",
     "Pahlı beyaz katlar, koyu pencere kuşakları, yan duvarda küçük delikler ve koyu çatı odası.",
-).view(8, 220, 95, 217, 226.6).view(9, 208, 90, 206.5, 215.6, 0.646)
+).view(8, 220, 83, 216.5, 226.2).view(9, 208, 90, 206.5, 215.6, 0.646)
 f(
     "C07",
     "Turkuaz otel ön cephe",
@@ -573,7 +573,7 @@ f(
     0.24,
     "çift krem kaş 46/22 cm",
     "İnce füme derzli cam kabuk, tekil koyu kanatlar ve beyaz üstte genel otel yazısı.",
-).view(8, 272, 65, 235, 244.4).view(9, 257, 89, 215.6, 220.2, 0.72)
+).view(8, 265, 75.5, 235, 244.4).view(9, 257, 89, 215.6, 220.2, 0.72)
 f(
     "C07Y",
     "Turkuaz otel sağ kanat",
@@ -583,7 +583,7 @@ f(
     0.17,
     "iki açık üst bant 42 cm",
     "Dönen cam kuşakları, perspektifte sıklaşan kayıtlar ve yatay koyu çizgiler.",
-).view(8, 197, 55, 244.4, 254).view(9, 183, 87, 220.2, 223.1, 0.676)
+).view(8, 180, 34.6, 244.4, 253.5).view(9, 183, 87, 220.2, 223.1, 0.676)
 f(
     "C08",
     "Beyaz düşey ofis",
@@ -664,7 +664,7 @@ f(
     [1.61, 4.08, 4.27, 4.17, 1.46],
     0.88,
     "beyaz kalın kat bandı 118 cm",
-    "Girişe doğru eğilen çift yükseklikte füme cam, dışarı taşan beyaz yatay bıçaklar ve kısa bayraklar.",
+    "Girişe doğru eğilen çift yükseklikte füme cam, dışarı taşan beyaz yatay bıçaklar ve kısa bayraklar. Üstte yuvarlak çerçeve.",
 ).view(10, 164, 14.3, 143, 194)
 f(
     "P06",
@@ -675,16 +675,16 @@ f(
     1.02,
     "açık beton kaş 38 cm",
     "İki tarafta beyaz çıkma, ortada çift klima dizisi. Kahverengi metal vitrin ve bej yarım silindir kafe örtüsü.",
-).view(10, 164, 14.3, 194, 216.6)
+).view(10, 164, 14.3, 194, 216.6, 1.02)
 f(
     "P07",
     "Kaba taş duvar ve iskele",
     3.39,
-    [3.22] * 4,
+    [3.22] * 3,
     [2.66, 3.04, 2.9, 3.18],
     0.81,
     "geçici boru hattı 103 cm",
-    "Açıkta moloz taş duvar, tuğla bitiş, boşluklar ve siyah ağ taşıyan metal iskele. Altı afişli set.",
+    "Açıkta moloz taş duvar, tuğla bitiş, boşluklar ve siyah ağ taşıyan metal iskele. Altı afişli set. P06’dan devam eden krem kemerli örtü sol aksın önünde biter.",
 ).view(10, 164, 14.3, 216.6, 232.2)
 f(
     "P08",

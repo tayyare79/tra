@@ -22,12 +22,13 @@ from atolye import (
     rnd,
     shade,
     sign,
+    snow,
     steel,
     stone,
     tube,
 )
-from sanat import cafe, course, elevation, shadehouse, store
-from sokak import flag, staging
+from sanat import cafe, course, elevation, shadehouse, store, window
+from sokak import canvas, flag, staging
 
 
 def north(b):
@@ -37,21 +38,22 @@ def north(b):
     H = b.height
     if k == "N01":
         # Temporary silo is closer to the camera than the apartment behind it.
-        box(0, w, -0.77, -0.02, -0.7, z, old(0x958D87))
-        for i in range(6):
-            lip(0, w, -0.01, 1.89 * i, 0.026, 0.041, 0x77736E)
+        box(0, w, -0.77, -0.02, -0.7, z, 0xA7A6AB)
+        for i in range(10):
+            lip(0, w, -0.032, 2.12 * i, 0.021, 0.032, 0x797776)
         elevation(
             b,
-            ["mvGBn", "mvBBn", "nwGGv", "nwGGn", "nvGGn", "nvGBn", "nvGGn", "nwGGv", "nwGGn", "nvGGn", "nmGGn"],
+            ["mvGBn", "mvBBn", "nwGGv", "nwGGn", "nvGGn", "nvGBn", "nvGGn", "nwGGv", "nmGGn"],
             0xDEDCD6,
             ivory,
             [-1.05, -0.36, 0.03, 0, -0.53],
             (0.68, 0.53),
         )
-        for i in range(2, 11):
+        for i in range(2, len(b.levels)):
             m = z + sum(b.levels[:i])
-            box(3.6, w - 1.5, 0.04, 0.174, m + 0.22, m + 0.65, ivory)
-        X = 11.27
+            box(3.6, w - 1.5, 0.04, 0.64, m + 0.22, m + 0.65, ivory)
+            lip(3.6, w - 1.5, 0.22, m + 0.63, 0.49, 0.074, snow)
+        X = 11.68
         Y = 17.23
         matte = old(0xC1B2A0)
         tube((X, Y, 3.65), (X, Y, 10.84), 1.03, matte, 72, cap=True)
@@ -67,12 +69,25 @@ def north(b):
         for a in [-0.211, 0.211]:
             tube((X + a, Y + 1.1, 0.46), (X + a, Y + 1.1, 11.52), 0.019, 0x77432B)
         for i in range(36):
-            tube((X - 0.22, Y + 1.1, 0.58 + i * 0.299), (X + 0.22, Y + 1.1, 0.58 + i * 0.299), 0.016, steel, 8)
+            tube(
+                (X - 0.22, Y + 1.1, 0.58 + i * 0.299), (X + 0.22, Y + 1.1, 0.58 + i * 0.299), 0.016, steel, 8
+            )
         for z0 in [4.39, 5.74, 7.03, 8.41, 9.88, 11.15]:
             tube((X, Y, z0), (X, Y, z0 + 0.58), 1.04, shade(matte, 0.9), 56)
         tube((X + 0.82, Y + 0.73, 0.64), (X + 0.82, Y + 0.73, 11.41), 0.039, old(0x885635), 14)
         for i in range(3):
-            bar(5.1 + 1.83 * i, 13.84, 0.03, 1.816, 0.19, 1.53, old(0xB29873))
+            bar(6.91 + 1.46 * i, 13.84, 0.03, 1.451, 0.19, 1.53, old(0xB29873))
+        # Hopper access, control cabinet and oxide stains.
+        box(X - 1.82, X - 0.91, Y + 0.16, Y + 0.89, 0.09, 1.92, 0xC5BFAB)
+        for j in range(10):
+            lip(X - 1.73, X - 1.03, Y + 0.89, 0.39 + 0.088 * j, 0.041, 0.043, 0x67645D)
+        sign(X - 1.77, X - 0.96, Y + 0.924, 1.49, 0.208, 0xE0A93C, "YAPI", 0x423A27)
+        for j in range(181):
+            t = rnd.uniform(0, pi)
+            a = rnd.choice([5.58, 7.32, 9.13, 10.75])
+            u = X + 1.034 * cos(t)
+            v = Y + 1.034 * sin(t)
+            tube((u, v, a - rnd.uniform(0.07, 0.69)), (u, v, a), rnd.uniform(0.004, 0.018), old(0x94694B), 6)
         for i in range(62):
             x = rnd.uniform(6.5, 10.8)
             y = rnd.uniform(15.69, 18.56)
@@ -91,12 +106,12 @@ def north(b):
         for i in range(18):
             tube((9.48, 14, i * 0.8), (9.65, 14, (i + 1) * 0.8), 0.021, 0x943F20)
     elif k == "N02":
-        box(0, w, -0.33, -0.072, -0.88, H, old(0x767573))
+        box(0, w, -0.33, -0.072, -0.88, H, old(0x565E6B))
         for i in range(14):
             for j in range(5):
                 x = w * j / 5
                 Y = H * i / 14
-                col = shade(old(0x82827F), rnd.uniform(0.93, 1.06))
+                col = shade(0x354C67, rnd.uniform(0.86, 1.13))
                 box(x, x + w / 5, -0.077, -0.009 * rnd.random(), Y, Y + H / 14 - 0.007, col)
                 for f in [0.19, 0.77]:
                     bar(x + f * w / 5, 0.007, Y + 0.31, 0.038, 0.014, 0.034, shade(col, 0.81))
@@ -115,7 +130,17 @@ def north(b):
         for i, height in enumerate(b.levels):
             for j, l in enumerate([0.29, 5.42]):
                 r = w - 0.3 if j else 4.74
-                pane(l, r, 0.016, z + 0.74, z + height - 0.23, 4, glass(0x55718E if i > 2 else 0x83949B), iron, 0)
+                pane(
+                    l,
+                    r,
+                    0.016,
+                    z + 0.74,
+                    z + height - 0.23,
+                    4,
+                    glass(0x55718E if i > 2 else 0x83949B),
+                    iron,
+                    0,
+                )
                 box(l, r, -0.24, 0.046, z, z + 0.74, 0x9CA2A0)
                 box(l - 0.03, r + 0.03, -0.33, 0.32, z + height - 0.33, z + height, 0x252731)
             z += height
@@ -130,19 +155,72 @@ def north(b):
         cafe(0.15, w - 0.2, 1.94, 9.38, 2.73, iron, 0x40393A, "glass")
     elif k == "N05":
         elevation(
-            b, ["ZpG", "iZi", "GiG", "iwi", "GGp", "Zii", "mmm"], 0xD0CFC7, iron, [0, 0.18, -0.21], (0.46, 0.4)
+            b,
+            ["ZpG", "iZi", "GiG", "iwi", "GGp", "Zii", "mmm"],
+            0xD0CFC7,
+            iron,
+            [0, 0.18, -0.21],
+            (0.46, 0.4),
         )
         store(b, 0, w, 6, 0x454147, iron, ink, "", -0.63)
         cafe(0, w - 0.3, 1.54, 9.16, 2.71, iron, 0x2F3030, "open")
     elif k == "N06":
-        elevation(b, ["vnnv", "wnnv", "wnnw", "vwvv", "nvvn"], 0xD8D6CD, ivory, [0, 0.06, 0, 0])
-        store(b, 0, w, 8, ivory, steel, 0xB2ABA5, "", -0.34)
-        for j in [0, 1, 3, 4]:
-            ac(2.3, 0.17, 4.1 + j * 3.11)
+        # A deep jamb and a single narrow sash stay visible at grazing angles.
+        for i, dz in enumerate(b.levels):
+            x = 0
+            for j, span in enumerate(b.bays):
+                recess(x, x + span, z, dz, [1.22, 0.92, 1.06, 0.88, 1.03][j], i, j)
+                x += span
+            z += dz
+        store(b, 0, w, 7, ivory, 0xB3AFA6, 0xD5D1C9, "", -0.24, 1, 0.72)
+        for x in [0.09, 3.32, 5.69, 8.75, w - 0.16]:
+            bar(x, -0.045, 0.01, 0.36, 0.19, b.ground, 0xEBE9E5)
+        for x in [w - 2.37, w - 1.58]:
+            bar(x, 0.08, 0.19, 0.79, 0.29, 1.58, 0xC7C8C5)
+            for n in range(12):
+                bar(x, 0.229, 1.36 + 0.024 * n, 0.53, 0.015, 0.009, steel)
+        for Z in [b.ground, b.ground + 6.22]:
+            lip(0, w, -0.03, Z, 0.071, 0.23, 0xD1CECA)
+        drain(0.11, 0.073, 0.08, H, 0xC3BEBA)
+        lip(0, w, -0.17, H, 0.29, 0.12, ivory)
     elif k == "N07":
-        elevation(b, ["wspwv", "pvpuv", "wwptv", "ugpvv", "vvgmw"], 0xBAB1A3, ivory, [-0.17, 0, 0, 0.18, 0.18])
-        store(b, 0, w, 9, 0x655047, iron, 0x7F4324, "", -0.64)
-        sign(0.46, 6.76, 0.32, 2.71, 0.61, 0xDFAE22, "CAFE", 0x5D3718)
+        store(b, 0, w, 25, 0xB19B84, 0x6A503F, 0x684737, "", -0.27, 3)
+        for i, dz in enumerate(b.levels):
+            x = 0
+            for j, span in enumerate(b.bays):
+                if j < 4:
+                    recess(x, x + span, z, dz, [0.98, 0.97, 1.13, 0.87][j], i, j + 4)
+                else:
+                    wall = 0xD8C8A8 if j < 9 else 0xB9AEA0
+                    if j in (4, 8):
+                        box(x, x + span, -0.29, 0.06, z, z + dz, wall)
+                        box(x, x + span, 0.06, 0.13, z + 0.16, z + 1.28, 0x527B71 if j == 4 else 0x978171)
+                        lip(x, x + span, 0.03, z + 1.28, 0.19, 0.09, ivory)
+                    else:
+                        window(x, x + span, z, dz, 0, wall, glass(0x766E62), 2, 0.86, 1.62, 0xC3B8A8)
+                    if j in (5, 7, 10, 12) and (i + j) % 3:
+                        ac(x + 0.58, 0.01, z + 0.22)
+                x += span
+            lip(0, sum(b.bays[:4]), -0.012, z, 0.06, 0.13, 0xDAD7D2)
+            lip(sum(b.bays[:4]), w, -0.04, z, 0.18, 0.114, 0xCFBDA9)
+            z += dz
+        lip(0, w, -0.17, H, 0.38, 0.18, ivory)
+        for j in (4, 9, 12):
+            drain(sum(b.bays[:j]), 0.06, 0.08, H, 0x938373)
+
+
+def recess(l, r, z, h, width, floor, bay):
+    center = (l + r) / 2 + (0.085 if bay % 3 == 1 else -0.05)
+    a, b = center - width * 0.5, center + width * 0.5
+    base, top = z + 0.84, z + 2.43
+    c = shade(0xEFEDEB, rnd.uniform(0.986, 1.0))
+    box(l, a, -0.46, 0, z, z + h, c)
+    box(b, r, -0.46, 0, z, z + h, c)
+    box(a, b, -0.46, 0, z, base, c)
+    box(a, b, -0.46, 0, top, z + h, c)
+    tint = [0x857D72, 0x68645F, 0x4D4947, 0x968D82][(floor + bay * 3) % 4]
+    pane(a, b, -0.32, base, top, 1, tint, 0xB7B1A9, 0)
+    lip(a - 0.032, b + 0.032, -0.372, base - 0.051, 0.411, 0.052, 0xDEDBD5)
 
 
 def quay(b):
@@ -154,22 +232,27 @@ def quay(b):
         elevation(b, ["BBv", "Gcv", "mmv", "ccv", "GGn", "mmv", "Gcn"], 0xDBD8D0, ivory, [0, 0.03, -0.28])
         bar(w - 1.19, 0.196, z, 1.16, 0.34, h - z, 0xAC4736)
         store(b, 0, w, 5, 0x585963, iron, ivory, "", -0.61)
-        cafe(0.09, w - 0.12, 1.8, 8.44, 2.74, iron, 0x9D9890, "screen", "round")
+        cafe(0.09, w - 0.12, 1.8, 6.81, 3.13, iron, 0xD6D6D3, "glass", "round")
     elif k == "P02":
         elevation(
             b,
-            ["ZcGm", "pppG", "phpG", "phhp", "pppc", "GppB", "pBpc"],
-            0xBEB9AE,
+            ["ZcGm", "phhG", "ghhG", "phhg", "hhpc", "GphB", "pBpc"],
+            0x939599,
             steel,
             [0.13, 0.18, 0.18, 0],
             (0.27, 0.41),
         )
         store(b, 0, w, 8, 0x544E44, iron, 0x424448, "", -0.49)
-        for q, col in [(5.07, 0xBA5128), (8.79, 0x28406A)]:
-            sign(0.44, w * 0.75, 0.38, q, 1.05, col, "IS HANI")
+        for q, col in [(5.07, 0x963733), (8.79, 0x303D4B)]:
+            sign(0.44, w * 0.75, 0.38, q, 0.77, col, "IS HANI")
+        for j in range(7):
+            z0 = b.ground + j * 3.3
+            lip(0, w, 0.26, z0, 0.14, 0.32, 0x7D8486)
+            for x in (0.24, 3.35, 7.37, 10.55, w - 0.25):
+                bar(x, 0.25, z0 + 0.27, 0.132, 0.19, 3.069, 0x949DA0)
         for q in [1, 3, 5]:
             ac(w - 1.97, 0.054, 5.34 + q * 3.3)
-        cafe(0, w - 0.04, 1.66, 8.34, 2.78, iron, 0xA6A199, "screen", "round")
+        cafe(0, w - 0.04, 1.66, 6.84, 3.18, iron, 0xC2C0B7, "glass", "round")
     elif k == "P03":
         store(b, 0, w, 6, 0x2B2729, iron, 0x482A2A, "", -0.45)
         for j, t in enumerate(b.levels):
@@ -183,7 +266,7 @@ def quay(b):
         for x in [0.43, w - 0.4]:
             bar(x, -0.09, 0, 0.87, 1.26, h + 0.44, 0x24232A)
         shadehouse(0.36, w - 0.41, 0.41, 5.25, 1.61, 0x872E29)
-        cafe(0.08, w * 0.8, 1.68, 8.41, 2.69, iron, 0xAAA8A2, "screen", "round")
+        cafe(0.08, w * 0.8, 1.68, 6.88, 3.11, iron, 0xD2D1CB, "glass", "round")
     elif k == "P04":
         store(b, 0, w, 5, 0x4F535E, iron, 0x27242A, "OFIS", -0.19, 2)
         for i in range(7):
@@ -204,7 +287,7 @@ def quay(b):
         for l, r in [(0, 1.59), (w - 1.52, w)]:
             course(l, r, 0.05, 0.01, h, 1.29, 1.146, 0xE5DFD5, False)
             box(l, r, -1.5, -0.061, -0.37, h, ivory)
-        pane(1.59, w - 1.52, -1.23, 0.18, 3.34, 9, glass(0x66797C), iron, 0.78)
+        pane(1.59, w - 1.52, -1.23, 0.18, 3.34, 9, glass(0x39454B), iron, 0.78)
         for X in [6.37, 8.42]:
             bar(X, -1.073, 0.08, 0.096, 0.17, 2.62, iron)
             bar(X + 0.13, -0.981, 0.76, 0.039, 0.042, 0.74, steel)
@@ -218,8 +301,13 @@ def quay(b):
             tube((x, -1.23, 3.34), (x, 0.18, z), 0.064, iron, 8)
             if i < 9:
                 X = x + (w - 3.11) / 9
-                quad((X, -1.26, 3.31), (x, -1.26, 3.31), (x, 0.17, z), (X, 0.17, z), glass(0x2F3944))
+                quad((X, -1.26, 3.31), (x, -1.26, 3.31), (x, 0.17, z), (X, 0.17, z), 0x313038)
         sign(4.4, 10.73, -0.96, 2.82, 0.47, 0x383235, "TICARET")
+        # Dark, sloping entrance reveal with a narrow lintel shadow.
+        lip(1.54, w - 1.37, -1.24, 3.28, 0.36, 0.147, 0x28262A)
+        for x in [1.73, 4.28, 6.42, 8.45, 10.97, 13.67]:
+            bar(x, -0.965, 0.119, 0.121, 0.17, 3.24, 0x23232A)
+            bar(x, -0.878, 1.11, 0.116, 0.036, 0.31, 0xAE8F52)
         for i, H in enumerate(b.levels):
             pane(1.49, w - 1.38, -0.14, z + 0.91, z + H, 10, glass(0x303847 if i else 0x45505A), iron, 0.63)
             box(1.2, w - 1.18, -0.26, 0.86, z - 0.27, z + 0.91, 0xE1DED7)
@@ -228,6 +316,22 @@ def quay(b):
                 box(x - 0.03, x + 0.03, -0.09, 0.86, z - 0.278, z + 0.91, 0xD6D2CA)
             z += H
         cornice(0, w, -0.19, h, 0.53, 0.34, ivory)
+        # A simple clock face occupies the round recess on the upper fascia.
+        cx = w * 0.5
+        center = h - 1.31
+        box(1.49, w - 1.49, -0.081, 0.43, h - 2.36, h, 0xDFE1E1)
+        tube((cx, 0.41, center), (cx, 0.49, center), 0.858, 0x8B939C, 48, cap=True)
+        line(arc(cx, 0.52, center, 0.95, 0.95), 0.063, steel)
+        for cs, sn in full(12):
+            tube(
+                (cx + 0.65 * cs, 0.53, center + 0.65 * sn),
+                (cx + 0.8 * cs, 0.53, center + 0.8 * sn),
+                0.027,
+                ivory,
+                6,
+            )
+        for dx, dz in [(0.29, 0.27), (-0.61, 0.22)]:
+            tube((cx, 0.54, center), (cx + dx, 0.54, center + dz), 0.055, iron, 8)
         for i in range(3):
             x = 1.69 + i * 0.67
             tube((x, 0.61, 0), (x, 0.61, 4.94), 0.033, steel)
@@ -250,29 +354,26 @@ def quay(b):
             bar(x, -0.24, b.ground, 0.24 if x != 4.53 else 1.33, 0.77, h - b.ground + 0.24, old(0x746C66))
         drain(4.48, 0.22, b.ground, h, 0x4C4443)
         cornice(0, w, -0.23, h, 0.51, 0.56, 0x827A71)
-        cafe(0.38, w + 3.19, 1.66, 7.69, 2.91, iron, 0xD3C3AB, "glass", "barrel")
+        canvas(b)
         for x in [0.32, 4.51, w - 0.19]:
             bar(x, 0.09, 0.04, 0.25, 0.33, 5.73, 0x6A4739)
-        for x in [0.46, 3.19, 5.96, 8.71, 11.41]:
-            tube((x, 1.19, 3.51), (x, 2.03, 4.76), 0.061, steel)
-            tube((x, 2.03, 4.76), (x, 6.1, 3.83), 0.041, steel)
         for rad in [0.34, 0.39]:
             line(arc(4.52, 0.33, 4.86, rad, rad), 0.021, 0xB2A484)
         bar(w * 0.5, 0.34, 5.49, w, 0.21, 0.21, 0x5B392D)
-        for i in range(6):
-            x = 0.42 + i * 2.32
-            bar(x, 7.73, 0.13, 0.022, 0.042, 0.86, steel)
-            bar(x + 1.16, 7.73, 0.98, 2.32, 0.046, 0.043, steel)
     elif k == "P07":
-        box(0, w, -0.58, -0.121, 0, h, old(0x755C49))
-        for i in range(51):
+        canvas(b)
+        box(0, w, -0.58, -0.121, 0, h, old(0x90775C))
+        box(0.09, w, -4.58, -4.24, h - 1.0, h + 8.8, old(0xD3B9A8))
+        zz = 0.0
+        while zz < h - 0.4:
+            dz = rnd.uniform(0.18, 0.41)
             x = 0
             while x < w:
                 X = min(w, x + rnd.uniform(0.28, 0.83))
-                col = rnd.choice([0x937359, 0x806B5A, 0x997E62, 0xA18C7C, 0x775D4B, 0x866B5A, 0x847667])
-                zz = i * 0.305
-                box(x + 0.009, X - 0.01, -0.15, rnd.uniform(-0.055, 0.057), zz, zz + 0.294, old(col))
+                col = rnd.choice([0xB49370, 0x988473, 0xB99D7A, 0xC5AB91, 0x92755B, 0xB0907A, 0xAA9374])
+                box(x + 0.009, X - 0.01, -0.15, rnd.uniform(-0.047, 0.064), zz, zz + dz - 0.011, old(col))
                 x = X
+            zz += dz
         for i in range(14):
             bar(i * w / 14 + 0.44, -0.06, h - 0.66, w / 14, 0.38, rnd.uniform(0.59, 1.16), old(0x8F5742))
         for x in [2.11, 7.26]:
@@ -293,7 +394,9 @@ def quay(b):
         store(b, 0, w, 8, 0x726D61, iron, 0x67332A, "", -0.41)
         for i, H in enumerate(b.levels):
             pane(0.2, 2.67, 0.11, z, z + H, 2, glass(0x405F7A), steel, 0.57)
-            pane(2.7, w - 0.21, -0.61, z + 0.76, z + H, 11, glass(0x474B4E if i != 4 else 0x72838B), steel, 0.8)
+            pane(
+                2.7, w - 0.21, -0.61, z + 0.76, z + H, 11, glass(0x474B4E if i != 4 else 0x72838B), steel, 0.8
+            )
             box(2.68, w, -0.91, 0.077, z, z + 0.77, old(0xA29789))
             lip(2.68, w, -0.11, z + 0.76, 0.33, 0.143, 0xBCB7AD)
             z += H

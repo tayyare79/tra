@@ -1,6 +1,6 @@
 """Square. Both cameras share the actual elevation mesh, including its upper tiers."""
 
-from math import cos, sin, pi
+from math import cos, pi, sin
 
 from atolye import (
     ac,
@@ -13,6 +13,7 @@ from atolye import (
     glass,
     iron,
     ivory,
+    letters,
     lip,
     night,
     old,
@@ -24,7 +25,7 @@ from atolye import (
     steel,
     tube,
 )
-from sanat import course, elevation, opening, store, window
+from sanat import course, opening, store, window
 from sokak import flag
 
 
@@ -48,7 +49,7 @@ def square(b):
     if k == "C01":
         store(b, 0, w, 19, 0x807975, iron, 0xAC2528, "", -0.71)
         for i, H in enumerate(b.levels):
-            box(0, w, -0.36, 0.19, z, z + 1.32, 0xE4D9C8)
+            box(0, w, -0.36, 0.19, z, z + 1.32, 0xFFCA9D)
             pane(
                 0.18,
                 w - 0.18,
@@ -56,21 +57,19 @@ def square(b):
                 z + 1.32,
                 z + H - 0.085,
                 32,
-                glass(
-                    [0x5C727D, 0x50626A, 0x829096, 0x707E80, 0x667379, 0x8A9594, 0x4A5C69, 0x6F797F, 0x445058][i]
-                ),
-                steel,
+                [0x606265, 0x7D7974, 0xB7AE99, 0x787774, 0x8E8C80, 0xB8B5A1, 0x7A7672, 0x969388, 0x685F59][i],
+                0xBAA994,
                 0,
                 False,
             )
             for j in range(11):
                 X = j * w / 11
-                lip(X, X + w / 11, -0.01, z + 1.298, 0.229, 0.088, 0xD7CFBD, 3)
-                if (2 * j + i) % 7 == 1:
-                    blind(X + 0.24, X + 2.1, 0.011, z + 1.49, z + H - 0.13, 0xCBBDA6, 0.14)
+                lip(X, X + w / 11, -0.01, z + 1.298, 0.229, 0.088, 0xEAC19F, 3)
+                if (2 * j + i) % 7 in (1, 4):
+                    blind(X + 0.24, X + 2.1, 0.011, z + 1.49, z + H - 0.13, 0xC4A78B, 0.14)
             if i in [1, 2, 4, 7]:
                 if i == 1:
-                    sign(0, w, 0.243, z + 0.091, 0.92, 0x43385B, "LOJISTIK          DENIZ")
+                    sign(0, w, 0.314, z + 0.091, 0.996, 0x43385B, "LOJISTIK          DENIZ")
                 else:
                     sign(
                         [0, 0, 29, 0, 4, 0, 0, 19][i],
@@ -83,7 +82,15 @@ def square(b):
                         0x96372D,
                     )
             z += H
-        cornice(0, w, -0.29, h, 0.65, 0.64, 0xE1D7C5)
+        cornice(0, w, -0.29, h, 0.65, 0.64, 0xF6D3AE)
+        for l, r, Z, tone, word in [
+            (6.8, 17.2, 29.18, 0xEEE4CC, "DENIZ YOLU"),
+            (28.2, 39.3, 15.01, 0xFAECD6, "GUNEY"),
+            (21.3, 28.7, 27.33, 0xAD3328, "EGE"),
+        ]:
+            sign(l, r, 0.37, Z, 1.12, tone, word, 0x61332D if tone != 0xAD3328 else ivory)
+        for x in (0.12, w - 0.12):
+            bar(x, 0.016, 4.03, 0.28, 0.42, h - 4.02, 0xF7CEAC)
         for j in range(8):
             bar(1.26 + j * 5.38, -0.21, h, 0.54, 0.67, 1.05, 0xCCC1B2)
     elif k == "C02":
@@ -91,41 +98,59 @@ def square(b):
         for i, H in enumerate(b.levels):
             for j in range(7):
                 X = w * j / 7
-                Y = -abs(2 - j) * 0.21 if j < 3 else 0
+                Y = -abs(2 - j) * 1.53 if j < 3 else 0
                 opening(
                     X,
                     X + w / 7,
                     z,
                     H,
                     0.74,
-                    ["vvmwmmm", "vvjujut", "vvtuttj", "vvjjtut", "vvujuuu", "vvujttt", "vvmujuu", "vvmwmuu"][i][j],
+                    ["vvmwmmm", "vvjujut", "vvtuttj", "vvjjtut", "vvujuuu", "vvujttt", "vvmujuu", "vvmwmuu"][
+                        i
+                    ][j],
                     0xE5D8C5,
                     ivory,
                     Y,
                 )
                 bar(X, Y + 0.1, z, 0.13, 0.33, H, ivory)
+                if j in (1, 2):
+                    box(X - 0.06, X + 0.055, Y - 1.58, Y + 0.11, z, z + H, 0xE8CEAF)
             z += H
-        cornice(0, w, -0.33, h, 0.64, 0.42, 0xD1C2B0)
+        for j in range(3):
+            cornice(
+                j * w / 7, (j + 1) * w / 7 if j < 2 else w, -0.33 - (2 - j) * 1.53, h, 0.64, 0.42, 0xEDD2AF
+            )
     elif k == "C03":
         store(b, 0, w, 16, 0xDFC9AE, steel, None, "", -0.39)
-        elevation(
-            b,
-            [
-                "pvmvpgpgv",
-                "psrprupvv",
-                "rrpGhhrpp",
-                "ppurrrrpp",
-                "vprppprrp",
-                "hrrpurprr",
-                "vurrpuurp",
-                "ppvpmrpup",
-            ],
-            0xF0DFC9,
-            ivory,
-            [0.29, 0, 0, 0, -0.23, 0, 0, 0.039, 0],
-            (0.34, 0.44),
-            [0, 3, 5, 7],
+        # Shallow ochre roller panels sit well behind the cream piers.
+        rows = (
+            "pvmvpgpgv",
+            "psrprupvv",
+            "rrpGhhrpp",
+            "ppurrrrpp",
+            "vprppprrp",
+            "hrrpurprr",
+            "vurrpuurp",
+            "ppvpmrpup",
         )
+        for i, (row, H) in enumerate(zip(rows, b.levels)):
+            Z = z + sum(b.levels[:i])
+            x = 0
+            for j, (span, code) in enumerate(zip(b.bays, row)):
+                d = [0.29, 0, 0, 0, -0.23, 0, 0, 0.039, 0][j] - (0.44 if i == 7 else 0)
+                if code in ("r", "u"):
+                    window(x, x + span, Z, H, d - 0.12, 0xF2E3CA, 0x746259, 2, 0.76, 1.85, 0xC8AB90)
+                    tone = (
+                        [0xB37451, 0xB56846, 0xAC6648, 0xBB845F][(i * 2 + j) % 4] if code == "r" else 0xDBBFA1
+                    )
+                    blind(x + 0.18, x + span - 0.18, d - 0.07, Z + 0.86, Z + H - 0.42, tone, 0.103)
+                else:
+                    opening(x, x + span, Z, H, b.over, code, 0xEEDBC2, ivory, d)
+                bar(x + 0.082, d + 0.011, Z, 0.206, 0.38, H, 0xF2DFC3)
+                box(x, x + span, d - 0.21, d + 0.091, Z, Z + 0.72, 0xF1D5B8)
+                lip(x, x + span, d - 0.01, Z + 0.641, 0.166, 0.094, 0xE6D8C6)
+                x += span
+        cornice(0, w, -0.58, h - 0.04, 0.34, 0.44, 0xEFDFCA)
         for i in (1, 4, 6):
             ac(4.48, 0.18, z + i * 3.28 + 0.48)
         for X in (1.6, 12.8, 24.66):
@@ -133,17 +158,39 @@ def square(b):
             tube((X + 0.17, -0.37, h), (X + 0.17, -0.37, h + 1.66), 0.047, iron)
     elif k == "C04":
         store(b, 0, w, 13, 0x626659, steel, None, "", -1.21)
+        # Recess the narrow mullions behind continuous, pale horizontal bands.
         for i, H in enumerate(b.levels):
-            for j in range(13):
-                x = j * 3.9
-                pane(x + 0.14, x + 3.78, -0.49, z + 0.19, z + 3.07, 2, glass(0x839D96), 0x9AACA9, 0.73, False)
-                bar(x, 0.04, z, 0.216, 0.72, H, 0xC8CEC3)
-            box(0, w, -0.69, 0.34, z, z + 0.27, 0xD8D9CA)
-            bar(w * 0.5, 0.36, z + 2.28, w, 0.082, 0.084, steel)
+            x = 0
+            for j, span in enumerate(b.bays):
+                tint = shade(
+                    [0x7E9D9A, 0x90A9A6, 0x819E97, 0x9BB5B2, 0x93ADA7, 0x93A799, 0x819B98][i],
+                    rnd.uniform(0.951, 1.026),
+                )
+                pane(x + 0.016, x + span - 0.016, -0.12, z + 0.49, z + H - 0.12, 2, tint, 0x8C9C94, 0, False)
+                box(x, x + span, -0.23, -0.092, z + 0.025, z + 0.51, 0x90AFA3)
+                bar(x, -0.018, z, 0.085, 0.21, H, 0x949E96)
+                x += span
+            box(0, w, -0.34, 0.21, z, z + 0.231, 0xDFDFCC)
+            lip(0, w, 0.12, z + 0.202, 0.126, 0.111, 0xDAD8C8)
+            bar(w * 0.5, 0.019, z + H - 0.19, w, 0.193, 0.211, 0x67766F)
+            bar(w * 0.5, 0.036, z + H - 0.036, w, 0.26, 0.061, 0xB8C4AE)
             z += H
-        box(0, w, -0.64, 0.31, h - 0.063, h + 1.05, 0xE7E2D2)
-        cornice(0, w, -0.44, h + 0.94, 0.97, 0.43, ivory)
-        sign(w * 0.31, w * 0.88, 0.45, h + 0.39, 1.15, 0xDED4CA, "BUYUK  OTEL", 0x3C2824)
+        for x in (0.085, w - 0.085):
+            bar(x, 0.04, b.ground, 0.23, 0.54, h - b.ground + 0.99, 0xDCDACE)
+        box(0, w, -0.64, 0.19, h - 0.05, h + 0.91, 0xDBD3BD)
+        cornice(0, w, -0.41, h + 0.85, 0.89, 0.37, 0xE5D5C3)
+        # Thin open support frame and two fictional sets of raised enamel letters.
+        a, r = w * 0.214, w * 0.789
+        for j in range(8):
+            x = a + (r - a) * j / 7
+            bar(x, -0.04, h + 1.16, 0.089, 0.104, 1.84, 0x76695B)
+            tube((x, -1.43, h + 0.93), (x, -0.06, h + 2.69), 0.041, steel)
+            if j < 7:
+                tube((x, -0.13, h + 1.36), (x + (r - a) / 7, -0.13, h + 2.78), 0.029, steel)
+        for Z in (h + 1.34, h + 2.93):
+            bar((a + r) / 2, 0.055, Z, r - a + 0.14, 0.18, 0.087, 0x9F8F79)
+        letters("MAVI", w * 0.323, 0.13, h + 1.47, w * 0.218, 1.41, 0x433C37)
+        letters("KORDON OTEL", w * 0.597, 0.13, h + 1.47, w * 0.371, 1.31, 0x5E3627)
     elif k == "C05":
         box(0, w, -0.46, -0.34, -0.28, z, 0x6E6961)
         for i, H in enumerate(b.levels):
@@ -197,17 +244,19 @@ def square(b):
         n = 10 if k == "C07" else 18
         for i, H in enumerate(b.levels):
             tone = [
-                0x2E525E,
-                0x365F6A,
-                0x40737B,
-                0x4E7F89,
-                0x488597,
-                0x548B94,
-                0x5A9298,
-                0x699DA4,
-                0x61909C,
-                0x598193,
+                0x294241,
+                0x374E4B,
+                0x49635A,
+                0x4F746B,
+                0x63998E,
+                0x6D9E95,
+                0x79B0AA,
+                0x6EA5A0,
+                0x78A6A3,
+                0x6D9297,
             ][i]
+            if k == "C07":
+                tone = shade(tone, 1.39)
             for j in range(n):
                 X = w * j / n
                 Y = w * (j + 1) / n
@@ -219,9 +268,9 @@ def square(b):
                     0.012,
                     z + 0.017,
                     z + 1.5,
-                    glass(shade(tone, rnd.uniform(0.94, 1.02))),
+                    shade(tone, rnd.uniform(0.94, 1.02)),
                 )
-                box(X + 0.011, Y - 0.011, -0.18, 0.012, z + 1.52, z + H, glass(shade(tone, 0.74 if dark else 1.06)))
+                box(X + 0.011, Y - 0.011, -0.18, 0.012, z + 1.52, z + H, shade(tone, 0.74 if dark else 1.06))
                 bar(X, 0.027, z, 0.038, 0.062, H, 0x49656D)
                 if dark:
                     for x in [X, Y - 0.09]:
@@ -272,8 +321,17 @@ def square(b):
         for X in (3.12, w - 3.2):
             ac(X, -0.32, h + 2.4)
             for j in range(3):
-                tube((X + j * 0.41, -0.42, h + 2.06), (X + j * 0.41, -0.42, h + 3.45 + 0.32 * j), 0.045, steel)
-                tube((X + j * 0.41, -0.43, h + 2.86), (X + j * 0.41, 0.01, h + 2.86), 0.147, 0x595959, 12, cap=True)
+                tube(
+                    (X + j * 0.41, -0.42, h + 2.06), (X + j * 0.41, -0.42, h + 3.45 + 0.32 * j), 0.045, steel
+                )
+                tube(
+                    (X + j * 0.41, -0.43, h + 2.86),
+                    (X + j * 0.41, 0.01, h + 2.86),
+                    0.147,
+                    0x595959,
+                    12,
+                    cap=True,
+                )
         cornice(-0.15, w + 0.15, -0.42, h + 1.06, 1.21, 0.32, 0xE7DFD1)
     elif k == "C09":
         # Long yellow masonry block. The end bays stand proud of the wall.

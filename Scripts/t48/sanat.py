@@ -119,7 +119,13 @@ def cafe(l, r, y, Y, h, c, cloth, front="open", roof="flat", trim=None):
                 bar(x, (a + b) / 2, 0.09, 0.035, b - a, 0.86, cloth if front != "glass" else night)
                 if front != "glass":
                     bar(
-                        x, (a + b) / 2, 0.95, 0.022, b - a, h - 1.01, glass(0x4E5B67) if front != "black" else cloth
+                        x,
+                        (a + b) / 2,
+                        0.95,
+                        0.022,
+                        b - a,
+                        h - 1.01,
+                        glass(0x4E5B67) if front != "black" else cloth,
                     )
                     if front == "blue":
                         bar(x, (a + b) / 2, 1.17, 0.062, b - a, 0.24, 0x194A96)
@@ -356,7 +362,12 @@ def leaf(l, r, y, z, t, c, frame, slats=True):
             for a, b in [(z + 0.068, (z + t) / 2), ((z + t) / 2 + 0.061, t - 0.067)]:
                 for k in range(int((b - a) / 0.047)):
                     H = a + 0.047 * k
-                    sweep(x + 0.05, X - 0.05, [(y, H), (y + 0.044, H), (y + 0.012, H + 0.047), (y, H + 0.047)], c)
+                    sweep(
+                        x + 0.05,
+                        X - 0.05,
+                        [(y, H), (y + 0.044, H), (y + 0.012, H + 0.047), (y, H + 0.047)],
+                        c,
+                    )
         else:
             for a in (z + 0.083, (z + t) / 2 + 0.08):
                 box(x + 0.068, X - 0.068, y, y + 0.02, a, a + (t - z) / 2 - 0.146, c)
@@ -368,14 +379,14 @@ def heritage(b):
     z = b.ground
     h = b.height
     wall = old(0xD9CFC0 if k != "K02" else 0xE8E6DB)
-    edge = 0x322525 if k == "K02" else 0xE3DFD6
+    edge = 0x29282D if k == "K02" else 0xE3DFD6
     trim = 0x342326 if k == "K02" else 0xCAC7BC
     wood = 0x35211C if k in ["MU", "K02"] else 0xD8DCDA
-    col = 0x848C9F if k == "MU" else 0x632D21 if k == "K02" else 0xE6E3DC
+    col = 0x848C9F if k == "MU" else 0x8E5742 if k == "K02" else 0xE6E3DC
     if k == "K00":
         wall, edge = 0xFCFCF7, 0xF3F3EF
     if k == "K01":
-        wall = old(0xBBA682)
+        wall = old(0xDECFB4)
     if k == "MU":
         wall = old(0xC9C3BA)
         edge = 0xD2CCC2
@@ -443,7 +454,13 @@ def heritage(b):
                 if k in ["MU", "S01"]:
                     for u in range(3):
                         arch(
-                            l - u * 0.073, r + u * 0.073, 0.028 + 0.04 * u, 0.13, t - 0.53, 0.138 - u * 0.023, edge
+                            l - u * 0.073,
+                            r + u * 0.073,
+                            0.028 + 0.04 * u,
+                            0.13,
+                            t - 0.53,
+                            0.138 - u * 0.023,
+                            edge,
                         )
                     for i in range(11):
                         p = i * pi / 10

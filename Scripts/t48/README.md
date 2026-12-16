@@ -1,6 +1,6 @@
 # Kordon kamera tekrarında ayrıntılı cepheler
 
-Bu katman yalnız Mac editörünün oyun kipinde `-KuryeCekim -T47Tekrar -T48Detay` birlikte verildiğinde çalışır. Mağaza ve konutlar, köşe dönüşleri ile iskele dahil 66 yüz için 97 yerleşim vardır. Her kesme öncesinde bir önceki çekimin geçici bileşenleri kaldırılır. Çarpışma, örtüşme ve navigasyon kapalıdır. Sahne, harita veya paket kaydedilmez.
+Bu katman yalnız Mac editörünün oyun kipinde `-KuryeCekim -T47Tekrar -T48Detay` birlikte verildiğinde çalışır. Mağaza ve konutlar, köşe dönüşleri ile iskele dahil 66 yüz için 98 yerleşim vardır. Her kesme öncesinde bir önceki çekimin geçici bileşenleri kaldırılır. Çarpışma, örtüşme ve navigasyon kapalıdır. Sahne, harita veya paket kaydedilmez.
 
 `olcu.py` dosyasında genişlikler, katlar, açıklıklar ve çekim açıları metre ve derece cinsindendir. Her cepheye özel akslar ve kat dizileri, ortak doğrama ve yapı elemanlarıyla kurulmuştur. `sanat.py`, `sokak.py`, `rihtim.py` ve `meydan.py` görünen mimariyi, `esik.py` önündeki ayrıntıları tanımlar. `yuzey.py` geniş panellerde sıva, kagir ve cam yüzeylerinin küçük derinlik değişimlerini üretir. Kayıt tek bakış noktaları içerdiği için ölçüler yaklaşık, uzaklık ve en boy uyarlamaları çekime özeldir. Aynı cephe birden fazla yerde gerekiyorsa aynı ağ kullanılır.
 
@@ -46,8 +46,8 @@ nice -n 10 python3 Scripts/t48/pano.py
 
 Yakın panolar ve başlangıç, orta, son karşılaştırmaları `renders/t48` altındadır. Görsel benzerlik puanları panoramaların görsel olarak karşılaştırılmasına dayanır. Görünüm, ışık, kısmi örtülme ve kayıt netliği derecelendirmeyi etkiler.
 
-## Yerel son çekim
+## Tek çekim kaydı
 
-Tek 1080p Unreal çekiminden sonra N07, K00, K04Y, C09, C10 ve P09 için aynı kamera satırlarıyla kısa 540p düzeltmeler yapıldı. Son görüntüde yalnız ilgili bina bölgelerine bu çekimlerden gelen oyun pikselleri girer. Soldaki kayıt bu işlemde girdi değildir. Ortadaki dört kesit yeniden kodlanmadı. Düzeltilen geometri bu dizindeki oluşturucuların içinde. Yeni kurulumda son geometriler doğrudan ilk çekime girer.
+Kodlama 1.836 karelik tek bir 1920 × 1080 BGRA kaydıyla başlar. Önce Unreal günlüğündeki çözünürlük, 10 kesme ve 2.156 adım doğrulanır. 540p provalar montaja girmez. Her kesitin ilk kare numarası, uzunluğu ve t47 kayması ile ham kaydın, kamera listesinin, günlüğün, 10 oyun kesitinin ve videonun SHA-256 değerleri yerel `work/t48/tek-cekim.json` dosyasına yazılır. Tekrar denetiminde korunan dosyaların özetleri kontrol edilir. Nanite sayıları aynı çekimin günlüğünden gelir.
 
-Yerel teslimin ilk çekim günlüğü ile ek çekim günlükleri ayrıdır. `montaj.py check` yerel `work/t48/onarim/uygulanan.json` mevcutsa teslim videosunun, kesitlerin ve günlüklerin SHA-256 değerlerini denetler. Eşleşen kesitlerde son Nanite değerini ilgili Unreal günlüğünden alır. Yeni bir kurulumda doğrudan tam çekimin günlüğünü kullanır.
+`pano.py` ayrıca incelemede belirtilen anları `renders/t48/kanit` altına yazar. Dosya adında önce kesit, ardından sıfırdan başlayan kare numarası gelir. 08 kesitinin 51 ve 171 numaralı kareleri son videoda 35,0 ve 39,0 saniyeye denk gelir.

@@ -1,5 +1,6 @@
 """Individual measured elevations for the north-south walk."""
 
+from itertools import pairwise
 from math import ceil, cos, pi, sin
 
 from atolye import (
@@ -15,6 +16,8 @@ from atolye import (
     ink,
     iron,
     ivory,
+    letters,
+    line,
     lip,
     old,
     pane,
@@ -73,7 +76,9 @@ def street(b):
         cable(0.3, 0.24, 10.71, 6.42, 0.2, 10.32, 0.39, iron)
         cable(6.37, 0.25, 10.41, 6.55, 0.25, 7.05, 0.095, 0xC4BFB3)
     elif k == "K04":
-        elevation(b, ["hhg", "ggg", "gBg", "hpg", "ggg", "ggh", "hgg"], 0xE6E1D6, ivory, [-0.51, 0, 0], (0.48, 0.41))
+        elevation(
+            b, ["hhg", "ggg", "gBg", "hpg", "ggg", "ggh", "hgg"], 0xE6E1D6, ivory, [-0.51, 0, 0], (0.48, 0.41)
+        )
         store(b, 0, w, 7, ivory, iron, ink, "", -0.83)
         cafe(-1.44, w - 0.3, 1.9, 10.12, 2.78, iron, 0x202736, "glass", "pitched")
         # Projecting hanging steel truss and canvas awning.
@@ -141,7 +146,9 @@ def street(b):
             bench(3.23 + i * 2, 11.16, 0.022, 1.73, 0x966B48)
         pot(0.77, 1.55, 0.05, 0.42)
     elif k == "K08":
-        elevation(b, ["wpp", "vcc", "vBB", "wgg", "vjj", "vcc", "mww"], 0xD3D1C9, ivory, [-0.15, 0, 0], (0.34, 0.33))
+        elevation(
+            b, ["wpp", "vcc", "vBB", "wgg", "vjj", "vcc", "mww"], 0xD3D1C9, ivory, [-0.15, 0, 0], (0.34, 0.33)
+        )
         store(b, 0, w, 7, ivory, iron, 0x403B35, "", -0.49)
         for j in [0, 1, 2, 4, 5]:
             ac(0.72, 0.02, 4.12 + j * 3.09)
@@ -153,7 +160,9 @@ def street(b):
         ac(0.88, 0.02, 9.54)
         shadehouse(0.21, w - 0.27, 0, 3.2, 1.94, 0x76422F)
     elif k == "K09b":
-        elevation(b, ["gpp", "ujj", "ggp", "jjp", "gGp", "ghp", "mgg"], 0xE1DECE, ivory, [0, 0.5, 0], (0.38, 0.29))
+        elevation(
+            b, ["gpp", "ujj", "ggp", "jjp", "gGp", "ghp", "mgg"], 0xE1DECE, ivory, [0, 0.5, 0], (0.38, 0.29)
+        )
         store(b, 0, w, 6, ivory, iron, 0x674236, "", -0.64)
         ac(1.25, 0.07, 9.98)
         cafe(0.31, w - 0.21, 1.24, 8.9, 2.76, iron, 0x503539)
@@ -190,7 +199,12 @@ def street(b):
         drain(w - 0.086, 0.09, 0.05, h, 0xCAC8BD)
     elif k == "K12":
         elevation(
-            b, ["ssv", "sps", "sgs", "Bhs", "sgs", "cBs", "Gcc"], old(0xACAE9D), ivory, [0.42, 0, -0.23], (0.41, 0.27)
+            b,
+            ["ssv", "sps", "sgs", "Bhs", "sgs", "cBs", "Gcc"],
+            old(0xACAE9D),
+            ivory,
+            [0.42, 0, -0.23],
+            (0.41, 0.27),
         )
         store(b, 0, w, 6, 0xB4B2A5, steel, 0x575757, "", -0.45, 1)
         for j in [1, 3, 4]:
@@ -219,25 +233,45 @@ def street(b):
             [1],
         )
         store(b, 0, w, 7, ivory, iron, 0xE4DFD5, "", -0.68, 5)
-        cafe(0.55, w - 0.46, 2.44, 10.87, 2.53, ivory, 0xDDD9CE, "glass")
+        cafe(0.55, w - 0.46, 2.44, 10.87, 2.53, ivory, 0xDDD9CE, "open")
+        for j in range(7):
+            x = 0.55 + j * (w - 1.01) / 7
+            lip(x, x + (w - 1.01) / 7, 10.76, 1.03, 0.21, 0.13, ivory)
+            bar(x, 10.86, 1.04, 0.058, 0.081, 1.42, steel)
+            bar(x + (w - 1.01) / 14, 10.83, 0.1, (w - 1.01) / 7, 0.076, 0.47, 0xB5B8B6)
+        sign(w - 3.14, w - 0.069, 0.31, 7.98, 0.573, 0x242734, "DENIZ")
         sign(w - 3.12, w - 0.065, 0.31, 8.73, 0.89, 0x242734, "ADA")
     elif k == "K15a":
-        elevation(b, ["wvn", "jsj", "BBB", "psp", "csu", "hhh", "Zcs"], 0xE1DBCE, ivory, [0, 0, -0.36], (0.26, 0.28))
+        elevation(
+            b, ["wvn", "jsj", "BBB", "psp", "csu", "hhh", "Zcs"], 0xE1DBCE, ivory, [0, 0, -0.36], (0.26, 0.28)
+        )
         store(b, 0, w, 5, 0x5C554A, iron, 0x272734, "KAHVE", -0.61, 2)
         sign(0.01, 5.8, 0.21, 2.45, 0.76, 0x20232C, "KAHVE", 0xE7E4D9)
         ac(5.91, -0.38, 7.18)
-        cafe(0.91, w + 0.06, 2.42, 12.23, 2.68, iron, 0x444349, "black", "pitched", 0x282A32)
+        cafe(1.49, w + 0.06, 2.42, 12.23, 2.76, iron, 0x444349, "black", "pitched", 0x282A32)
+        for j in range(5):
+            y = 2.67 + j * 1.88
+            bar(1.47, y, 0.09, 0.103, 0.143, 2.69, steel)
+            bar(1.52, y + 0.34, 0.11, 0.061, 1.6, 0.57, 0x363437)
+        sign(0.11, 2.4, 0.26, 3.47, 0.84, 0x272735, "IS HANI")
         drain(w - 0.07, 0.05, 0.03, h, 0xB3B2AC)
     elif k == "K15b":
         elevation(
-            b, ["#mm", "ppp", "php", "rrr", "rGG", "prr", "Gpp"], 0xDFCFC4, ivory, [-0.55, 0.11, 0.11], (0.33, 0.25)
+            b,
+            ["#mm", "ppp", "phu", "rrr", "rop", "prr", "Gpp"],
+            0xDFCFC4,
+            ivory,
+            [-0.55, 0.11, 0.11],
+            (0.33, 0.25),
         )
         store(b, 0, w, 4, 0xBFB8AF, steel, None, "", -0.59, 3)
         for j in [1, 3, 4]:
             ac(1.14, 0.06, 3.91 + 3.07 * j)
         cafe(0.14, w - 0.12, 1.28, 9.97, 2.71, iron, 0x363336, "screen")
     elif k == "K15c":
-        elevation(b, ["ppw", "Gpp", "pvG", "chp", "wpp", "pph", "mmm"], 0xE1DFD8, ivory, [0, -0.16, 0], (0.22, 0.33))
+        elevation(
+            b, ["ppw", "Gpp", "pvG", "chp", "wpp", "pph", "mmm"], 0xE1DFD8, ivory, [0, -0.16, 0], (0.22, 0.33)
+        )
         store(b, 0, w, 6, ivory, iron, 0x484647, "", -0.7)
         cafe(0.24, w - 0.14, 1.68, 10.13, 2.88, iron, 0x2A2B2E)
         for i in (0, 3):
@@ -316,6 +350,130 @@ def staging(w, y, z, h, n, braced=True, left=0):
                     tube((X, y, a), (x, y, min(h, a + 1.9)), 0.02, steel)
 
 
+def canvas(b):
+    """Outward-facing edge, ridge and end profile measured separately in each view."""
+    k = b.code
+    golden = k == "S03"
+    # The Pasaport canopy straddles P06/P07. Its two meshes share a seam,
+    # without a partition or a second end cap at the lot line.
+    start, r, back, front, h, rise, count = {
+        "S03": (2.11, b.width + 1.89, 1.31, 4.97, 3.07, 0.84, 5),
+        "S07": (0.06, b.width - 1.05, 1.19, 9.19, 2.42, 0.83, 4),
+        "P06": (0.24, b.width, 1.31, 5.91, 3.97, 1.22, 5),
+        "P07": (0, 1.03, 1.31, 5.91, 3.97, 1.22, 1),
+    }[k]
+    color = 0xFFBE18 if golden else 0xFFE7BB if k == "S07" else 0xFFDEAD
+    trim = 0x413E3B if k.startswith("P") else 0x2D2B2B
+    bay = (r - start) / count
+
+    def profile(x, offset=0):
+        points = []
+        for j in range(33):
+            t = j / 32
+            if golden:
+                y = back + (front - back) * t
+                z = h + rise * (1 - t) - 0.048 * sin(pi * t)
+            else:
+                y = (front + back) * 0.5 - (front - back) * 0.5 * cos(t * pi)
+                z = h + rise * sin(t * pi)
+            points.append((x, y, z + offset))
+        return points
+
+    for j in range(count):
+        a = start + bay * j
+        for u in range(8):
+            t = u / 8
+            left = profile(a + t * bay, -0.049 * sin(t * pi))
+            right = profile(a + (t + 0.125) * bay, -0.049 * sin((t + 0.125) * pi))
+            for m in range(32):
+                cloth = shade(color, 1 - 0.018 * (j % 2) - 0.009 * (m % 3))
+                quad(left[m], right[m], right[m + 1], left[m + 1], cloth)
+                quad(left[m], left[m + 1], right[m + 1], right[m], shade(cloth, 0.92))
+        for depth in (back, front):
+            lip(a, a + bay, depth - 0.049, h - 0.147, 0.115, 0.116, trim)
+        # Open seating, low skirt, metal uprights and clear upper openings.
+        bar(a + bay / 2, front, 0.115, bay - 0.032, 0.033, 0.703, 0x2B2725 if golden else 0x3C3637)
+        lip(a, a + bay, front - 0.041, 0.803, 0.099, 0.053, steel)
+        if golden:
+            sign(
+                a, a + bay, front + 0.099, h - 0.37, 0.397, color, "KAHVE" if j in (0, 2, 4) else "", 0x322316
+            )
+            letters(
+                ["FIRIN", "TAT", "KAHVE", "SICAK", "TAZE"][j],
+                a + bay / 2,
+                front + 0.042,
+                0.242,
+                bay * 0.88,
+                0.396,
+                0xEDB33E,
+            )
+        elif k == "S07":
+            letters(
+                "CAFE" if j % 2 else "KAHVE", a + bay / 2, front + 0.04, 0.268, bay * 0.82, 0.38, 0xE0D8CC
+            )
+        else:
+            for m in range(3):
+                bar(
+                    a + (m + 0.5) * bay / 3,
+                    front + 0.019,
+                    0.24,
+                    bay * 0.254,
+                    0.018,
+                    0.41,
+                    [0x83543A, 0xCAB28F, 0x867969][(j + m) % 3],
+                )
+        for y in [front - 0.96, back + 1.11] if k == "S07" else [(front + back) * 0.5]:
+            bar(a + bay / 2, y, 0.11, 0.089, 0.092, 0.72, trim)
+            bar(a + bay / 2, y, 0.826, 1.14, 0.72, 0.041, 0xBCA48C)
+            bench(a + bay / 2, y - 0.72, 0.08, 1.16, trim)
+    for j in range(count + 1):
+        if k == "P07" and j == 0:
+            continue
+        x = start + j * bay
+        line(profile(x, 0.023), 0.028, steel if not golden else 0xBE7C21)
+        line(profile(x, -0.064), 0.037, trim)
+        for y in [back, front]:
+            bar(x, y, 0.01, 0.075, 0.073, h - 0.038 + (rise if golden and y == back else 0), trim)
+        if (j == 0 and k != "P07") or (j == count and k != "P06"):
+            path = profile(x)
+            bottom = (x, back, h)
+            if not golden:
+                path = path[1:]
+            for a, b0 in pairwise(path):
+                quad(a, b0, bottom, bottom, shade(color, 0.94))
+                quad(b0, a, bottom, bottom, shade(color, 0.94))
+            for t in range(5):
+                y = back + t * (front - back) / 5
+                bar(x, y, 0.09, 0.066, 0.071, h - 0.11, trim)
+                if k == "S07":
+                    center = y + (front - back) / 10
+                    bar(x, center, 0.11, 0.044, (front - back) / 5, 0.79, 0x453736)
+                    # Clear sash above a dark printed skirt, with a folded blind at the head.
+                    bar(x, center, h - 0.36, 0.064, (front - back) / 5, 0.28, 0x856F56)
+                    bar(x, center, 1.18, 0.053, (front - back) / 5, 0.059, steel)
+                    if t in (1, 3):
+                        for m in range(4):
+                            bar(
+                                x + 0.027,
+                                y + 0.23 + m * 0.38,
+                                0.25,
+                                0.021,
+                                0.27,
+                                0.47,
+                                [0x96694B, 0xC6A36D, 0x867055, 0xD5B887][m],
+                            )
+                if golden:
+                    bar(x, y + (front - back) / 10, h - 0.27, 0.049, (front - back) / 5, 0.28, color)
+            for Z in [0.1, 0.82, h - 0.11]:
+                bar(x, (back + front) / 2, Z, 0.089, front - back, 0.093, trim)
+    if k.startswith("P"):
+        for j in range(count):
+            x = start + bay * j
+            tube((x, back, h), (x, back, h + 1.71), 0.039, ivory)
+            tube((x, back, h + 1.71), (x, front - 0.79, h + 0.86), 0.031, ivory)
+    box(start, r, back, front, 0.004, 0.103, 0x524E49)
+
+
 def south(b):
     k = b.code
     w = b.width
@@ -332,7 +490,15 @@ def south(b):
                     tube((s, 0, a), (s, 0.039, a), 0.021, steel, 10, cap=True)
         for j in range(55):
             x = w * j / 55
-            box(x, x + w / 55, -0.17, 0.014 + 0.032 * sin(j * 0.56), z, h, shade(0x192528, rnd.uniform(0.79, 1.1)))
+            box(
+                x,
+                x + w / 55,
+                -0.17,
+                0.014 + 0.032 * sin(j * 0.56),
+                z,
+                h,
+                shade(0x192528, rnd.uniform(0.79, 1.1)),
+            )
         staging(w, -0.08, h - 0.29, h + 1.4, 9, False)
         for a in [0.16, 0.78, 1.23]:
             tube((0, 0, h + a), (w, 0, h + a), 0.03, steel)
@@ -357,20 +523,28 @@ def south(b):
         cornice(0, w, -0.35, h + 1.13, 0.68, 0.41, 0xE7DBB9)
         sign(1.86, w - 1.74, 0.24, h + 0.05, 1.04, 0xC4B398, "EGE OFIS", 0x504B44)
     elif k == "S03":
-        elevation(b, ["ppp", "kkk", "tpg", "puu", "ppp", "ggg", "mhG"], 0xE2DACE, ivory, [-0.28, 0, 0], (0.4, 0.31))
+        elevation(
+            b, ["ppp", "kkk", "tpg", "puu", "ppp", "ggg", "mhG"], 0xE2DACE, ivory, [-0.28, 0, 0], (0.4, 0.31)
+        )
         store(b, 0, w, 6, 0x85633E, iron, 0x282520, "", -0.41, 1)
         sign(1.92, w, 0.04, 5.89, 0.59, 0x766F63, "OFIS")
-        cafe(2.77, w + 1.95, 2.73, 9.74, 2.8, 0x202023, 0xD59015, "mesh", "pitched", 0x171720)
-        sign(2.77, w + 1.95, 9.915, 2.514, 0.65, 0xE6A51E, "SICAK", 0x241B1A)
-        for j in range(4):
-            x = 1.17 + j * 2.86
-            bar(x, 10.67, 0.05, 0.11, 0.11, 0.73, iron)
-            bar(x, 10.67, 0.73, 1.29, 0.74, 0.048, 0xD7CFB2)
-            bench(x, 11.48, 0.012, 1.35, 0x22252A)
+        canvas(b)
+        for j in range(6):
+            x = -1.59 + j * 2.42
+            bar(x, 5.93, 0.05, 0.11, 0.11, 0.73, iron)
+            bar(x, 5.93, 0.73, 1.58, 0.76, 0.048, 0xE8E0D8)
+            bench(x, 6.69, 0.012, 1.54, 0x22252A)
+            for d in [0.13, 0.47]:
+                tube((x + d, 5.85, 0.78), (x + d, 5.85, 0.93), 0.059, ivory, 10, cap=True)
         ac(1.82, 0.05, 5.47)
     elif k == "S04":
         elevation(
-            b, ["vrr", "ooo", "rpZ", "pcp", "ZZZ", "rro", "BGG"], 0xE0D7C6, ivory, [-0.41, 0.16, 0], (0.24, 0.31)
+            b,
+            ["vrr", "ooo", "rpZ", "por", "Zro", "rro", "BGG"],
+            0xE0D7C6,
+            ivory,
+            [-0.41, 0.16, 0],
+            (0.24, 0.31),
         )
         store(b, 0, w, 5, 0x474039, iron, iron, "", -0.51)
         for i in [0, 1, 2, 3, 4, 5]:
@@ -381,7 +555,13 @@ def south(b):
         cafe(2.07, w, 2.14, 9.67, 2.78, iron, 0x323230, "glass")
     elif k == "S05":
         elevation(
-            b, ["www", "ZZZ", "BBZ", "GcG", "ZZw", "ccc", "mmc"], 0xD8D2C5, ivory, [-0.16, 0, 0], (0.34, 0.31), [1, 2]
+            b,
+            ["www", "ZZZ", "BBZ", "GcG", "ZZw", "ccc", "mmc"],
+            0xD8D2C5,
+            ivory,
+            [-0.16, 0, 0],
+            (0.34, 0.31),
+            [1, 2],
         )
         store(b, 0, w, 5, 0xC3B49D, iron, 0x3E3A39, "", -0.64)
         for i in [1, 2, 4, 5]:
@@ -389,7 +569,12 @@ def south(b):
         shadehouse(0.34, w - 0.16, 0, 3.46, 1.92, 0xB9975F)
     elif k == "S06":
         elevation(
-            b, ["hnp", "ssv", "pgs", "vss", "gsp", "phs", "hup"], 0xE0DCCC, ivory, [0.26, -0.28, 0], (0.39, 0.3)
+            b,
+            ["hnp", "ssv", "pgs", "vss", "gsp", "phs", "hup"],
+            0xE0DCCC,
+            ivory,
+            [0.26, -0.28, 0],
+            (0.39, 0.3),
         )
         store(b, 0, w, 5, 0x857259, iron, 0x2A2D35, "", -0.52, 3)
         sign(0.19, 3.04, 0.711, 5.26, 1.09, 0x202337, "HUKUK")
@@ -397,29 +582,39 @@ def south(b):
         cafe(0.12, w - 0.12, 1.71, 9.43, 2.62, iron, 0x484039, "open")
     elif k == "S07":
         elevation(
-            b, ["vsv", "vsv", "msm", "vsv", "nsv", "nsv", "nsv"], 0xEDE6D6, ivory, [-0.59, 0.11, -0.59], (0.46, 0.25)
+            b,
+            ["vsv", "vsv", "msm", "vsv", "nsv", "nsv", "nsv"],
+            0xEDE6D6,
+            ivory,
+            [-0.59, 0.11, -0.59],
+            (0.46, 0.25),
         )
         store(b, 0, w, 7, ivory, iron, 0x926320, "", -0.43)
-        cafe(0.2, w - 0.45, 1.89, 8.95, 2.71, iron, 0xCEBFA4, "glass", "round")
-        sign(0.42, w - 0.63, 9.092, 0.25, 0.56, 0x3B3639, "CAFE")
+        canvas(b)
         drain(w - 0.19, -0.35, 0.01, h, 0x9C978B)
     elif k == "S08":
-        elevation(b, ["ppp", "pto", "pGG", "rrr", "ruu", "prr", "GGv"], 0xE2D9CD, ivory, [-0.38, 0, 0], (0.32, 0.31))
+        elevation(
+            b, ["ppp", "pto", "pGG", "rrr", "ruu", "prr", "GGv"], 0xE2D9CD, ivory, [-0.38, 0, 0], (0.32, 0.31)
+        )
         store(b, 0, w, 5, 0xABACAD, steel, None, "", -0.43, 0, 0.47)
         sign(0.522, 2.32, 0.029, 2.69, 0.71, 0xB32129, "EV")
         box(-0.06, 0.07, -8, -0.38, 0, h + 0.13, old(0xD9B9AE))
         bar(0.12, -0.07, h - 0.17, 0.14, 0.1, 1.54, steel)
         ac(w - 0.47, 0.023, 9.21)
     elif k == "S09":
-        elevation(b, ["iiZ", "vpp", "rro", "Gii", "vZZ", "tpo", "ggp"], 0xC9BBA9, iron, [0, 0.21, 0], (0.35, 0.38))
+        elevation(
+            b, ["iiZ", "vpp", "rro", "Gii", "vZZ", "tpo", "ggp"], 0xC9BBA9, iron, [0, 0.21, 0], (0.35, 0.38)
+        )
         store(b, 0, w, 6, 0x362F32, iron, 0x282532, "BORA", -0.22)
         sign(0.19, w - 0.19, 0.219, 3.64, 1.25, 0x544039, "", ivory)
         for i in [0, 2, 3]:
             ac(0.61, 0.11, 4.27 + i * 3.08)
     elif k == "S10":
-        elevation(b, ["vGp", "gpi", "tBG", "gpi", "BGG", "pgg", "Ggg"], 0xE0CFAF, ivory, [0, 0.33, 0], (0.28, 0.38))
+        elevation(
+            b, ["vGp", "gpi", "tBG", "gpi", "BGG", "pgg", "Ggg"], 0xE0CFAF, ivory, [0, 0.33, 0], (0.28, 0.38)
+        )
         store(b, 0, w, 6, 0xC3B7AA, steel, iron, "", -0.52)
-        cafe(0.16, w - 0.11, 1.72, 8.63, 2.61, iron, 0x32343B, "screen")
+        cafe(0.16, w - 0.11, 1.72, 6.96, 2.88, iron, 0x32343B, "screen")
     elif k == "S11":
         elevation(
             b,

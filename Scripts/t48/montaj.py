@@ -6,7 +6,6 @@ import re
 import shutil
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 import numpy as np
@@ -18,6 +17,8 @@ src = Path("work/t47")
 raw = W / "tekrar.bgra"
 out = R / "kamera-esli-yan-yana.mp4"
 frame = 1920 * 1080 * 4
+record = W / "tek-cekim.json"
+logfile = W / "final.log"
 
 
 def guard():
@@ -79,6 +80,10 @@ def titles():
 def encode():
     guard()
     R.mkdir(exist_ok=True, parents=True)
+    # The accepted source is one completed, contiguous 1080p take.
+    assert raw.stat().st_size == 1836 * frame
+    check_log()
+    cuts = []
     titles()
     offset = 0
     parts = []
@@ -87,19 +92,6 @@ def encode():
         assert a["bitis"] <= 39.8 or a["baslangic"] >= 42.4
         lag = timing.get(a["pano_id"], {}).get("oyun_one_kare", 0)
         assert lag in [0, 1]
-        target = (offset + n) * frame
-        deadline = time.monotonic() + 1200
-        while not raw.exists() or raw.stat().st_size < target:
-            guard()
-            log = W / "final.log"
-            if log.exists() and (
-                "LogExit: Exiting." in log.read_text(errors="ignore")
-                or "T48 incomplete" in log.read_text(errors="ignore")
-            ):
-                raise RuntimeError("Unreal stopped before shot " + str(i))
-            if time.monotonic() > deadline:
-                raise TimeoutError(i)
-            time.sleep(2)
         left = src / f"sol{i:02}.mp4"
         verify(left, n, 936, 510)
         game = R / f"oyun-aralik-{i:02}.mp4"
@@ -135,6 +127,7 @@ def encode():
             game,
         )
         verify(game, n)
+        cuts.append({"shot": i, "first": offset, "count": n, "lag": lag, "game_sha256": sha(game)})
         part = W / f"yan{i:02}.mp4"
         ff(
             "-f",
@@ -206,6 +199,18 @@ def encode():
     )
     audio = verify(out, 1836)[1]
     assert audio["codec_name"] == "aac" and abs(float(audio["duration"]) - 61.2) < 0.03
+    evidence = {
+        "resolution": [1920, 1080],
+        "fps": 30,
+        "frames": offset,
+        "raw_bytes": raw.stat().st_size,
+        "raw_sha256": sha(raw),
+        "log_sha256": sha(logfile),
+        "track_sha256": sha(W / "tekrar.txt"),
+        "cuts": cuts,
+        "video_sha256": sha(out),
+    }
+    record.write_text(json.dumps(evidence, indent=2) + "\n")
     raw.unlink()
 
 
@@ -244,35 +249,35 @@ def sha(path):
         return hashlib.file_digest(fp, "sha256").hexdigest()
 
 
-def nanite_records(log):
-    """Count the mesh used in the delivered frame, even after a local shot correction."""
+def check_log():
+    log = logfile.read_text(errors="ignore")
+    assert log.count("T47 done steps=2156") == 1 and "T48 incomplete" not in log
+    assert "-ResX=1920 -ResY=1080" in log and "-T47Tekrar -T48Detay" in log
+    assert log.count("T47 step ") == 10
     pattern = r"T48 shot=(\d+) face=(\w+) triangles=(\d+) nanite=(\d+)"
-    records = {(int(i), k): (int(n), int(on)) for i, k, n, on in re.findall(pattern, log)}
-    folder = W / "onarim"
-    if (folder / "uygulanan.json").exists():
-        edits = json.loads((folder / "uygulanan.json").read_text())
-        if edits["mp4"] == sha(out):
-            for cut, item in edits["cuts"].items():
-                i = int(cut)
-                path = folder / f"ek{i}.log"
-                assert sha(path) == item["log"] and sha(R / f"oyun-aralik-{i:02}.mp4") == item["game"]
-                extra = path.read_text(errors="ignore")
-                assert "T47 done steps=" in extra and "T48 incomplete" not in extra
-                counts = {(int(s), k): (int(n), int(on)) for s, k, n, on in re.findall(pattern, extra)}
-                for k in item["faces"]:
-                    assert (i, k) in records and k in faces
-                    records[i, k] = counts[i, k]
+    rows = re.findall(pattern, log)
+    records = {(int(i), k): (int(n), int(on)) for i, k, n, on in rows}
+    assert len(records) == len(rows)
     return records
 
 
 def check():
     guard()
+    info = json.loads(record.read_text())
+    assert info["resolution"] == [1920, 1080] and info["fps"] == 30
+    assert info["frames"] == 1836 and info["raw_bytes"] == 1836 * frame
+    assert info["video_sha256"] == sha(out) and info["log_sha256"] == sha(logfile)
+    assert info["track_sha256"] == sha(W / "tekrar.txt") and len(info["cuts"]) == len(shots)
     both = small(out, "crop=1888:526:16:306,scale=236:66:flags=area", 236, 66)
     assert len(both) == 1836
     result = []
     total = 0
     for i, a in enumerate(shots, 1):
         n = round(a["sure_sn"] * 30)
+        cut = info["cuts"][i - 1]
+        assert (cut["shot"], cut["first"], cut["count"]) == (i, total, n)
+        assert cut["lag"] == timing.get(a["pano_id"], {}).get("oyun_one_kare", 0)
+        assert cut["game_sha256"] == sha(R / f"oyun-aralik-{i:02}.mp4")
         left = small(src / f"sol{i:02}.mp4", "pad=936:526:0:8:#0D0D0D,scale=117:66:flags=area", 117, 66)
         game = small(R / f"oyun-aralik-{i:02}.mp4", "scale=117:66:flags=area", 117, 66)
         panels = both[total : total + n]
@@ -285,9 +290,7 @@ def check():
         total += n
     (W / "panel-kontrol.json").write_text(json.dumps(result))
     print("panel", result)
-    log = (W / "final.log").read_text(errors="ignore")
-    assert "T47 done steps=2156" in log and "T48 incomplete" not in log
-    records = nanite_records(log)
+    records = check_log()
     counts = {}
     seen = set()
     for (shot, k), (n, on) in records.items():
@@ -298,8 +301,9 @@ def check():
         assert int(n) == counts.setdefault(k, int(n))
     assert seen == {(k, s) for k, b in faces.items() for s in b.views}
     assert min(counts.values()) >= 150000
-    assert len(log.split("T47 step ")) == 11
-    assert [line.rsplit(" ", 1)[0] for line in (W / "tekrar.txt").read_text().splitlines()] == replay.plan(False)
+    assert [line.rsplit(" ", 1)[0] for line in (W / "tekrar.txt").read_text().splitlines()] == replay.plan(
+        False
+    )
     (W / "nanite.json").write_text(json.dumps(counts, indent=2))
     print(len(counts), sum(counts.values()), min(counts.values()))
 

@@ -1,12 +1,15 @@
 """Foreground at the recorded street edges. All geometry is non-colliding."""
 
+from itertools import pairwise
 from math import cos, pi, sin
 
+import numpy as np
 from atolye import (
     ac,
     arc,
     bar,
     box,
+    buf,
     cable,
     drain,
     glass,
@@ -27,9 +30,20 @@ from atolye import (
 )
 from olcu import faces, radians
 from sokak import flag, staging
+from yuzey import layout
 
 
 def dock():
+    # Parked in the opening between the two terraces. Camera-facing
+    # headlights alternate with rear lights as on the Pasaport stretch.
+    for x, y, facing, paint in [
+        (-10.86, 4.89, pi, 0xF7F7F3),
+        (-7.54, 4.76, 0.0, 0xD1D5D8),
+        (-4.34, 5.19, pi, 0x2A2A2C),
+        (0.61, 4.99, 0, 0xE7E7E5),
+        (4.06, 4.24, pi, 0x262426),
+    ]:
+        parked(x, y, facing, paint)
     # The curved paving on the office side of Pasaport is laid in two colours.
     box(-57, 109, -2, 19.44, -0.14, 0.063, old(0x978D81))
     box(-57, 109, 10.8, 12.91, 0.045, 0.069, old(0x7E9195))
@@ -57,14 +71,15 @@ def dock():
         line(arc(x, d, 0.55, 0.183, 0.292, n=28), 0.016, tone)
         if j < 31:
             cable(x, d, 0.74, x + 3.42, d, 0.74, 0.37, iron, 0.007)
-    for x in [-35.9, -16.3, 4.76, 27.23, 48.42, 69.48, 90.66]:
+    for x in [-35.9, -16.3, 10.09, 27.23, 48.42, 69.48, 90.66]:
         d = 12.89
-        tube((x, d, 0.071), (x, d, 6.33), 0.092, iron, 16, 0.054)
+        tube((x, d, 0.071), (x, d, 6.1), 0.071, iron, 16, 0.043)
         bar(x, d, 0.069, 0.33, 0.33, 0.17, iron)
         for s, H in [(1, 5.29), (-1, 5.94)]:
             tube((x, d, H), (x, d + s * 1.43, H + 0.13), 0.036, iron)
-            bar(x, d + s * 1.46, H + 0.08, 0.28, 0.55, 0.16, 0x34333B)
-            bar(x, d + s * 1.46, H + 0.056, 0.23, 0.49, 0.04, ivory)
+            y = d + s * 1.46
+            tube((x, y, H + 0.065), (x, y, H + 0.17), 0.25, 0x34333B, 24, 0.157, True)
+            tube((x, y, H + 0.052), (x, y, H + 0.065), 0.226, ivory, 24, cap=True)
     for i in range(56):
         box(i * 3.1 - 57, i * 3.1 - 53.91, 19.25, 19.51, 0.044, 0.133, stone)
 
@@ -83,58 +98,37 @@ def small_details(b):
             for j in range(5):
                 tube((x + j * 0.09, 0.161, 2.62), (x + j * 0.122 + 0.38, 0.17, 3.32), 0.027, 0x2868AF)
     if k == "N07":
-        # Small independent yellow and maroon shop boards at the first junction.
-        sign(0.33, 4.73, 0.42, 2.74, 0.573, 0x622C1A, "CAFE", 0xF3C351)
-        sign(4.74, 7.58, 0.437, 2.74, 0.61, 0x956329, "", ivory)
-        for i in range(3):
-            y = 0.468 + i * 0.013
-            p = [
-                (6.12 + cos(t * pi / 24) * (1.03 - 0.09 * i), y, 3.05 + sin(t * pi / 24) * (0.245 - i * 0.035))
-                for t in range(49)
-            ]
-            line(p, 0.021, 0xFFD34B, 6)
-        for i in range(9):
-            x = 0.039 + i * 1.866
-            bar(x, 0.027, 0.13, 0.114, 0.19, 2.57, 0x6B3224)
-            for j in range(3):
-                bar(x + 0.878, -0.341, 0.25 + j * 0.398, 1.62, 0.671, 0.089, 0x7F4C31)
-                for m in range(4):
-                    bar(
-                        x + 0.28 + m * 0.389,
-                        -0.112,
-                        0.31 + j * 0.398,
-                        0.196,
-                        0.087,
-                        0.221,
-                        rnd.choice((0xF8D899, 0x823623, 0x926D57)),
-                    )
-        for j in (1, 2, 3):
-            ac(w - 2.32, 0.32, 4.26 + 3.04 * j)
-            lip(9.76, w - 1.5, 0.35, 3.4 + 3.04 * j, 0.33, 0.22, 0xC78256)
-        for j in (0, 1, 2):
-            tube((1.16, 0.014, 3.39 + j * 0.139), (w - 0.71, 0.245, 3.49 + j * 0.139), 0.017, iron, 9)
-        # Only the narrow strip seen past the yellow shop, in the same shot.
-        for start, end, face, height in [(w, 36.61, 0xA39484, 17.62), (36.61, 56.9, 0xCDAB92, 18.83)]:
-            box(start, end, -0.39, 0.03, 0.08, height, old(face))
-            for j in range(5):
-                Z = 3.41 + j * (height - 3.39) / 5
-                lip(start, end, 0.014, Z, 0.86, 0.221, 0xE1D8C7)
-                for t in range(6):
-                    x = start + 0.71 + t * (end - start) / 6
-                    bar(x + 0.68, 0.09, Z + 0.49, 1.4, 0.137, 1.81, glass(0x5F5651))
-                    bar(x + 0.68, 0.176, Z + 0.49, 0.061, 0.063, 1.81, 0xB8ADA1)
-                    if t in (1, 3, 4):
-                        bar(x + 0.74, 0.69, Z + 0.18, 2.28, 0.13, 0.81, 0x826454 if j != 2 else 0x667773)
-            bar((start + end) / 2, 0.241, 0.09, end - start, 0.25, 2.72, glass(0x44302B))
-            for j in range(4):
-                a = start + j * (end - start) / 4
-                sign(a, a + (end - start) / 4 - 0.13, 0.58, 2.85, 0.49, (0x7F291C, 0xE6CC90, 0x623D2F, 0x504338)[j])
-            for j in range(9):
-                bar(start + j * (end - start) / 9, 0.42, 0.11, 0.198, 0.24, 2.73, 0x675248)
-        box(56.82, 57.17, -1.41, 12.8, 0, 12.55, old(0x948E86))
-        for j in range(4):
-            for t in range(5):
-                bar(56.79, t * 2.73, 0.64 + j * 3.08, 0.128, 1.42, 1.76, glass(0x536270))
+        # The yellow panels are set into a dark continuous shop fascia.
+        sign(0.1, 10.08, 0.22, 2.72, 0.76, 0x52322B)
+        sign(0.38, 5.88, 0.257, 2.82, 0.54, 0xF6C344, "FIRIN", 0x57341F)
+        for j in range(2):
+            path = arc(7.97, 0.264 + 0.018 * j, 3.08, 1.56 - j * 0.11, 0.326 - j * 0.04)
+            for a, tip in pairwise(path):
+                v = (7.97, a[1], 3.08)
+                quad(tip, a, v, v, [0xAC6A23, 0xFFCC47][j])
+        letters("CAFE", 7.97, 0.31, 2.985, 1.84, 0.21, 0x69371C)
+        for j in range(19):
+            x = j * 2.11
+            bar(x, 0.064, 0.09, 0.119, 0.14, 2.62, 0x7C5142)
+            if j < 5:
+                for row in range(3):
+                    bar(x + 1, -0.044, 0.38 + row * 0.36, 1.89, 0.13, 0.058, 0x9A6335)
+                    for col in range(6):
+                        bar(
+                            x + 0.26 + col * 0.30,
+                            -0.038,
+                            0.44 + row * 0.36,
+                            0.21,
+                            0.112,
+                            0.214,
+                            rnd.choice([0xC99759, 0xECD098, 0xAC6A3F]),
+                        )
+        for j, color in enumerate([0x9B5943, 0xE0C79B, 0x6A4F47, 0x87583E, 0xB29266]):
+            sign(10.12 + j * 6.15, 16.11 + j * 6.15, 0.21, 2.84, 0.51, color)
+        for j in (1, 3):
+            ac(8.67, 0.03, 3.69 + 3.04 * j)
+        for j in range(2):
+            cable(10.1, 0.21, 3.69 + j * 0.18, 31.23, 0.24, 4.27, 0.56)
     if k == "K04Y":
         # Narrow return, with its own projecting blade sign, curtain and backlit display.
         box(-0.33, w + 0.227, 0.011, 0.181, 2.54, 3.31, 0x362E27)
@@ -179,7 +173,13 @@ def small_details(b):
         bar(w * 0.5, -0.43, h + 0.117, w + 0.17, 0.97, 0.186, 0xBE775D)
         for j in range(69):
             x = 0.167 * j
-            tube((x, 0.397, h + 0.05), (x, -0.68, h + 0.35), 0.059, rnd.choice((0xA65037, 0xBF684B, 0xB95E42)), 8)
+            tube(
+                (x, 0.397, h + 0.05),
+                (x, -0.68, h + 0.35),
+                0.059,
+                rnd.choice((0xA65037, 0xBF684B, 0xB95E42)),
+                8,
+            )
         # The visible white side of the return and its short cap.
         box(-0.05, w * 0.71, -2.06, -1.73, h - 0.1, h + 1.24, 0xEEEFE9)
         lip(0.0, w * 0.72, -1.92, h + 1.23, 0.54, 0.167, 0x95543D)
@@ -255,9 +255,18 @@ def small_details(b):
                 )
         sign(0.25, 2.56, 10.24, 1.08, 0.83, 0x443F3D, "CAFE", 0xC6BB8E)
     if k == "S01":
+        # The pale return and narrow edge of the wing directly behind the two flags.
+        box(-11.93, 6.11, -7.18, -6.84, 0.06, 15.97, old(0xDFDDD0))
+        for floor in range(5):
+            z0 = 3.09 * floor + 0.67
+            for x in [-10.63, -7.91, 4.69]:
+                bar(x, -6.75, z0, 1.59, 0.19, 1.79, 0x74787D)
+                bar(x, -6.62, z0, 0.071, 0.11, 1.79, ivory)
+                lip(x - 1.11, x + 1.11, -6.86, z0 - 0.17, 0.48, 0.19, ivory)
+        lip(-11.94, 6.23, -7.11, 15.94, 0.68, 0.28, 0xC7BEAC)
         # The small flag in the middle bay and the taller pole above the cornice.
         for X, Y, Z in [(3.63, 0.81, 6.86), (4.12, -0.17, 10.32)]:
-            tube((X, Y, Z - 0.5), (X, Y, Z + 1.16), 0.021, steel)
+            tube((X, Y, Z - 1.02), (X, Y, Z + 1.16), 0.038, steel)
             for j in range(9):
                 col = 0x3B6094 if j % 2 == 0 else 0xD5D8E1
                 box(X, X + 1.18, Y, Y + 0.009, Z + 0.229 + j * 0.094, Z + 0.323 + j * 0.094, col)
@@ -270,12 +279,12 @@ def small_details(b):
             bar(i * 0.156, 0.17, 0.01, 0.094, 0.04, 9.71, 0x645540)
         staging(2.24, 0.26, 0.03, 11.27, 3)
     if k == "S03":
-        for i in range(5):
-            X = 3.27 + i * 1.94
-            bar(X, 9.81, 0.17, 1.13, 0.052, 0.52, 0x212028)
-            bar(X, 9.84, 0.402, 0.87, 0.021, 0.063, 0xD29C2B)
+        for i in range(4):
+            x = 2.26 + i * 2.81
             for j in range(3):
-                bar(X - 0.39 + j * 0.39, 9.79, 1.28, 0.187, 0.068, 0.73, [0xCC8B28, 0x3F2827, 0x97744D][j])
+                bar(x + 0.29 * j, 4.67, 1.28, 0.194, 0.044, 0.548, [0xCD8D24, 0x352C2C, 0x9B764B][j])
+        for x in [1.11, 4.24, 8.37]:
+            sign(x, x + 2.32, 0.085, 2.54, 0.51, 0xEFB53A, "KAHVE", 0x392C24)
     if k == "K15a":
         # Twin dark fabric blinds, stainless grab rails and printed lower strip.
         for j in range(2):
@@ -321,7 +330,7 @@ def small_details(b):
                     shade(0x817F7B if j % 6 else 0x675F59, rnd.uniform(0.92, 1.02)),
                 )
         palm(17.76, 2.08, 9.43, 0.324)
-        palm(-3.61, 3.52, 8.81, 0.28)
+        palm(-6.48, 3.52, 8.31, 0.21)
         for j in range(2):
             bar(w * 0.31 + 0.72 + j * 0.68, 0.21, 0.71, 0.63, 0.058, 0.44, 0x392D27)
         # Stone blocks below the sills have harder, darker base courses.
@@ -332,9 +341,31 @@ def small_details(b):
         for j in range(3):
             p = 0.06 - j * 0.22
             tube((p, -0.91, 3.44), (p, -0.91, 5.32), 0.032, steel, 10)
+    if k == "S11":
+        # The little facades along the curve are visible beyond the last full corner.
+        for j, (x0, x1, top) in enumerate(
+            [(w, w + 8.12, 21.21), (w + 8.12, w + 20.27, 18.51), (w + 20.27, w + 32.67, 15.79)]
+        ):
+            f = (x1 + x0) * 0.5
+            bar(f, 0.29 * j, 0, x1 - x0, 0.58, top, [0xDBCDBA, 0xC0C2B9, 0xBEB4A2][j])
+            for u in range(3):
+                x = x0 + (u + 0.5) * (x1 - x0) / 3
+                bar(x, 0.29 * j + 0.31, 0.04, (x1 - x0) * 0.301, 0.15, 2.83, 0x393531)
+                for m in range(3, int(top) - 2, 3):
+                    bar(x, 0.29 * j + 0.32, m + 0.87, (x1 - x0) * 0.254, 0.16, 1.76, 0x716D66)
+                    bar(x, 0.29 * j + 0.41, m + 0.38, (x1 - x0) * 0.321, 0.26, 0.56, ivory)
+    if k == "S07":
+        # Rotate only the two end-panel inscriptions towards the museum.
+        offset = len(buf)
+        for i, word in enumerate(["CAFE", "KAHVE", "CAFE"]):
+            letters(word, 0.0, 0.025, 0.27, 1.36, 0.43, 0xE7D4B9)
+            points = np.frombuffer(buf, dtype=layout, offset=offset)["p"]
+            points[:, :, 0], points[:, :, 1] = w - 1.05 + points[:, :, 1], 1.99 + 3.2 * i - points[:, :, 0]
+            del points
+            offset = len(buf)
     if k == "P07":
         # Broken edge of masonry clearly visible next to the scaffold.
-        for i in range(32):
+        for i in range(int(h / 0.46)):
             for j in range(7):
                 x = -0.01 - 0.039 * rnd.random()
                 box(
@@ -350,11 +381,6 @@ def small_details(b):
             x = rnd.uniform(0.2, w * 0.61)
             z = rnd.uniform(3.03, b.height - 0.59)
             bar(x, 0.079, z, rnd.uniform(0.17, 0.67), 0.059, 0.22, rnd.choice([0x684E3F, 0x9C8470, 0x735C54]))
-    if k == "P06":
-        for x in [1.0, 2.66, 4.3, 5.86, 7.53, 9.07, 10.62]:
-            box(x, x + 1.38, 7.76, 7.82, 0.28, 0.81, 0x745343)
-            for i in range(3):
-                bar(x + 0.22 + i * 0.42, 7.85, 0.34, 0.25, 0.069, 0.32, [0xB7A898, 0x717055, 0xE2CD89][i])
 
 
 def returns(b):
@@ -452,9 +478,13 @@ def palm(x, y, h, r):
         drop = rnd.uniform(0.92, 1.87) * factor
         tone = rnd.choice([0x294728, 0x384F28, 0x47562A, 0x5B6230, 0x546929])
 
-        def pt(t, w):
+        def pt(t, w, length=length, d=d, e=e, rise=rise, drop=drop):
             m = length * t
-            return x + d * m + w * e, y + e * m - w * d, h + rise * t * 2 - drop * t * t * 1.49 - abs(w) * 0.84
+            return (
+                x + d * m + w * e,
+                y + e * m - w * d,
+                h + rise * t * 2 - drop * t * t * 1.49 - abs(w) * 0.84,
+            )
 
         for j in range(23):
             p = j / 23
@@ -467,22 +497,51 @@ def palm(x, y, h, r):
 
 def crown(x, y, h, R):
     tube((x, y, 0.04), (x, y, h), 0.176, 0x645244)
-    for j in range(17):
+    # Unequal clusters, with leaf sprays around their silhouette.
+    for j in range(15):
         a = 2.398 * j
-        r = R * rnd.uniform(0.28, 0.92)
-        X = x + r * cos(a)
-        Y = y + r * sin(a)
-        H = h + R * rnd.uniform(-0.46, 0.92)
-        tube((x, y, h * 0.54), (X, Y, H), 0.078, 0x594736, 6, 0.031)
-        for k in range(9):
+        r = R * rnd.uniform(0.19, 0.89)
+        X, Y = x + r * cos(a), y + r * sin(a)
+        H = h + R * (rnd.uniform(0.04, 0.68) - 0.57 * (r / R) ** 2)
+        tube((x, y, h * 0.51), (X, Y, H), 0.066, 0x594736, 7, 0.023)
+        for k in range(6):
             t = 2.393 * k
-            Z = H + rnd.uniform(-0.37, 0.5) * R
-            A = (X + cos(t) * 0.31 * R, Y + sin(t) * 0.31 * R, Z - 0.46 * R)
-            B = (A[0], A[1], Z)
-            C = (A[0], A[1], Z + 0.34 * R)
-            col = rnd.choice([0x324D27, 0x344828, 0x293D1D, 0x3D5225, 0x50632C])
-            tube(A, B, 0.04, shade(col, 0.8), 6, 0.37 * R)
-            tube(B, C, 0.37 * R, col, 6, 0.04)
+            Z = H + rnd.uniform(-0.27, 0.32) * R
+            u, v = X + cos(t) * 0.31 * R, Y + sin(t) * 0.31 * R
+            col = rnd.choice([0x263E22, 0x2C391B, 0x1F3217, 0x263A1B, 0x354820])
+            size = R * rnd.uniform(0.32, 0.48)
+            prev = None
+            for z0, rad in [(-0.91, 0.07), (-0.46, 0.79), (0.17, 1), (0.69, 0.67), (0.99, 0.09)]:
+                ring = []
+                for m in range(8):
+                    ang = m * pi / 4
+                    d = rad * size * rnd.uniform(0.82, 1.18)
+                    ring.append(
+                        (u + cos(ang) * d, v + sin(ang) * d, Z + (z0 + rnd.uniform(-0.13, 0.13)) * size)
+                    )
+                if prev:
+                    for m in range(8):
+                        quad(prev[m - 1], prev[m], ring[m], ring[m - 1], shade(col, rnd.uniform(0.91, 1.08)))
+                prev = ring
+            for m in range(14):
+                phi = m * 2.4
+                dx, dy = cos(phi) * size, sin(phi) * size
+                a1 = (u + dx * 0.87, v + dy * 0.87, Z + size * rnd.uniform(-0.48, 0.71))
+                a2 = (a1[0] + 0.43 * dx, a1[1] + 0.43 * dy, a1[2] + 0.23 * size)
+                b1 = (a1[0] + 0.21 * dx - 0.16 * dy, a1[1] + 0.21 * dy + 0.16 * dx, a1[2] + 0.21 * size)
+                b2 = (a1[0] + 0.21 * dx + 0.11 * dy, a1[1] + 0.21 * dy - 0.11 * dx, a1[2] + 0.07 * size)
+                quad(a1, b2, a2, b1, shade(col, 1.24))
+                quad(a1, b1, a2, b2, col)
+
+
+def parked(x, y, angle, tone):
+    start = len(buf)
+    sedan(0, 2.21, tone)
+    v = np.frombuffer(buf, dtype=layout, offset=start)["p"]
+    cs, sn = cos(angle), sin(angle)
+    X, Y = v[:, :, 0].copy(), v[:, :, 1].copy()
+    v[:, :, 0] = x + X * cs - Y * sn
+    v[:, :, 1] = y + X * sn + Y * cs
 
 
 def square_ground(i):
@@ -510,17 +569,30 @@ def square_ground(i):
         for x in [4.36, 6.27]:
             tube((x, -16.56, 0.13), (x, -16.56, 10.5), 0.045, steel)
             tube((x, -16.56, 0.13), (x, -16.56, 0.33), 0.126, steel)
-        for k in range(59):
-            x = -26 + k * 0.39
-            bar(x, -13.23, 0.174, 0.39, 0.53, 0.19, rnd.choice([0x902039, 0xAB2141, 0x922636]))
+        for k in range(121):
+            x = -18.2 + k * 0.19
+            y = -22.24 + (x + 7.5) ** 2 * 0.027
+            bar(x, y, 0.174, 0.21, 0.76, 0.177, 0x3A5B21)
+            for j in range(9):
+                u = x + rnd.uniform(-0.09, 0.09)
+                v = y + rnd.uniform(-0.37, 0.37)
+                tube(
+                    (u, v, 0.309),
+                    (u, v, rnd.uniform(0.38, 0.54)),
+                    0.035,
+                    rnd.choice([0x9E1833, 0xDA2253, 0x982444]),
+                    5,
+                    0.081,
+                    True,
+                )
 
     for key, b in faces.items():
         if not key.startswith("C") or i not in b.views:
             continue
-        yaw, d, l, r, s = b.views[i]
+        yaw, d, l, r, _ = b.views[i]
         angle = radians(yaw - n)
 
-        def at(t, a):
+        def at(t, a, d=d, angle=angle):
             return ((d - a) * sin(angle) + t * cos(angle), -(d - a) * cos(angle) + t * sin(angle))
 
         if key in ("C02", "C03", "C06", "C07", "C08", "C01", "C04"):
@@ -528,22 +600,40 @@ def square_ground(i):
             for j in range(count):
                 x, y = at(l + (r - l) * (j + 0.46) / count, rnd.uniform(5, 9))
                 if key in ("C04", "C01", "C07", "C06"):
-                    crown(x, y, 4.63 if i == 9 else 5.46, 2.46 if i == 9 else 3.21)
+                    crown(x, y, 3.86 if key == "C01" else 4.63, 2.19 if key == "C01" else 2.61)
                 elif key in ("C02", "C03", "C08") or j % 2:
-                    palm(x, y, rnd.uniform(8.6, 12.3), 0.31)
+                    palm(x, y, rnd.uniform(12.5, 16.2) if i == 8 else rnd.uniform(7.1, 10.2), 0.31)
+            if key in ("C01", "C02", "C03", "C04", "C06", "C07", "C08"):
+                tones = [0xA32C27, 0xDCD9CD, 0xA9B0BA, 0xDDDACC, 0x4D494B, 0xD3D2CF, 0xB33231]
+                for j in range(int((r - l) / 5.69)):
+                    x, y = at(l + 2.67 + j * 5.69, 13.2)
+                    parked(x, y, angle + pi * 0.5, tones[(j + len(key) + i) % len(tones)])
+            if key == "C01" and i == 8:
+                for t in (0.47, 1.099):
+                    x, y = at(l + (r - l) * t, 19.12)
+                    palm(x, y, 16.27, 0.335)
+            if key == "C07" and i == 8:
+                for t in (0.51, 0.73, 0.91):
+                    x, y = at(l + (r - l) * t, 10.71)
+                    crown(x, y, 7.87, 3.21)
             if key in ("C04", "C07"):
                 for j in range(2):
                     x, y = at(l + (r - l) * (0.3 + 0.53 * j), 11.63)
                     palm(x, y, 10.9 + j, 0.32)
+    # The overlapping plane trees seen below the shadow side of the hotel.
+    if i == 8:
+        for a in [238.1, 239.6, 240.9]:
+            phi = radians(a - n)
+            crown(55.1 * sin(phi), -55.1 * cos(phi), 8.85, 3.88)
     # Low hedges beneath the hotel, between the tower and the square.
     d = 52 if i == 8 else 68
     for j in range(19):
         a = radians(162 + j * 3.98 - n)
         x = d * sin(a)
         y = -d * cos(a)
-        bar(x, y, 0.02, 4.94, 3.93, 1.33, 0x3C4925)
+        bar(x, y, 0.02, 4.94, 3.93, 0.58, 0x3C4925)
         if j % 2 == 0 or 8 <= j <= 14:
-            crown(x, y, 3.16 if i == 9 else 3.53, 2.19 if i == 9 else 2.86)
+            crown(x, y, 3.59 if i == 9 else 3.67, 2.36 if i == 9 else 2.49)
         if j % 5 == 2:
             palm(x + 1.18, y + 0.57, 10.09, 0.32)
     return n
@@ -564,11 +654,217 @@ def jetty(b):
                 bar(-53 + j * 3, 0.56, 0, 0.23, 0.23, 2.81, 0x716146)
 
 
+def sedan(x, y, paint):
+    # Parked facing the viewer. Cross sections follow bonnet, glass and roof.
+    dark = 0x292833
+    chrome = 0xD0D1D3
+    shell = [
+        (-4.41, 0.78, 0.72, 0.66),
+        (-4.31, 0.89, 0.87, 0.81),
+        (-3.71, 0.94, 0.91, 0.87),
+        (-2.98, 0.93, 1.42, 0.89),
+        (-2.65, 0.92, 1.47, 0.91),
+        (-1.99, 0.92, 1.44, 0.89),
+        (-1.83, 0.92, 1.39, 0.87),
+        (-1.11, 0.926, 0.91, 0.85),
+        (-0.39, 0.912, 0.82, 0.76),
+        (-0.094, 0.88, 0.76, 0.68),
+        (0.0, 0.79, 0.69, 0.63),
+    ]
+
+    def section(d, w, roof, hood):
+        return [
+            (x + a * w, y + d, z)
+            for a, z in [
+                (-0.92, 0.28),
+                (-1, 0.54),
+                (-0.973, hood),
+                (-0.91, hood + 0.024),
+                (-0.77, roof - 0.042),
+                (-0.66, roof),
+                (0, roof + 0.017),
+                (0.66, roof),
+                (0.77, roof - 0.042),
+                (0.91, hood + 0.024),
+                (0.973, hood),
+                (1, 0.54),
+                (0.92, 0.28),
+            ]
+        ]
+
+    for j, (a, b) in enumerate(pairwise(shell)):
+        u, v = section(*a), section(*b)
+        for k in range(len(u) - 1):
+            color = shade(paint, 0.71 if k in (0, 11) else 1.0)
+            if 2 <= j <= 6 and k in (3, 8) or j in (2, 6) and 4 <= k <= 7:
+                color = glass(0x3C414A)
+            quad(u[k], u[k + 1], v[k + 1], v[k], color)
+        if 2 <= j <= 6:
+            for k in [3, 4, 8, 9]:
+                tube(u[k], v[k], 0.013, chrome, 8)
+    bar(x, y - 0.18, 0.289, 1.59, 0.36, 0.39, paint)
+    bar(x, y - 4.31, 0.31, 1.59, 0.19, 0.42, paint)
+    bar(x, y - 4.412, 0.28, 1.59, 0.092, 0.099, shade(dark, 0.73))
+    bar(x, y - 4.421, 0.409, 1.55, 0.092, 0.039, chrome)
+    bar(x, y - 4.418, 0.462, 0.662, 0.038, 0.17, dark)
+    bar(x, y - 4.44, 0.487, 0.486, 0.026, 0.126, 0xCECCB8)
+    for side in (-1, 1):
+        bar(x + side * 0.605, y - 4.411, 0.55, 0.376, 0.061, 0.181, 0x962223)
+        bar(x + side * 0.585, y - 4.446, 0.641, 0.29, 0.015, 0.049, 0xEB7A5C)
+        bar(x + side * 0.545, y - 4.449, 0.561, 0.214, 0.017, 0.053, 0xC6C9CB)
+        bar(x + side * 0.83, y - 4.275, 0.572, 0.075, 0.197, 0.146, 0x8B2523)
+        tube((x + side * 0.941, y - 3.14, 0.31), (x + side * 0.941, y - 1.28, 0.31), 0.034, chrome, 8)
+        for d in (-3.14, -2.21, -1.32):
+            tube((x + side * 0.932, y + d, 0.36), (x + side * 0.891, y + d, 0.87), 0.012, dark, 6)
+    box(x - 0.84, x + 0.84, y - 4.04, y - 0.14, 0.105, 0.173, 0x292627)
+    bar(x, y + 0.01, 0.425, 0.76, 0.05, 0.243, dark)
+    for k in range(5):
+        bar(x, y + 0.039, 0.438 + 0.05 * k, 0.74, 0.016, 0.014, chrome)
+    bar(x, y + 0.015, 0.31, 1.64, 0.103, 0.035, chrome)
+    bar(x, y + 0.044, 0.285, 0.48, 0.047, 0.121, 0xB4AB96)
+    for sign0 in [-1, 1]:
+        for off, r in [(0.489, 0.092), (0.714, 0.123)]:
+            a = x + sign0 * off
+            tube((a, y - 0.096, 0.569), (a, y + 0.043, 0.577), r + 0.022, dark, 20, cap=True)
+            tube((a, y + 0.043, 0.577), (a, y + 0.048, 0.58), r, glass(0xC3CCD0), 20, cap=True)
+        for d in [-0.86, -3.57]:
+            a = x + sign0 * 0.949
+            for j, (r, color) in enumerate(
+                [(0.312, 0x16161B), (0.212, 0xA9A9A9), (0.167, 0x515051), (0.078, chrome)]
+            ):
+                tube(
+                    (a - sign0 * 0.17, y + d, 0.398),
+                    (a + sign0 * 0.009 * j, y + d, 0.398),
+                    r,
+                    color,
+                    22,
+                    cap=True,
+                )
+            for cs, sn in [(cos(j * pi / 4), sin(j * pi / 4)) for j in range(8)]:
+                tube(
+                    (a + sign0 * 0.022, y + d, 0.398),
+                    (a + sign0 * 0.022, y + d + 0.166 * cs, 0.398 + 0.166 * sn),
+                    0.017,
+                    chrome,
+                    7,
+                )
+        for d in [-1.11, -2.46, -3.56]:
+            a = x + sign0 * 0.861
+            tube(
+                (a, y + d, 0.92),
+                (x + sign0 * 0.695, y + d + (0.63 if d < -3 else -0.72 if d > -1.5 else 0), 1.39),
+                0.037,
+                paint,
+            )
+        bar(x + sign0 * 0.958, y - 1.45, 0.914, 0.211, 0.137, 0.098, paint)
+        for d in [-2.23, -3.25]:
+            bar(x + sign0 * 0.91, y + d, 0.741, 0.039, 0.174, 0.04, chrome)
+
+
+def alley():
+    # Matching the paving angle to both walls leaves a continuous sightline.
+    box(-5.1, 4.4, -128, -44, 0, 0.056, old(0xB7AB96))
+    sedan(-3.28, -16.61, 0xABB3BE)
+    sedan(-3.24, -21.17, 0x8C94A1)
+    sedan(1.02, -40.32, 0x373432)
+    sedan(-0.04, -63.12, 0xEFB446)
+    # The apartment at the distant bend ends to the left of the vanishing point.
+    box(-17.9, -0.71, -119, -118, 0, 11.44, 0xDED8CC)
+    for j in range(6):
+        for k in range(4):
+            bar(-16.6 + j * 2.79, -117.89, 0.73 + 2.63 * k, 1.42, 0.24, 1.54, 0x8A8E93)
+    for side, begin, end, height, color in [
+        (1, 31.7, 42.7, 22.2, 0xEAE6DE),
+        (1, 42.7, 60.1, 16.35, 0xA28A75),
+        (1, 60.1, 96.1, 17.16, 0xBAAB97),
+        (-1, 68.57, 99.92, 13.14, 0xCEA98E),
+    ]:
+        x = 3.77 if side > 0 else -4.65
+        bar(x + side * 0.23, -(begin + end) * 0.5, 0, 0.46, end - begin, height, color)
+        n = round((end - begin) / 2.64)
+        for j in range(n):
+            y = -begin - (j + 0.5) * (end - begin) / n
+            bar(x - side * 0.042, y, 0.16, 0.087, 2.37, 2.52, 0x392F2F)
+            bar(x - side * 0.087, y, 2.69, 0.21, 2.48, 0.43, 0x8A5432 if j % 2 else 0x734B35)
+            for k in range(int((height - 3.1) / 3.03)):
+                bar(x - side * 0.021, y, 3.86 + k * 3.03, 0.059, 1.43, 1.39, 0x817770)
+                bar(x - side * 0.049, y, 3.86 + k * 3.03, 0.066, 0.09, 1.39, ivory)
+        for k in range(int((height - 2.6) / 3.03)):
+            bar(x, -(begin + end) * 0.5, 3.17 + k * 3.03, 0.166, end - begin, 0.123, ivory)
+    # Colour blocks on the far return, visible through the narrow gap.
+    bar(3.0, -41.14, 3.24, 0.06, 5.81, 14.61, 0x704236)
+    for j, col in enumerate([0xBA4A29, 0x448460, 0xC89428, 0xD9B549]):
+        bar(2.95, -41.25 - 0.66 * cos(j * 2.67), 4.72 + 3.14 * j, 0.061, 3.87, 2.74, col)
+
+
+def passage(shot, west, east):
+    # Only the strips visible between the two near returns. Continue the
+    # paving beyond the old block, leaving the sightline down the lane open.
+    near, far, west_h, east_h = {
+        3: (35.65, 35.61, 15.24, 19.17),
+        4: (28.66, 36.61, 20.1, 17.97),
+        5: (29.01, 30.12, 19.64, 21.31),
+        6: (16.93, 31.26, 12.41, 16.89),
+    }[shot]
+    box(west - 1.1, east + 1.1, -125, -44.97, 0, 0.097, old(0x807672))
+    for side, edge, first, h0 in [(-1, west, near, west_h), (1, east, far, east_h)]:
+        for m, (begin, end, h) in enumerate(
+            [(first, 48.6, h0), (48.6, 67.28, h0 - 4.8), (67.28, 99.71, 14.41)]
+        ):
+            x = edge + side * (0.11 if m == 0 else -0.69 if m == 1 else -0.15)
+            tint = [0xD6CDBD, 0xC2A384, 0xC0BAA7, 0xAAA6A0, 0xBEAE9E][(shot + side + m) % 5]
+            bar(x + side * 0.48, -(begin + end) * 0.5, 0, 0.96, end - begin, h, old(tint))
+            n = round((end - begin) / 2.9)
+            step = (end - begin) / n
+            for j in range(n):
+                y = -begin - (j + 0.5) * step
+                bar(x - side * 0.081, y, 0.11, 0.21, step - 0.16, 2.61, 0x453C39)
+                bar(
+                    x - side * 0.19,
+                    y,
+                    2.71,
+                    0.47,
+                    step - 0.013,
+                    0.61,
+                    [0x403731, 0x714E47, 0xB58F64][(j // 3 + m) % 3],
+                )
+                for i in range(round((h - 3.4) / 3.05)):
+                    z = 4.07 + i * 3.05
+                    bar(x - side * 0.029, y, z, 0.064, 1.56, 1.69, 0x73757C if j % 3 else 0x685849)
+                    bar(x - side * 0.071, y, z, 0.089, 0.08, 1.7, ivory)
+                    bar(x - side * 0.093, y, z - 0.122, 0.244, 1.74, 0.128, ivory)
+                    if (i + j) % 4 == 1:
+                        bar(x - side * 0.183, y - 1.03, z - 0.257, 0.42, 0.66, 0.55, 0xB8B1A5)
+            for i in range(round((h - 3.4) / 3.05)):
+                bar(x, -(begin + end) * 0.5, 3.39 + i * 3.05, 0.258, end - begin, 0.217, ivory)
+            if m == 0:
+                for j in range(4):
+                    y = -begin - 2.03 - 3.31 * j
+                    bar(
+                        x - side * 0.51,
+                        y,
+                        2.27,
+                        0.89,
+                        0.103,
+                        0.69,
+                        [0x462F24, 0xF1E7D4, 0xBBA064, 0x743525][j],
+                    )
+    if shot == 6:
+        sedan(1.67, -22.35, 0xD6D7D6)
+    if shot == 3:
+        sedan(0.58, -52.8, 0xB1B0AC)
+    # The pale building at the far bend occupies only a few pixels.
+    bar((west + east) * 0.5, -122, 0, 13.32, 0.75, 11.39, 0xDBD6C7)
+    for i in range(4):
+        for j in range(4):
+            bar(west - 1.75 + 3.01 * i, -121.58, 0.71 + j * 2.85, 1.83, 0.144, 1.46, 0x939798)
+
+
 def threshold(shot):
     # Local paving extends from the shop thresholds to the turning point in
     # the film. It has no navigation data, physical material or colliders.
     yaw, left, right, a, b = {
-        1: (-175, -6.1, -1.85, -7.9, -0.3),
+        1: (-184.7, -3.29, 2.04, -4.1, 3.18),
         3: (-177, -0.94, 2.98, -2.1, 4.55),
         4: (-179, -1.25, 3.12, -4.48, 6.72),
         5: (-179, -5.28, -0.23, -6.32, 0.58),
@@ -576,9 +872,9 @@ def threshold(shot):
     }[shot]
     # No curb cuts in the large-format walking street.
     walk = shot == 5
-    start = -5.5 if shot in (3, 4) else -2.61
+    start = -5.5 if shot in (3, 4) else (-4.65 if shot == 1 else -2.61)
     box(a - 1.14, b + 0.91, -45, start, 0.005, 0.054, old(0x524E48))
-    n = 9 if walk else 17
+    n = 9 if walk else 22 if shot == 1 else 17
     step = (right - left) / n
     length = 0.65 if walk else 0.198
     for j in range(int((45 + start) / length)):
@@ -586,7 +882,9 @@ def threshold(shot):
         for k in range(n):
             x = left + step * k
             z = rnd.uniform(0.061, 0.078)
-            col = shade(old(0x847D76 if walk else 0x78716B), rnd.uniform(0.77, 1.18))
+            col = shade(
+                old(0x847D76 if walk else 0xA49785 if shot == 1 else 0x78716B), rnd.uniform(0.77, 1.18)
+            )
             box(x + 0.003, x + step - 0.004, y - length + 0.007, y - 0.001, 0.04, z, col)
     for m, (x, X) in enumerate([(a - 0.83, left), (right, b + 0.91)]):
         for j in range(69):
@@ -605,34 +903,58 @@ def threshold(shot):
         if not walk:
             x = right + 0.21 if m else left - 0.21
             for k in range(18):
+                if shot == 6 and (k < 5 or m) or shot == 1 and (m or k < 3 or 5 < k < 11):
+                    continue
                 y = start - 0.58 - k * 1.97
                 col = 0x1A3F8A if shot != 6 else 0x972F23
                 tube((x, y, 0.146), (x, y, 0.89), 0.061, col, 12, cap=True)
                 tube((x, y, 0.146), (x, y, 0.204), 0.106, col, 12)
                 tube((x, y, 0.755), (x, y, 0.799), 0.063, 0xD7D7D7, 12)
                 tube((x, y, 0.827), (x, y, 0.855), 0.064, 0xBD6251, 12)
+    if shot != 1:
+        passage(shot, a, b)
     if shot == 1:
-        box(-1.51, 12.45, -23, -3.73, 0.037, 0.121, old(0x877765))
-        for j in range(51):
-            x = rnd.uniform(-1.21, 4.81)
-            y = rnd.uniform(-13.42, -8.58)
+        alley()
+        box(2.99, 15.9, -23, -3.73, 0.037, 0.121, old(0x947F69))
+        for x, y in [(-2.89, -11.83), (-2.49, -12.61), (-2.22, -13.82)]:
+            tube((x, y, 0.11), (x - 0.074, y, 0.936), 0.065, 0x293A89, 14, cap=True)
+            tube((x - 0.065, y, 0.82), (x - 0.069, y, 0.867), 0.067, ivory, 14)
+            tube((x - 0.071, y, 0.89), (x - 0.074, y, 0.917), 0.068, 0xB74838, 14)
+        for x, y in [(5.32, -2.64), (7.18, -2.22)]:
+            tube((x, y, 0.045), (x + 0.093, y, 0.83), 0.023, 0xAC6C1C, 12)
+            for j in range(3):
+                tube(
+                    (x + 0.03 * j, y, 0.21 + j * 0.23),
+                    (x + 0.03 * j + 0.01, y, 0.27 + j * 0.23),
+                    0.024,
+                    ivory,
+                    10,
+                )
+        tube((5.41, -2.64, 0.82), (7.27, -2.22, 0.82), 0.037, 0xD09947)
+        for j in range(405):
+            x = rnd.uniform(2.21, 5.11)
+            y = rnd.uniform(-11.42, -5.74)
             tube(
                 (x, y, 0.114),
-                (x + 0.06, y, rnd.uniform(0.159, 0.51)),
-                rnd.uniform(0.09, 0.32),
-                shade(old(0x857460), rnd.uniform(0.71, 1.26)),
+                (x + 0.06, y, rnd.uniform(0.171, 0.382)),
+                rnd.uniform(0.04, 0.197),
+                shade(old(0xAA9276), rnd.uniform(0.71, 1.26)),
                 6,
                 0.05,
                 True,
             )
+        for j in range(17):
+            y = -11.11 - j * 0.459
+            bar(2.91, y, 0.13, 0.144, 0.456, rnd.uniform(1.29, 1.54), old(0xB6916C))
+            bar(2.82, y, 1.24, 0.046, 0.051, 0.44, steel)
         for j in range(5):
-            x = 7.71 + j * 0.59
+            x = 9.93 + j * 0.59
             for k in range(5):
                 bar(x, -8.35, 0.127 + k * 0.135, 0.093, 0.09, 0.135, 0xDBC850 if k % 2 == 0 else 0x806962)
-        for x in [-1.13, 13.74]:
+        for x in [3.7, 15.86]:
             bar(x, -16.9, 0.12, 0.54, 0.54, 0.78, 0x67564A)
     if shot == 3:
-        for x, y in [(16.37, -10.67), (22.28, -10.29), (31.87, -10.14), (39.73, -10.42)]:
+        for x, y in [(16.92, -10.67), (27.07, -10.29), (41.1, -10.14), (54.1, -10.42)]:
             palm(x, y, 9.86, 0.26)
         for x, y in [(15.9, -9.4), (18.2, -9.4)]:
             palm(x, y, 1.31, 0.184)
@@ -646,14 +968,17 @@ def threshold(shot):
         for i in range(3):
             bar(4.56, -8.63, 2.48 + i * 0.213, 0.69, 0.074, 0.192, 0x1F4394)
     elif shot == 4:
+        palm(16.26, -10.6, 10.88, 0.253)
         for x, y in [(9.6, -11), (12.7, -10.92), (17.42, -11.09)]:
             palm(x, y, 1.61, 0.194)
     elif shot == 5:
+        for x, y in [(25.47, -11.32), (37.7, -11.31), (49.12, -11.25)]:
+            palm(x, y, 9.94, 0.234)
         for X in [-5.55, -3.29, -1.06]:
             for j in range(13):
                 bar(X, -3.71 - j * 0.53, 0.081, 0.55, 0.481, 0.004, 0x867566)
     elif shot == 6:
-        palm(9.73, -10.72, 9.44, 0.31)
+        palm(9.0, -13.7, 9.91, 0.246)
         palm(18.96, -10.33, 9.82, 0.31)
         palm(-21.26, -10.82, 11.21, 0.28)
         for j in range(3):
