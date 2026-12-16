@@ -1,5 +1,24 @@
 #include "SemtTen.h"
 
+void USemtTen::Gecis(bool Yeni,bool Kaciyor,int Klip,float Dt)
+{
+ const bool Cikis=Kaciyordu && !Kaciyor;
+ const bool Degisti=Klip!=SonKlip && (Klip==1 || SonKlip==1 || Kaciyor);
+ if(Yeni)Onceki.Reset();
+ else if(Cikis || (Degisti && Onceki.IsEmpty()))
+ {
+  // Capture the last displayed pose before SetPosition changes the sequence.
+  Onceki.Reset();
+  Onceki.Append(GetComponentSpaceTransforms());
+  Sure=Cikis?.36f:.14f;
+  Zaman=0;
+ }
+ Kaciyordu=Kaciyor;
+ SonKlip=Klip;
+ Zaman+=Dt;
+ if(Zaman>=Sure)Onceki.Reset();
+}
+
 void USemtTen::FinalizeBoneTransform()
 {
  if(GetSkeletalMeshAsset() && !IsSimulatingPhysics("pelvis") && !GetEditableComponentSpaceTransforms().IsEmpty())
@@ -68,6 +87,15 @@ void USemtTen::FinalizeBoneTransform()
    {
     if(Yudum>0)Sol(Bas.GetLocation()+FVector(10,-9,-7),Yudum);
     if(Anlat>0)Sag({31,30,116+Selam*9},Anlat);
+   }
+   if(Onceki.Num()==T.Num())
+   {
+    const float Pay=FMath::SmoothStep(0.f,Sure,Zaman);
+    for(int I=0;I<T.Num();++I)
+    {
+     const FTransform Son=T[I];
+     T[I].Blend(Onceki[I],Son,Pay);
+    }
    }
   }
  }

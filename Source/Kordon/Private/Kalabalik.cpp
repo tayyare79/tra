@@ -285,7 +285,7 @@ void AKuryeSokak::Yuru(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
   }
  }
  const bool Dur=Y.Tur==1 || Y.Tur==2;
-	if(!Dur)Y.Evre=FMath::Frac(Y.Evre+Dt*Y.Hiz/128);
+	if(!Dur && !bKordon)Y.Evre=FMath::Frac(Y.Evre+Dt*Y.Hiz/128);
 	float Hedef=Dur?35*FMath::Sin(Id*4.3):90*Y.Yon;
 	if(Y.Es>=0)Hedef=(Yayalar[Y.Es].P-Y.P).Rotation().Yaw;
 	Y.Aci=FMath::FixedTurn(Y.Aci,Hedef,Dt*240);
@@ -322,7 +322,13 @@ void AKuryeSokak::Yuru(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
 	N.X+=Y.Ofset;
  if(!Dur)N.X+=21*FMath::Sin(Y.Saat*.52+Id*2.41);
  N.X=FMath::Clamp(N.X,Yol(N.Y)+(N.Y<-23500?545.:810.),Kiyi(N.Y)-75.);
- Y.P=AdimAt(Id,N,Dt,208,false);
+ // Through walkers use the apron behind the last queue slot, not the gate opening.
+ const double Iskele=FMath::Abs(N.Y+12800);
+ if(Iskele<1700)N.X=FMath::Min(N.X,6370.+FMath::Max(0.,Iskele-560.)*.86);
+ // Recover the walking pace gradually before reversing onto the promenade.
+ const float Gecis=FMath::SmoothStep(.18f,.65f,Y.Dinlen);
+ const float Sinir=208.f-182.f*Gecis;
+ Y.P=AdimAt(Id,N,Dt,Sinir,false);
 }
 
 bool AKuryeSokak::Yakinda(FYaya& Y,FVector P,float Dt)
@@ -378,11 +384,16 @@ bool AKuryeSokak::Yakinda(FYaya& Y,FVector P,float Dt)
  const float Tepki=Y.Kacis-A.Gecikme;
  const bool Kacti=Y.Kacis>=0 && Tepki>0;
  const bool Geri=Kacti && A.TepkiNo==0 && Tepki<.4f;
- const int Clip=Y.Eve?0:Y.Yumruk>=0?(Y.Tip%2?16:15):Y.Sinir>=0?(Y.Sinir<.54?13:Bellek.Saldir?14:1):Kacti?(Geri?0:7):
+ int Clip=Y.Eve?0:Y.Yumruk>=0?(Y.Tip%2?16:15):Y.Sinir>=0?(Y.Sinir<.54?13:Bellek.Saldir?14:1):Kacti?(Geri?0:7):
   Irkil?3:A.Rol==EGun::Kosu && Y.Tur==0?7:A.Rol==EGun::Bisiklet?3:
   A.Rol==EGun::Masa && Y.Tur==3?(A.Parca==0?17:3):Y.Etkinlik==5?10:Y.Etkinlik==6?0:Y.Etkinlik?(Y.Etkinlik==1?8:9):
   Y.Tur==3 && Y.P.X>0?17+Y.Tip%2:Y.Tur==5?5:Y.Tur<=3?Y.Tur:0;
-	const float T=Clip==15 || Clip==16?FMath::Clamp(Y.Yumruk/.89f,0.f,1.f):Clip==14?Y.Evre:Clip==13?Y.Sinir/.54f:Geri?1.f-FMath::Frac(Tepki*1.7f+Y.Evre):
+	const bool Durakla=A.YavasSure>=.08f && (Clip==0 || Clip==5 || Clip==7);
+ if(Durakla)Clip=1;
+#if WITH_EDITOR
+ A.Klip=Y.bDusme?-1:Clip;
+#endif
+ const float T=Clip==15 || Clip==16?FMath::Clamp(Y.Yumruk/.89f,0.f,1.f):Clip==14?Y.Evre:Clip==13?Y.Sinir/.54f:Geri?1.f-FMath::Frac(Tepki*1.7f+Y.Evre):
   Clip==7?(!Kacti?Y.Evre:FMath::Frac(Tepki*(1.91f+.11f*A.TepkiNo)+Y.Evre+.173f*Y.Tip)):Clip && Clip!=5?FMath::Frac(Y.Saat/(5.7+Y.Tip*.51)+Y.Evre):Y.Evre;
 	if(!Y.bDusme)
 	{
@@ -390,7 +401,8 @@ bool AKuryeSokak::Yakinda(FYaya& Y,FVector P,float Dt)
   const FVector EsikOfset=!Esikte?FVector::ZeroVector:
    A.Rol==EGun::Dukkan?-A.Eksen*(51*(1-A.Oran)):
    A.Rol==EGun::Araba?FRotator(0,A.Donus,0).RotateVector(FVector(47,-FMath::Sign(A.Parca)*47,0)*(1-A.Oran)):FVector::ZeroVector;
-  C->SetWorldTransform(FTransform(FRotator(0,Y.Aci,0),Y.P+EsikOfset,FVector(Y.Boy)),false,nullptr,ETeleportType::TeleportPhysics);
+  CastChecked<USemtTen>(C)->Gecis(Yeni,Kacti,Clip,Dt);
+  C->SetWorldTransform(FTransform(FRotator(0,A.GorunenAci,0),Y.P+EsikOfset,FVector(Y.Boy)),false,nullptr,ETeleportType::TeleportPhysics);
 		C->SetPosition(Hareket[Y.Tip]->GetPlayLength()*(31*Clip+T*30)/588.f,false);
   GunPoz(Y,A,int(&Y-Yayalar.GetData()),Dt);
   if(Yeni)C->RefreshBoneTransforms();

@@ -158,7 +158,9 @@ FVector AKuryeSokak::AdimAt(int Id,FVector Hedef,float Dt,float Hiz,bool Kaciyor
  }
  // Keep room for opposing strides, including baked walking poses.
  // A return to a chair has to fit the original space between seats.
- const bool Genis=!Y.Eve && Y.Sinir<0 && (!Kaciyor || A.KalabalikKorna);
+ const bool Turnike=Y.P.X>6160 && Y.P.X<7330 && FMath::Abs(Y.P.Y+12800)<610;
+ const bool Bekleme=A.Sira>=0 || Turnike || Y.Tur==1 || Y.Tur==2;
+ const bool Genis=!Y.Eve && Y.Sinir<0 && (Kaciyor?A.KalabalikKorna:!Bekleme);
  const double OmuzPayi=Genis?(Kaciyor?93.:90.):53.;
  const double Simdi=Alan(Id,Y.P,0);
  const bool MotorVar=!Kaciyor && (Y.Kisi.IsValid() || Y.SokakNo>=0 || A.Rol>=EGun::Vitrin) &&

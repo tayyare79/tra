@@ -201,27 +201,36 @@ void AKuryeSokak::Canlilar(FYaya& Y,FVector P,float Dt,AKuryeMotor* Motor)
  }
  auto* C=Y.Dost;
  FVector L=Y.P;
+ double Yon=Y.Aci;
  if(!Cocuk)
  {
-  const FRotator R(0,Y.Aci,0);
-  L+=R.RotateVector(Oturuyor?FVector(12,95,0):FVector(25,79,0));
-  if(!Oturuyor)
+  const int Id=int(&Y-Yayalar.GetData());
+  const double Bak=Zihin[Id].GorunenAci;
+  const bool Yeni=Y.DostKlip<0;
+  const FVector Son=C->GetComponentLocation();
+  // Move on an arc about the handler. A chord between two safe targets
+  // could cut through a stride when the handler turns after a sprint.
+  const double Hedef=Bak+(Oturuyor?90.:-83.);
+  const double Eski=Yeni?Hedef:(Son-Y.P).Rotation().Yaw;
+  const double Pay=158.;
+  const double Sinir=Yeni?180.:Dt*128.;
+  double En=1e10;
+  for(int S:{0,1,-1,2,-2,3,-3,4,-4,5,-5,6})
   {
-   const int Id=int(&Y-Yayalar.GetData());
-   const FVector Son=Y.DostKlip!=-1?C->GetComponentLocation():L;
-   double En=1e10;
-   for(auto Yon:{FVector(25,79,0),FVector(-43,65,0),FVector(-82,24,0),FVector(-75,-38,0),FVector(-24,-82,0),FVector(41,-74,0)})
-   {
-    FVector Q=Y.P+R.RotateVector(Yon);
-    if(!Acik(Q,true) || !GecitBos(Q,Id))continue;
-    double Fark=FVector::Dist2D(Q,Son)+.34*FVector::Dist2D(Q,L)+FMath::Max(0.,92-Alan(Id,Q,.12))*6;
-    if(FVector::Dist2D(Q,FMath::ClosestPointOnSegment(Q,MotorArka,MotorOn))<110)Fark+=315;
-    if(Fark<En){En=Fark;L=Q;}
-   }
+   const double Ac=Hedef+S*30.;
+   const FVector U=FRotator(0,Ac,0).Vector();
+   const FVector Q=Y.P+U*Pay;
+   const double Sec=FMath::FixedTurn(Eski,Ac,Sinir);
+   const FVector Ara=Y.P+FRotator(0,Sec,0).Vector()*Pay;
+   double Puan=FMath::Abs(S)*16+FMath::Abs(FMath::FindDeltaAngleDegrees(Eski,Ac))*.33;
+   if(!Acik(Q,true) || !GecitBos(Q,Id))Puan+=360;
+   if(!Acik(Ara,true) || !GecitBos(Ara,Id))Puan+=500;
+   Puan+=FMath::Max(0.,126-Alan(Id,Q,.20))*6+FMath::Max(0.,112-Alan(Id,Ara,0))*9;
+   if(FVector::Dist2D(Q,FMath::ClosestPointOnSegment(Q,MotorArka,MotorOn))<120)Puan+=315;
+   if(Puan<En){En=Puan;L=Ara;}
   }
-  L.Z=Zemin(L);
-  if(Y.DostKlip!=-1 && FVector::DistSquared2D(C->GetComponentLocation(),L)<300.*300)
-   L=FMath::VInterpConstantTo(C->GetComponentLocation(),L,Dt,Oturuyor?125:385);
+  const double Aci=Yeni || FVector::DistSquared2D(L,Son)<1.?Bak:(L-Son).Rotation().Yaw;
+  Yon=Yeni?Bak:FMath::FixedTurn(C->GetComponentRotation().Yaw+90.,Aci,Dt*252.);
   L.Z=Zemin(L);
   Y.Havla-=Dt;
   if(Y.Havla<=0 && D<610 && Motor->GetSpeedKmh()>7)
@@ -241,7 +250,7 @@ void AKuryeSokak::Canlilar(FYaya& Y,FVector P,float Dt,AKuryeMotor* Motor)
  if(Klip==0 && Hiz>50 && C->IsPlaying() && C->GetPosition()>.03)++KopekAdim;
  C->SetPlayRate(Klip<2?FMath::Clamp(Hiz/(Klip==0?122.f:337.f),.68f,1.55f):1.f);
  if(Cocuk)C->SetPosition(FMath::Frac((ParkSaat*2.05f+Y.Sohbet)/(2*PI)+(Y.Yon<0?.5:0))*DostPoz[Klip]->GetPlayLength(),false);
- C->SetWorldTransform(FTransform(FRotator(0,Y.Aci-90,0),L,FVector(Cocuk?(Y.Tip?.91:.84):1.03)));
+ C->SetWorldTransform(FTransform(FRotator(0,Yon-90,0),L,FVector(Cocuk?(Y.Tip?.91:.84):1.03)));
 }
 bool AKuryeSokak::CocukKontrol() const
 {

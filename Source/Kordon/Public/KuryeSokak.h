@@ -240,6 +240,9 @@ private:
 	UPROPERTY() TMap<FString,TObjectPtr<UInstancedStaticMeshComponent>> Gruplar;
 	UInstancedStaticMeshComponent* Pozlar[4][12]={};
  // Static seated groups only change when people enter or leave the near pool.
+#if WITH_EDITOR
+ TArray<int> PozKisi[4][12];
+#endif
  TArray<const FYaya*> Oturanlar[4][3];
 	UInstancedStaticMeshComponent* Grup(const FString& Ad, int Mesafe=15000);
 	UBoxComponent* Engel(FName Ad, double X,double Y,double RX,double RY,double H=220,double Aci=0);
@@ -261,6 +264,11 @@ private:
   int Mizac=0,Arkadas=-1,TepkiNo=0;
   float Gecikme=0,DonusMesafesi=1.e6f;
   bool KalabalikKorna=false;
+  float YavasSure=0,GorunenAci=0;
+  bool YonHazir=false;
+#if WITH_EDITOR
+  int Klip=-1;
+#endif
   bool Saldir=false;
   int Sira=-1;
   float VapurSon=0;

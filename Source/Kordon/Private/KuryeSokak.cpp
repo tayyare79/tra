@@ -373,7 +373,12 @@ void AKuryeSokak::Ilerle(float Dt,AKuryeMotor* Motor)
 		++Id;
   auto& A=Zihin[Id];
   if(!A.Izinli)continue;
+#if WITH_EDITOR
+  A.Klip=-1;
+#endif
   if(Id>=KiyiSon && KiyiSon && Y.Kavsak<0 && !Y.Ten && !Y.Kapsul && !A.Nesne[0] && Y.Kacis<0 && !Y.Eve && Y.Sinir<0 && Y.Dusus<0 && FVector::DistSquared2D(Y.P,P)>9200.*9200.)continue;
+  const FVector Once=Y.P;
+  float Guncelleme=0;
   if(Y.Dusus<0)
   {
    A.Birikim+=Adim;
@@ -382,13 +387,21 @@ void AKuryeSokak::Ilerle(float Dt,AKuryeMotor* Motor)
    const int DilimAraligi=Kare<2400.*2400 || Aktif ? 1 : Kare<8000.*8000 ? 2 : 5;
    if((Dilim+Id)%DilimAraligi==0 || A.Birikim>=.21f)
    {
-    const FVector Once=Y.P;
+    Guncelleme=A.Birikim;
     Yuru(Y,Id,A.Birikim,P,Motor);
     AdimSonu(Y,A,Once,A.Birikim);
     A.Birikim=0;
    }
    Anit::Disari(Y.P,90);
   }
+  // Keep the steering decision independent of the visible turn, even across LOD changes.
+  // A passenger leaving the queue may be walking across the lane for several strides.
+  const bool Cikis=Y.Kisi.IsValid() && Y.Kacis<0 && Y.Sinir<0 && !Y.Eve && A.Sira<0 &&
+    (Y.Tur==0 || Y.Tur==4) && (Y.Dinlen>0 || (Y.P.X>6200 && FMath::Abs(Y.P.Y+12800)<610));
+  const float HedefAci=Cikis && !A.SonYon.IsNearlyZero()?A.SonYon.Rotation().Yaw:Y.Aci;
+  const float PozHizi=Y.Kacis>=0?365.f:Cikis?286.f:212.f;
+  A.GorunenAci=A.YonHazir?FMath::FixedTurn(A.GorunenAci,HedefAci,Adim*PozHizi):HedefAci;
+  A.YonHazir=true;
   if(A.Rol>=EGun::Gevrek)GunNesne(Y,A,P);
   if(!A.Disarda)
   {
@@ -399,6 +412,13 @@ void AKuryeSokak::Ilerle(float Dt,AKuryeMotor* Motor)
   if(Y.Tur==4 || Y.Etkinlik==7 || Y.Etkinlik==6)Canlilar(Y,P,Adim,Motor);
   if(Y.Etkinlik==6)continue;
   KapsulGuncelle(Y,Id,Motor);
+  // The final constraint can cancel a proposed step. Count only the actual
+  // displacement over the full update interval, also for time-sliced walkers.
+  if(Guncelleme>0)
+  {
+   const double Esik=20.*Guncelleme;
+   A.YavasSure=FVector::DistSquared2D(Y.P,Once)<Esik*Esik?A.YavasSure+Guncelleme:0;
+  }
   if(SohbetSaati<=0 && Y.Dusus<0 && Y.Sinir<0 && Y.Kacis<0 && !Y.Eve && Zihin[Id].BakSon<SokakSaat && (Y.Tur==3 || Y.Es>=0) && FVector::DistSquared2D(Y.P,P)<815.*815)
   {
    if(Ses->Konus(Id,Y.SesNo,"sohbet",Y.P))SohbetSaati=8+Id%6;
@@ -415,15 +435,22 @@ void AKuryeSokak::Ilerle(float Dt,AKuryeMotor* Motor)
 			continue;
 		}
 		if(FVector::DistSquared2D(P,Y.P)>8300.*8300.)continue;
-		const int F=Y.Tur==1 || Y.Tur==2?11:FMath::Clamp(int(Y.Evre*8),0,7);
+		const int F=Y.Tur==1 || Y.Tur==2 || A.YavasSure>=.08f?11:FMath::Clamp(int(Y.Evre*8),0,7);
+#if WITH_EDITOR
+  A.Klip=F<8?0:1;
+#endif
 		Tonlar[Y.Tip][F].Add(&Y);
-		Gorunen[Y.Tip][F].Emplace(FRotator(0,Y.Aci,0),Y.P,FVector(Y.Boy));
+		Gorunen[Y.Tip][F].Emplace(FRotator(0,A.GorunenAci,0),Y.P,FVector(Y.Boy));
 	}
 	if(SohbetSaati<=0)SohbetSaati=.65f;
  for(int I=0;I<4;I++)for(int F=0;F<12;F++)
 	{
 		auto* G=Pozlar[I][F];
 		auto& T=Gorunen[I][F];
+#if WITH_EDITOR
+  PozKisi[I][F].Reset();
+  for(const auto* Q:Tonlar[I][F])PozKisi[I][F].Add(int(Q-Yayalar.GetData()));
+#endif
   if(F>=8 && F<=10)
   {
    auto& Eski=Oturanlar[I][F-8];
