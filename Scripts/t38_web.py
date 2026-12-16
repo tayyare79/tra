@@ -26,7 +26,7 @@ assets['Genis']+=' Ten UzakTen EsikTen Bekle0 Bekle1 Bekle2 Bekle3 Gevrek Bavul0
 files=[(mac,Path('Content')/k/(n+'.uasset'))for k,names in assets.items()for n in names.split()]
 files.append((base,Path('Source/Kordon/Kordon.Build.cs')))
 for folder,names in {
- 'Private':'Genis.cpp Genis.h GenisTest.cpp GenisTablo.h GenisVeri.inl Mahalle.cpp Esnaf.inl Doku.inl T41.inl T41Veri.inl T42.inl Vapur.cpp Sehir.cpp MahalleAkim.cpp Blok.inl Kiyi.inl Cim.cpp Gecit.cpp Kalabalik.cpp Kompakt.cpp KuryeGameMode.cpp KuryeHUD.cpp KuryeMotor.cpp KuryeSokak.cpp Rota.cpp Teras.cpp Gunluk.inl Gunluk.cpp SemtTen.cpp SemtTen.h Tepki.cpp SokakKarar.cpp Trafik.cpp',
+ 'Private':'Genis.cpp Genis.h GenisTest.cpp GenisTablo.h GenisVeri.inl Mahalle.cpp Esnaf.inl Doku.inl T41.inl T41Veri.inl T42.inl T44.inl Vapur.cpp Sehir.cpp MahalleAkim.cpp Blok.inl Kiyi.inl Cim.cpp Gecit.cpp Kalabalik.cpp Kompakt.cpp KuryeGameMode.cpp KuryeHUD.cpp KuryeMotor.cpp KuryeSokak.cpp Rota.cpp Teras.cpp Gunluk.inl Gunluk.cpp SemtTen.cpp SemtTen.h Tepki.cpp SokakKarar.cpp Trafik.cpp',
  'Public':'KuryeGameMode.h KuryeSes.h KuryeMotor.h KuryeSokak.h'
 }.items():
  # Yerel web sürümü Mac ile aynı şehir seslerini kullanır. KuryeSes.cpp

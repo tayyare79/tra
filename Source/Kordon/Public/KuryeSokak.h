@@ -35,6 +35,7 @@ public:
  static bool Cayir(double Y);
  void Meydanlar();
  void MahalleKur();
+ void KordonCepheleri(const double (*Kenarlar)[4],int Adet,const double (*Kafeler)[2],int KafeAdet);
  void MahalleAkimKur();
  void MahalleAkim(float Dt,FVector Konum);
  double DurMesafe(FVector A,FVector Yon,double Hiz,bool Pilot=false) const;

@@ -82,6 +82,8 @@ struct FParsel
  }
 };
 }
+#include "T44.inl"
+
 void AKuryeSokak::MahalleKur()
 {
  using namespace Izmir::Veri;

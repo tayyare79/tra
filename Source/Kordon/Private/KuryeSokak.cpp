@@ -105,6 +105,7 @@ void AKuryeSokak::Kur(bool Kordon)
 		auto* C=It->GetStaticMeshComponent();
 		if(!C->GetStaticMesh())continue;
 		FString Ad=C->GetStaticMesh()->GetName();
+		if(Kordon && (Ad=="OSMYapilar" || Ad=="Cephe6" || Ad=="Cephe13" || Ad=="Cephe20")) It->SetActorHiddenInGame(true);
 		if(Ad==TEXT("KarsiyakaUfuk") || Ad==TEXT("TenteKafe") || Ad==TEXT("IskeleVapur") || Ad==TEXT("Palmiyeler") || Ad==TEXT("Araclar")) It->SetActorHiddenInGame(true);
 		if(Ad=="AtliAnit")
   {
@@ -185,22 +186,6 @@ void AKuryeSokak::Kur(bool Kordon)
 	}
 	else
 	{
-		for(const auto& D:Duvar)
-  {
-   Hat("Bina",{D[0],D[1]},{D[2],D[3]},32,2800);
-   const FVector Kenar(D[2]-D[0],D[3]-D[1],0);
-   if(FMath::Abs(Kenar.Y)<.8*Kenar.Size() || D[0]<-1800 || Kenar.Size()<430)continue;
-   const FVector Yon=Kenar.GetSafeNormal()*FMath::Sign(Kenar.Y);
-   const FVector Dis(Yon.Y,-Yon.X,0);
-   const int Bolum=FMath::Max(1,FMath::RoundToInt(Kenar.Size()/332));
-   for(int J=0;J<Bolum;J++)
-   {
-    FVector P=FVector(D[0],D[1],11)+Kenar*((J+.5)/Bolum)+Dis*22;
-    V4Grup("Dograma",11500)->AddInstance(FTransform(Dis.Rotation(),P,FVector(1,1.28,1.12)));
-    if(J%2==0)for(int Kat=0;Kat<3;Kat++)
-     V4Grup("Dograma")->AddInstance(FTransform(Dis.Rotation(),P+FVector(0,0,425+305*Kat),FVector(.56,1.29,.81)));
-   }
-  }
 		for(int Y=6500;Y>-23500;Y-=200)
 			Hat("Rihtim",{Kiyi(Y),double(Y)},{Kiyi(Y-200),double(Y-200)},27,155);
 		// IskeleYeni: terminal walls, not the projecting roof. The old
@@ -240,22 +225,30 @@ void AKuryeSokak::Kur(bool Kordon)
     else Palm(Kiyi(Y)-800,Y);
    }
 		}
-		const double Kafeler[][2]={{-54,-41},{-40,-25},{-20,-9},{-8,1.8},{9.07,24.56},{25,31},{31.3,42},{44,58},{59,74},{76,95},{96,112},{114,132},{138,149},{152,173},{175,188},{192,214},{216,234}};
-		for(const auto& K:Kafeler)
+		// Zero spans keep the original seating random stream at open corners.
+		const double Kafeler[][2]={{-44,-37},{-40,-40},{-20,-9},{-8,1.8},{9.07,24.56},{25,25},{34,42},{44,44},{59,59},{84,99},{102,116},{114,114},{138,143},{152,173},{175,188},{192,214},{216,234}};
+		KordonCepheleri(Duvar,UE_ARRAY_COUNT(Duvar),Kafeler,UE_ARRAY_COUNT(Kafeler));
+		// Reuse free third rows for displaced guests. Preserve pedestrian IDs
+		// and the order of random draws beyond the waterfront.
+		auto CepheX=[&](int I){return Yol(-50*(Kafeler[I][0]+Kafeler[I][1]))-(I==4?523:444);};
+		for(int I=0;I<int(UE_ARRAY_COUNT(Kafeler));++I)
 		{
-			double Y=-50*(K[0]+K[1]),X=Yol(Y)-(K[0]==9.07?523:444);
-			const bool Acik=K[0]==-40 || K[0]==44 || K[0]==114;
-			// KordonTente has glass along the front and both returns.
+			const auto& K=Kafeler[I];
+			const double Y=-50*(K[0]+K[1]),X=CepheX(I);
+			const bool Acik=K[1]<=K[0];
 			if(!Acik)Engel("Kafe",X-460,Y,460,50*(K[1]-K[0]),320);
 			for(int T=0;T<5;T+=2)for(int F=0;F<2;F++)
 			{
 				if(F && R.FRand()<.62)continue;
-				if(!Acik && !F && T%2==0)V4Grup("Servis",2470)->AddInstance(Yer(X-170,-100*(K[0]+T*(K[1]-K[0])/5+.5),82,0));
-    for(int S:{1,-1})
-    {
-     double B=-100*(K[0]+T*(K[1]-K[0])/5+.5);
-					if(!Acik)Otur({X-170-242*F+57*S,B,11},S>0?180:0,R.RandRange(0,3),R.FRand());
-     else {R.RandRange(0,3);R.FRand();}
+				const int Masa=I==5?(F?3:4):I==8?(F?10:9):I;
+				const auto& M=Kafeler[Masa];
+				const double B=-100*(M[0]+T*(M[1]-M[0])/5+.5);
+				const double A=CepheX(Masa)-170-242*(Masa==I?F:2);
+				if(!Acik && !F && T%2==0)V4Grup("Servis",2470)->AddInstance(Yer(A,B,82,0));
+				for(int S:{1,-1})
+				{
+					if(M[1]>M[0])Otur({A+57*S,B,11},S>0?180:0,R.RandRange(0,3),R.FRand());
+					else {R.RandRange(0,3);R.FRand();}
 				}
 			}
 		}
@@ -313,7 +306,6 @@ void AKuryeSokak::Kur(bool Kordon)
  }
 	if(Kordon)
 	{
-		Grup(TEXT("KordonTente"),50000)->AddInstance(FTransform::Identity);
 		auto* Iskele=Grup(TEXT("IskeleYeni"),52000);
   Iskele->AddInstance(FTransform::Identity);
   Ses->SehirKur(Iskele);
