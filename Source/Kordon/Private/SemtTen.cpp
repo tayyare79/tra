@@ -58,6 +58,11 @@ void USemtTen::FinalizeBoneTransform()
    {
     Sol({41,-6,112+Selam*6},1);Sag({24,6,100+Selam*6},1);
    }
+   else if(Korun>0)
+   {
+    Sol({25,-19,142},Korun);
+    Sag({6,22,89},Korun);
+   }
    else if(Yolcu)Sag({-12,32,90},1);
    else
    {

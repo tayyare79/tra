@@ -373,7 +373,15 @@ void AKuryeSokak::GunPoz(FYaya& Y,FKarar& A,int Id,float Dt)
  C->Egim=Serbest && A.Rol==EGun::Araba && A.Asama>0?1-A.Oran:0;
  A.Yuz=FMath::FInterpTo(A.Yuz,Serbest?FMath::Clamp(Yan,-49.f,49.f)*(1-Ic):0.f,Dt,Goruyor?11.f:5.f);
  A.Dikey=FMath::FInterpTo(A.Dikey,Serbest?Asagi+Ic*6.f:0.f,Dt,5.f);
- C->Bak=A.Yuz;C->Egil=A.Dikey;
+ const float Tepki=Y.Kacis-A.Gecikme;
+ C->Korun=A.TepkiNo==1 && Tepki>0?
+    FMath::SmoothStep(0.f,.14f,Tepki)*(1-FMath::SmoothStep(.36f,.67f,Tepki)):0.f;
+ if(Tepki>0 && A.TepkiNo!=2)
+ {
+  const float Fark=FMath::FindDeltaAngleDegrees(double(Y.Aci),(A.Bak-Y.P).Rotation().Yaw);
+  A.Yuz=FMath::FInterpTo(A.Yuz,FMath::Clamp(Fark,-56.f,56.f),Dt,12.f);
+ }
+ C->Bak=A.Yuz;C->Egil=A.Dikey-7*C->Korun;
  if(A.Rol==EGun::Araba || A.Rol==EGun::Dukkan)
   if(auto* M=Cast<UMaterialInstanceDynamic>(C->GetMaterial(0)))M->SetScalarParameterValue("Oran",Serbest?A.Oran:1.f);
 }

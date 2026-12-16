@@ -65,7 +65,7 @@ bool AKuryeSokak::YayaTemas(UPrimitiveComponent* C,FVector P,FVector Eksen,FVect
  auto& A=Zihin[*Index];
  const bool Tekrar=SokakSaat-A.SonTemas<30;
  A.SonTemas=SokakSaat;A.Hatirla=SokakSaat+38;
- A.Durdu=0;A.BakSon=-1;A.SesAni=-1;
+ A.Durdu=0;A.DonusMesafesi=1.e6f;A.BakSon=-1;A.SesAni=-1;
  // Use impact speed along the contact normal, not the speedometer.
  const bool Hafif=Hiz<278;
  A.KalkSure=Hafif?2.27f:(Hiz<700?2.64f:2.86f)+.08f*A.Mizac;
@@ -117,6 +117,7 @@ bool AKuryeSokak::Tepki(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
  Y.Aci=FMath::FixedTurn(Y.Aci,(Hedef-Y.P).Rotation().Yaw,Dt*350);
  if(Y.Eve && Uzak<8)
  {
+  Zihin[Id].DonusMesafesi=1.e6f;
   Y.Eve=false;Y.P=Y.DonusYeri;Y.Aci=Y.DonusAci;
   if(Y.Esya)Y.Esya->SetVisibility(true);
   return true;
@@ -141,11 +142,13 @@ bool AKuryeSokak::Tepki(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
   {
    // Do not walk forever into a blocked seat or the stationary courier.
    auto& A=Zihin[Id];
-   if(FVector::Dist2D(Y.P,Hedef)>=Uzak-.2 || D<145)A.Durdu+=Dt;
-   else A.Durdu=0;
+   // A step forward after a step back is not progress past a chair.
+   const float Kalan=FVector::Dist2D(Y.P,Hedef);
+   if(Kalan<A.DonusMesafesi-12 && D>=145){A.DonusMesafesi=Kalan;A.Durdu=0;}
+   else A.Durdu+=Dt;
    if(A.Durdu>2.4f)
    {
-    Y.Eve=false;A.Durdu=0;
+    Y.Eve=false;A.Durdu=0;A.DonusMesafesi=1.e6f;
     if(Y.Tur==3){Y.Tur=1;if(Y.Esya){Y.Esya->DestroyComponent();Y.Esya=nullptr;}}
    }
   }

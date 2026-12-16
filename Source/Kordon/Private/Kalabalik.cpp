@@ -359,6 +359,7 @@ bool AKuryeSokak::Yakinda(FYaya& Y,FVector P,float Dt)
    if(!Mat || Mat->Parent!=Kaynak)Mat=C->CreateDynamicMaterialInstance(0,Kaynak);
 			static const FName Kod[]={"RedK","GreenK","BlueK","SkinK","HairK"};
 			for(int I=0;I<5;I++)Mat->SetScalarParameterValue(Kod[I],Y.Ton[I]);
+   Mat->SetScalarParameterValue("TypeK",Y.Tip);
 		}
 		if(A.Rol!=EGun::Bank && Y.Tur>=2 && Y.Tur!=4 && Y.Etkinlik!=7 && Y.Etkinlik!=5 && Y.Etkinlik!=6 && (Y.Tur!=3 || Y.Etkinlik>0 || Y.P.X<0))
 		{
@@ -374,11 +375,15 @@ bool AKuryeSokak::Yakinda(FYaya& Y,FVector P,float Dt)
 	}
 	const auto& Bellek=Zihin[&Y-Yayalar.GetData()];
  const bool Irkil=Y.Tur==3 && Bellek.BakBasla<=SokakSaat && Bellek.BakSon>SokakSaat;
- const int Clip=Y.Eve?0:Y.Yumruk>=0?(Y.Tip%2?16:15):Y.Sinir>=0?(Y.Sinir<.54?13:Bellek.Saldir?14:1):Y.Kacis>=0?(Y.Kacis<.46f?6:7):
+ const float Tepki=Y.Kacis-A.Gecikme;
+ const bool Kacti=Y.Kacis>=0 && Tepki>0;
+ const bool Geri=Kacti && A.TepkiNo==0 && Tepki<.4f;
+ const int Clip=Y.Eve?0:Y.Yumruk>=0?(Y.Tip%2?16:15):Y.Sinir>=0?(Y.Sinir<.54?13:Bellek.Saldir?14:1):Kacti?(Geri?0:7):
   Irkil?3:A.Rol==EGun::Kosu && Y.Tur==0?7:A.Rol==EGun::Bisiklet?3:
   A.Rol==EGun::Masa && Y.Tur==3?(A.Parca==0?17:3):Y.Etkinlik==5?10:Y.Etkinlik==6?0:Y.Etkinlik?(Y.Etkinlik==1?8:9):
   Y.Tur==3 && Y.P.X>0?17+Y.Tip%2:Y.Tur==5?5:Y.Tur<=3?Y.Tur:0;
-	const float T=Clip==15 || Clip==16?FMath::Clamp(Y.Yumruk/.89f,0.f,1.f):Clip==14?Y.Evre:Clip==13?Y.Sinir/.54f:Clip==6?Y.Kacis/.46f:Clip==7?(Y.Kacis<0?Y.Evre:FMath::Frac((Y.Kacis-.46f)*1.93f)):Clip && Clip!=5?FMath::Frac(Y.Saat/(5.7+Y.Tip*.51)+Y.Evre):Y.Evre;
+	const float T=Clip==15 || Clip==16?FMath::Clamp(Y.Yumruk/.89f,0.f,1.f):Clip==14?Y.Evre:Clip==13?Y.Sinir/.54f:Geri?1.f-FMath::Frac(Tepki*1.7f+Y.Evre):
+  Clip==7?(!Kacti?Y.Evre:FMath::Frac(Tepki*(1.91f+.11f*A.TepkiNo)+Y.Evre+.173f*Y.Tip)):Clip && Clip!=5?FMath::Frac(Y.Saat/(5.7+Y.Tip*.51)+Y.Evre):Y.Evre;
 	if(!Y.bDusme)
 	{
 		const bool Esikte=(A.Asama==1 || A.Asama==3) && Y.Kacis<0 && Y.Dusus<0;
@@ -492,8 +497,8 @@ bool AKuryeSokak::Yakinda(FYaya& Y,FVector P,float Dt)
 void AKuryeSokak::Dagit()
 {
 	FRandomStream R(8917);
-	constexpr uint32 Palet[]={0x9b3d37,0x255460,0x436378,0xd1a864,0x456958,0xeee2cc,
-		0x293649,0xa87e70,0x373339,0x84415a,0x7d895e,0x477d91,0xb6593c,0xd1d9df,0x645479,0x185957};
+	constexpr uint32 Palet[]={0x9b3d37,0x255460,0x436378,0xb8a32b,0x456958,0xdce6eb,
+		0x293649,0x364b96,0x373339,0x84415a,0x7d895e,0x477d91,0x90273b,0xd1d9df,0x645479,0x185957};
 	for(int I=0;I<Yayalar.Num();I++)
 	{
 		auto& Y=Yayalar[I];

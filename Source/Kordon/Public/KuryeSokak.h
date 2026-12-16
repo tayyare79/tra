@@ -258,7 +258,9 @@ private:
   int Parca=0,Asama=0;
   bool Disarda=true,Izinli=true,Serbest=false;
   UStaticMeshComponent* Nesne[2]={};
-  int Mizac=0,Arkadas=-1;
+  int Mizac=0,Arkadas=-1,TepkiNo=0;
+  float Gecikme=0,DonusMesafesi=1.e6f;
+  bool KalabalikKorna=false;
   bool Saldir=false;
   int Sira=-1;
   float VapurSon=0;

@@ -9,7 +9,7 @@ class USemtTen : public USkeletalMeshComponent
 {
  GENERATED_BODY()
 public:
- float Bak=0,Egil=0,Yudum=0,Anlat=0,Pedal=0,Egim=0,Selam=0;
+ float Korun=0,Bak=0,Egil=0,Yudum=0,Anlat=0,Pedal=0,Egim=0,Selam=0;
  bool Suruyor=false,Balik=false,Yolcu=false;
  virtual void FinalizeBoneTransform() override;
 };

@@ -156,6 +156,10 @@ FVector AKuryeSokak::AdimAt(int Id,FVector Hedef,float Dt,float Hiz,bool Kaciyor
   Q.Z=Zemin(Q);
   return Q;
  }
+ // Keep room for opposing strides, including baked walking poses.
+ // A return to a chair has to fit the original space between seats.
+ const bool Genis=!Y.Eve && Y.Sinir<0 && (!Kaciyor || A.KalabalikKorna);
+ const double OmuzPayi=Genis?(Kaciyor?93.:90.):53.;
  const double Simdi=Alan(Id,Y.P,0);
  const bool MotorVar=!Kaciyor && (Y.Kisi.IsValid() || Y.SokakNo>=0 || A.Rol>=EGun::Vitrin) &&
     !Y.Eve && Y.Sinir<0 && FVector::DistSquared2D(Y.P,MotorOn)<470.*470;
@@ -173,16 +177,16 @@ FVector AKuryeSokak::AdimAt(int Id,FVector Hedef,float Dt,float Hiz,bool Kaciyor
   if(!Acik(Q,Sahil) || !GecitBos(Q,Id))continue;
   if(MotorVar && PayKaldi(Q)<FMath::Min(84.*84,Anlik))continue;
   const double Bos=Alan(Id,Q,0);
-  if(Bos<53 && Bos<=Simdi)continue;
+  if(Bos<OmuzPayi && Bos<=Simdi)continue;
   const double Bak=FMath::Min(Delta.Size2D(),Kaciyor?88.:65.);
   const FVector On=Y.P+Dir*Bak;
   const bool DuvarVar=(MotorVar && PayKaldi(On)<105.*105) || !Acik(On,Sahil) || !GecitBos(On,Id) || !Acik(Y.P+Dir*(Bak*.5),Sahil);
   const double Pay=Alan(Id,On,.20);
   double Puan=T[0]*65+(A.SonYon|Dir)*19-115*DuvarVar
     -FMath::Max(0.,80-Bos)*1.9-FMath::Max(0.,83-Pay)*1.4;
-  if(Simdi<68)Puan+=(Bos-Simdi)*5;
+  if(Simdi<(Genis?92:68))Puan+=(Bos-Simdi)*5;
   if(Puan>En){En=Puan;EnIyi=Q;}
-  if(T[0]==1 && !DuvarVar && Bos>80 && Pay>83)break;
+  if(T[0]==1 && !DuvarVar && Bos>(Genis?90:80) && Pay>(Genis?90:83))break;
  }
  A.SonYon=(EnIyi-Y.P).GetSafeNormal2D();
  EnIyi.Z=Zemin(EnIyi);
@@ -274,6 +278,23 @@ bool AKuryeSokak::Kacin(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
   // A newly detected event cannot start in the accumulated time of a
   // distant simulation slice. Use only the current perception interval.
   Dt=FMath::Min(Dt,SonAdim);
+  // Assign the least used response in earshot. A short warning can
+  // interrupt the reaction delay, but never costs the last safe stride.
+  int Say[3]={},Sira=0;
+  for(int J=0;J<Yayalar.Num();++J)
+  {
+   const auto& Diger=Yayalar[J];
+   if(Diger.Kacis<0 || FVector::DistSquared2D(Y.P,Diger.P)>950.*950)continue;
+   ++Say[Zihin[J].TepkiNo];++Sira;
+  }
+  A.TepkiNo=Korna?(Id+A.Mizac)%3:1;
+  for(int J=0;J<3;++J)if(Say[J]<Say[A.TepkiNo])A.TepkiNo=J;
+  // In a turn the rider can close the lateral gap before the
+  // predicted contact time. Move immediately along the safest tangent.
+  A.KalabalikKorna=Korna && FMath::Abs(DonusHizi)<.31;
+  const float Bekle=.061f*(Sira%6)+.009f*((Id*7+A.Mizac)%11);
+  A.Gecikme=A.KalabalikKorna?FMath::Clamp(float(Zaman)-.34f,0.f,FMath::Min(.4f,Bekle)):0.f;
+  A.Bak=P;
   Y.Kalkis=Y.P;Y.Kacis=0;Y.KacYon=FVector::ZeroVector;
   if(Oturan){Y.DonusYeri=Y.P;Y.DonusAci=A.Oturma;}
   if(Y.Es>=0)
@@ -292,7 +313,9 @@ bool AKuryeSokak::Kacin(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
  }
  const float Once=Y.Kacis;
  Y.Kacis+=Dt;
- if(Once==0 || (On>0 && Zaman<.85 && (Id+Dilim)%2==0))
+ if(Y.Kacis<=A.Gecikme)return true;
+ const float Tepki=Y.Kacis-A.Gecikme;
+ if(Once<=A.Gecikme || (On>0 && Zaman<.85 && (Id+Dilim)%2==0))
  {
   double En=-1.e9;
   FVector Secim=Y.KacYon;
@@ -315,7 +338,10 @@ bool AKuryeSokak::Kacin(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
     const FVector Q=Y.P+Dir*L;
     if(!Acik(Q,Y.Kisi.IsValid() || Y.Etkinlik>0)){Deger-=L<100?315:85;break;}
     Mesafe=L;
-    Deger-=FMath::Max(0.,85-Alan(Id,Q,FMath::Min(.36,L/380)))*.9;
+    const double Pay=Alan(Id,Q,FMath::Min(.36,L/380));
+    Deger-=FMath::Max(0.,85-Pay)*.9;
+    // Reserve shoulder and arm room along the shared escape path.
+    if(A.KalabalikKorna && L<=128)Deger-=FMath::Max(0.,121-Pay)*3.4;
    }
    // At the edge of the pavement favour carrying on along the open
    // tangent instead of reversing against the kerb every other step.
@@ -354,21 +380,23 @@ bool AKuryeSokak::Kacin(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
  }
  // A surprise at less than a stride's notice first transfers weight.
  // The initial speed is bounded even if the rider enters at high speed.
- const float Baslangic=FMath::SmoothStep(0.f,.135f,Y.Kacis);
- const float Hiz=((Y.Kacis<.42?417:320)+Id%24)*(.26f+.74f*Baslangic);
+ const float Baslangic=FMath::SmoothStep(0.f,.135f,Tepki);
+ const float Hiz=((Tepki<.42?417:320)+Id%24)*(.26f+.74f*Baslangic);
  const FVector Eski=Y.P;
  if(!Oturan || Y.Kacis>.12)
   Y.P=AdimAt(Id,Y.P+Y.KacYon*195,Dt,Hiz,true);
  const float Yukseklik=1.6f*FMath::Square(FMath::Sin(2*PI*Y.Kacis/.46));
  Y.P.Z=Zemin(Y.P)+Yukseklik;
  if(FVector::DistSquared2D(Eski,Y.P)>1 && (Y.KacYon|A.SonYon)<.5)Y.KacYon=A.SonYon;
- Y.Aci=FMath::FixedTurn(Y.Aci,Y.KacYon.Rotation().Yaw,Dt*530);
+ const double Yon=Y.KacYon.Rotation().Yaw;
+ const bool Geri=A.TepkiNo==0 && Tepki<.31f;
+ Y.Aci=FMath::FixedTurn(Y.Aci,Geri?Yon+180.:Yon,Dt*(Geri?680:530));
  if(Once<.27 && Y.Kacis>=.27)++Sicrayan;
  if(Once<.79 && Y.Kacis>=.79)++Kosan;
  Tepe=FMath::Max(Tepe,Yukseklik);
  Yanal=FMath::Max(Yanal,float(FVector::Dist2D(Y.P,Y.Kalkis)));
  const bool HalaRiskli=On>0 && On<700 && V>180 && FMath::Abs(Yan)<180;
- if((Y.GecitNo>=0 && FVector::DistSquared2D(Y.P,Y.Kalkis)>202.*202) || (Y.Kacis>.83f+.065f*(Id%4) && (!HalaRiskli || Y.Kacis>1.32f)))
+ if((Y.GecitNo>=0 && FVector::DistSquared2D(Y.P,Y.Kalkis)>202.*202) || (Tepki>.83f+.065f*(Id%4) && (!HalaRiskli || Y.Kacis>1.32f)))
  {
   Y.Kacis=-1;Y.Dinlen=.65f;
   if(Y.GecitNo>=0)Y.Tur=1;
