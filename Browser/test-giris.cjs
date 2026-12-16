@@ -1,4 +1,5 @@
 'use strict';
+const backgroundChrome=require('./arka-plan.cjs');
 // PW=.../playwright-core node Browser/test-giris.cjs Browser/yayin [renders]
 const assert=require('node:assert/strict');
 const path=require('node:path');
@@ -7,7 +8,7 @@ const server=require('./server.cjs')(process.argv[2]||path.join(__dirname,'yayin
 async function test(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const origin='http://127.0.0.1:'+server.address().port+'/';
-  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--headless=new','--mute-audio','--disable-audio-output','--disable-background-networking']});
+  const browser=await chromium.launch(backgroundChrome({channel:'chrome',args:['--disable-background-networking']}));
   try{
     const p=await browser.newPage({viewport:{width:1920,height:1080},locale:'tr-TR'});
     // Observe the same read-only position and balance counters used by menu.js.

@@ -1,4 +1,5 @@
 'use strict';
+const backgroundChrome=require('./arka-plan.cjs');
 // Invoked by the local Chrome harness. Read UE frame times without screen captures during a pilot.
 const assert=require('node:assert/strict');
 module.exports=async ({mode,p,press,snap,wait,play,state,out,memory,save,version})=>{
@@ -82,7 +83,7 @@ if(require.main===module){
  const {chromium}=require(process.env.PW||'playwright');
  async function test(){
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
-  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking']});
+  const browser=await chromium.launch(backgroundChrome({channel:'chrome',args:['--disable-background-networking']}));
   try{
    const p=await browser.newPage({viewport:{width:1920,height:1080},locale:'tr-TR'});
    const errors=[];
