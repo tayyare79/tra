@@ -227,7 +227,7 @@ void AKuryeSokak::Kur(bool Kordon)
 		}
 		// Zero spans keep the original seating random stream at open corners.
 		const double Kafeler[][2]={{-44,-37},{-40,-40},{-20,-9},{-8,1.8},{9.07,24.56},{25,25},{34,42},{44,44},{59,59},{84,99},{102,116},{114,114},{138,143},{152,173},{175,188},{192,214},{216,234}};
-		KordonCepheleri(Duvar,UE_ARRAY_COUNT(Duvar),Kafeler,UE_ARRAY_COUNT(Kafeler));
+		KordonCepheleri(Duvar,UE_ARRAY_COUNT(Duvar));
 		// Reuse free third rows for displaced guests. Preserve pedestrian IDs
 		// and the order of random draws beyond the waterfront.
 		auto CepheX=[&](int I){return Yol(-50*(Kafeler[I][0]+Kafeler[I][1]))-(I==4?523:444);};

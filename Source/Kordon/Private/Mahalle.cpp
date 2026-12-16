@@ -82,7 +82,8 @@ struct FParsel
  }
 };
 }
-#include "T44.inl"
+#include "T49.inl"
+#include "Components/SkyAtmosphereComponent.h"
 
 void AKuryeSokak::MahalleKur()
 {
@@ -96,20 +97,39 @@ void AKuryeSokak::MahalleKur()
  {
   auto* L=I->GetComponentByClass<UDirectionalLightComponent>();
   if(!L)continue;
-  I->SetActorRotation(FRotator(Gece?-25.:Aksam?-7.:-39.,147.,0));
-  L->SetTemperature(Gece?8700.f:Aksam?4100.f:5820.f);
-  L->SetIntensity(Gece?5.f:Aksam?19500.f:69400.f);
+  I->SetActorRotation(FRotator(Gece?-25.:Aksam?-7.:-22.5,Gece||Aksam?147.:141.,0));
+  L->SetUseTemperature(true);
+  L->SetTemperature(Gece?8700.f:Aksam?4100.f:5110.f);
+  L->SetIntensity(Gece?5.f:Aksam?19500.f:62000.f);
  }
  for(TActorIterator<ASkyLight> I(GetWorld());I;++I)
  {
   auto* L=I->GetComponentByClass<USkyLightComponent>();
-  if(L)L->SetIntensity(Gece?1.65f:Aksam?.96f:1.49f);
+  if(L)L->SetIntensity(Gece?1.65f:Aksam?.96f:1.28f);
  }
  auto* Renk=NewObject<UPostProcessComponent>(this);
  Renk->SetupAttachment(RootComponent);
  Renk->bUnbound=true;
  Renk->Settings.bOverride_ColorSaturation=true;
- Renk->Settings.ColorSaturation=FVector4(1.,1.,1.,.89);
+ Renk->Settings.ColorSaturation=FVector4(1.,1.,1.,Gece||Aksam?.89:.945);
+ if(!Gece && !Aksam)
+ {
+  for(TActorIterator<ASkyAtmosphere> Sky(GetWorld());Sky;++Sky)
+   Sky->GetComponent()->SetSkyLuminanceFactor(FLinearColor(1.21f,1.60f,2.26f));
+  auto& P=Renk->Settings;
+#if !PLATFORM_WASM
+  // Keep the green channel above clipping on saturated fabrics under
+  // the warm key light and the blue indirect light in the desktop tonemapper.
+  P.ColorSaturation=FVector4(1.,.84,1.,.945);
+#endif
+  P.bOverride_ColorContrast=true;
+  P.ColorContrast=FVector4(1.,1.,1.,1.055);
+  P.bOverride_ColorGainShadows=true;
+  P.ColorGainShadows=FVector4(.944,.985,1.065,1.);
+  P.bOverride_AutoExposureBias=true;P.AutoExposureBias=.19f;
+  P.bOverride_BloomIntensity=true;P.BloomIntensity=.105f;
+  P.bOverride_VignetteIntensity=true;P.VignetteIntensity=0.f;
+ }
  if(Gece)
  {
   Renk->Settings.bOverride_AutoExposureMinBrightness=true;
@@ -481,6 +501,12 @@ void AKuryeSokak::MahalleKur()
     continue;
    }
    Engel("Bina",M.X,M.Y,L*.5+2,9,Boy,U.Rotation().Yaw);
+   if(Izmir::T49::Replaced(B[0]+J))
+   {
+    // The fixed T49 front owns all the storefronts on this edge.
+    while(No<int(UE_ARRAY_COUNT(Vitrin)) && Vitrin[No][0]==B[0]+J)++No;
+    continue;
+   }
    FVector Z(0,0,Boy-18);
    Cam.Cita(A+Z,V+Z,26,28,0xccc3ad);
    auto W=[&](double X,double Derin,double H){return A+U*X+N*Derin+FVector(0,0,H-7);};

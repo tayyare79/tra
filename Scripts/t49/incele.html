@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kordon · Oyun ve çekim karşılaştırması</title>
+<style>
+:root{color-scheme:dark;--c:#ff825f;--muted:#bebcb8}
+*{box-sizing:border-box}
+body{max-width:1480px;margin:auto;padding:clamp(16px,4vw,64px);background:#0d0d0d;color:#faf9f4;font:16px/1.5 system-ui,sans-serif}
+h1,h2{font:700 clamp(26px,3.6vw,52px)/1.13 Futura,sans-serif;letter-spacing:-.02em;margin:.15em 0 .5em}
+h2{font-size:clamp(21px,2vw,32px)}
+header,section{margin:0 auto 42px}
+.flex,nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+nav{justify-content:space-between;border-bottom:1px solid #444;margin-bottom:30px;padding-bottom:18px}
+nav b,output{font-variant-numeric:tabular-nums;color:var(--c)}
+p{color:var(--muted);max-width:80ch;margin:.6em 0 1em}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:4px}
+button{background:#222;border:1px solid #444;border-radius:6px;color:inherit;padding:9px 14px;cursor:pointer;font:inherit;font-size:15px}
+button:hover,a:hover{color:var(--c)}
+button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#15100c;font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offset:3px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 12px}
+figure{min-width:0;margin:0}
+figcaption{font-weight:650;padding-bottom:6px}
+figure+figure figcaption{color:var(--c)}
+video,img{display:block;width:100%;height:auto;background:#171717}
+video{aspect-ratio:16/9}
+#film{max-height:74vh;object-fit:contain}
+input[type=range]{flex:1 1 140px;accent-color:var(--c);min-width:130px;margin:12px 10px;height:26px}
+#frameText{min-width:115px;text-align:right}
+#still{display:block;margin-top:14px}
+#still img{aspect-ratio:3888/1165}
+.links{display:flex;flex-wrap:wrap;gap:18px}
+@media(max-width:660px){.pair{grid-template-columns:1fr}.flex{gap:5px}button{padding:7px 10px}input[type=range]{order:3;flex-basis:100%}body{font-size:14px}.links{gap:12px}}
+</style>
+<nav><b>İZMİR &nbsp; / &nbsp; KORDON</b><div class="links"><a href="#kareler">Üç açı</a><a href="#final">Video</a><a href="SON_RAPOR.md">Rapor</a></div></nav>
+<header>
+<h1>Çekimden oyuna</h1>
+<p>Her iki tarafta aynı kamera izinin aynı karesi var. T48’de bazı binalar çekime göre yer değiştiriyordu. T49’da binalar sabit parsellerde duruyor.</p>
+</header>
+<section>
+<div class="flex" id="shots" aria-label="Kamera aralığı"></div>
+<div class="pair">
+<figure><figcaption>T48 &nbsp; / &nbsp; Çekim katmanı</figcaption><video muted playsinline preload="metadata" id="left"></video></figure>
+<figure><figcaption>T49 &nbsp; / &nbsp; Normal oyun</figcaption><video muted playsinline preload="metadata" id="right"></video></figure>
+</div>
+<div class="flex">
+<button type="button" id="first">Baş</button><button type="button" id="center">Orta</button><button type="button" id="last">Son</button>
+<input type="range" id="frame" min="0" step="1" aria-label="İki görüntü için kare">
+<output id="frameText" for="frame"></output>
+</div>
+<div class="links"><a id="panel">Üç karelik pano</a><a id="clip">Oyun klibi</a></div>
+</section>
+<section id="kareler"><h2>Aynı açıdan üç karşılaştırma</h2>
+<div class="flex" id="angles" aria-label="Karşılaştırma">
+<button data-set="duzluk-once-sonra">T48 ve T49</button><button data-set="mac-web">Mac ve WebGPU</button>
+<button data-n="01">1</button><button data-n="02">2</button><button data-n="03">3</button>
+</div>
+<a id="still"><img alt="Aynı açıdan iki sürüm. Tam boyut için açın."></a></section>
+<section id="final"><h2>Kamera izi ve sürüş</h2>
+<p>On aralıktan sonra son 10 saniye tam ekran oyuncu kamerasına geçer.</p>
+<video controls muted playsinline preload="metadata" id="film" src="kamera-esli-yan-yana.mp4"></video>
+<div class="flex" style="margin-top:14px"><button id="ride">Sürüşe git</button><a href="kamera-esli-yan-yana.mp4">MP4 dosyasını aç</a></div></section>
+<script>
+const el=id=>document.getElementById(id);
+const movies=[el('left'),el('right')], slider=el('frame');
+const lengths=[174,171,108,102,123,174,147,225,339,273];
+function go(value) {
+  slider.value=value;
+  el('frameText').textContent='Kare '+(Number(slider.value)+1)+' / '+(Number(slider.max)+1);
+  for(const video of movies) if(video.readyState>=1)video.currentTime=(Number(slider.value)+.1)/30;
+}
+for(const v of movies)v.addEventListener('loadedmetadata',()=>go(slider.value));
+function choose(i) {
+  const id=String(i+1).padStart(2,'0');
+  const file='oyun-aralik-'+id+'.mp4';
+  el('panel').href='pano-'+id+'.jpg';el('clip').href=file;
+  slider.max=lengths[i]-1;
+  movies[0].src='../t48/'+file;movies[1].src=file;
+  go(Math.floor(lengths[i]/2));
+  Array.from(el('shots').children).forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+}
+lengths.forEach((n,i)=>{
+  const b=document.createElement('button');
+  b.textContent=String(i+1).padStart(2,'0');b.onclick=()=>choose(i);el('shots').append(b);
+});
+slider.oninput=()=>go(slider.value);
+el('first').onclick=()=>go(0);el('center').onclick=()=>go(Math.floor((Number(slider.max)+1)/2));el('last').onclick=()=>go(slider.max);
+el('ride').onclick=()=>{el('film').currentTime=61.2;el('film').play()};
+let mode='duzluk-once-sonra',num='01';
+function compare() {
+  const name=mode+'-'+num+'.jpg';
+  el('still').href=name;el('still').firstElementChild.src=name;
+  for(const b of el('angles').children)b.setAttribute('aria-pressed',b.dataset.set===mode||b.dataset.n===num);
+}
+for(const b of el('angles').children)b.onclick=()=>{mode=b.dataset.set||mode;num=b.dataset.n||num;compare()};
+choose(1);compare();
+</script></html>

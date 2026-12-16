@@ -71,10 +71,13 @@ void AKuryeSokak::HatKur()
      const double Sapma=1-FMath::SmoothStep(650.,2000.,FMath::Abs(Y+40900.));
      // Put all three lanes on the road side of the full stepped apron.
      const double G=1-FMath::SmoothStep(880.,1820.,FMath::Abs(Y+29200.));
-     X=FMath::Lerp(double(X),I==7?673.:I==8?823.:964.,G);
+     X=FMath::Lerp(double(X),I==7?661.:I==8?795.:923.,G);
      // Keep a verge between the usual walking line and the kerb.
      // Preserve the three separate walking lines instead of compressing them at the kerb.
      X-=Sapma*(I==10?445:I==8?302:156);
+     // Pass the palm and its root bed on the seaward side without
+     // compressing opposing walkers into the same line.
+     X+=158.*(1.-FMath::SmoothStep(265.,1025.,FMath::Abs(Y+32070.)));
      if(Y<-56500)X+=1090*FMath::SmoothStep(56500.,58500.,double(-Y));
     }
    }

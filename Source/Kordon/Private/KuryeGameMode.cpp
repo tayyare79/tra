@@ -44,19 +44,18 @@ AKuryeGameMode::AKuryeGameMode()
 	DefaultPawnClass = AKuryeMotor::StaticClass();
 	HUDClass = AKuryeHUD::StaticClass();
 
-	// Retain the original documented Köz pickup. Subsequent restaurant names
- // come from Source/Maps/izmir.json. Stops sit on the playable curb.
+	// Generic delivery point IDs. Keep curb positions and route order unchanged.
  Restoranlar={
-  {TEXT("Köz"),{-150,-1600}},
-  {TEXT("Kordon Cafe"),{-345,-22600}},
-  {TEXT("Magro"),{-311,-33200}},
-  {TEXT("Margaux"),{39,-44800}},
-  {TEXT("Lima"),{-255,-53400}},
-  {TEXT("Konak Sütlaç Evi"),{-1870,-64000}},
-  {TEXT("Konak Meydan Dönercisi"),{-1870,-65700}},
-  {TEXT("Kandemir Kafe"),{-134,3400}},
-  {TEXT("Tuzu Biberi"),{-148,-12000}},
-  {TEXT("Kordon Büfe"),{-295,-37700}}
+  {TEXT("Kıyı 01"),{-150,-1600}},
+  {TEXT("Kıyı 02"),{-345,-22600}},
+  {TEXT("Meydan 03"),{-311,-33200}},
+  {TEXT("Rıhtım 04"),{39,-44800}},
+  {TEXT("Bulvar 05"),{-255,-53400}},
+  {TEXT("Konak 06"),{-1870,-64000}},
+  {TEXT("Konak 07"),{-1870,-65700}},
+  {TEXT("Kıyı 08"),{-134,3400}},
+  {TEXT("Kıyı 09"),{-148,-12000}},
+  {TEXT("Meydan 10"),{-295,-37700}}
  };
  Adresler={
   {TEXT("Apartman 7"),{-100,-19000}},
@@ -275,6 +274,7 @@ void AKuryeGameMode::Tick(float DeltaSeconds)
 	const float Gercek=DeltaSeconds/FMath::Max(.1f,UGameplayStatics::GetGlobalTimeDilation(this));
 #if WITH_EDITOR
 #include "T47.inl"
+#include "T49Surus.inl"
 #endif
  Ses->Ilerle(Gercek,Motor,Kaza>=0);
  Sokak->Ilerle(FMath::Min(DeltaSeconds,.05f),Motor);
@@ -309,6 +309,7 @@ void AKuryeGameMode::Tick(float DeltaSeconds)
 	#if PLATFORM_WASM
  if(!TraWeb::Words[0].load())return;
  TraWeb::Sample(this,Motor,Sokak);
+#include "T49View.inl"
 #endif
  static const bool bRadyoOlc=FParse::Param(FCommandLine::Get(),TEXT("RadyoOlc"));
  if(bRadyoOlc)

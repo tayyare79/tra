@@ -29,6 +29,9 @@ void AKuryeSokak::YayaEngeli(FName Ad,double X,double Y,double RX,double RY,doub
 bool AKuryeSokak::Acik(const FVector& Q,bool Sahil) const
 {
  if(!bKordon || EngelDizini.IsEmpty())return true;
+ // The low apron is wider than the rim that stops the scooter. Allow a
+ // 25cm foot clearance around the outside step, including during avoidance.
+ if(FMath::Square(Q.X-1700.)+FMath::Square(Q.Y+29200.)<625.*625.)return false;
  if(Sahil && (Q.X>Kiyi(Q.Y)-75 || Q.X<Yol(Q.Y)+(Q.Y<-23500?545:810)))return false;
  for(int K:EngelDizini[SeritNo(Q.Y)])
  {

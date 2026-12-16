@@ -39,3 +39,22 @@ Yıpranmış zemin ve cepheler için aşağıdaki doku kaynakları kullanıldı.
 - Yeni cepheler, levha geometrisi, pencere ve kapı parçaları, geçici yapılar ve görünür çevre ayrıntıları `Scripts/t48` altında kodla üretilir. Tabelalar genel veya kurgusal yazı taşır. İşletme logosu alınmadı. Renkler gözle seçildi. Malzemeler yerel olarak üretilen köşe renkleri ve işlemsel gölgelendiriciyle oluşturuldu. Yeni harici doku, model veya CC0 seti yoktur.
 - Kaynak görüntüden doku kesilmedi. Fotoğraf yansıtması ve fotogrametri kullanılmadı. Video veya pano pikselleri oyun, model, malzeme, depo ya da paket içinde bulunmaz. Çekim katmanı editöre özeldir.
 - Karşılaştırmadaki iki başlık macOS üzerindeki Futura Bold ile yerel olarak dizilir. Font dosyası dağıtılmaz. Arka plan sesi t47 ile aynı yerel Kordon ambiyansıdır. Mevcut oyun varlıklarının künyeleri değişmedi.
+
+## t49 Kordon oyun cepheleri
+
+Cepheler ve kafe kapamaları, t48'in sayısal yapı tariflerinden üretildi. Sabit yerleşim için © [OpenStreetMap katkıcıları](https://www.openstreetmap.org/copyright), ODbL 1.0. Yeni tabelalar ve teslimat kodları genel veya kurgusaldır. Street View yalnızca yerel karşılaştırma için kullanıldı. Görüntü pikselleri oyun veya doku üretiminde kullanılmadı.
+
+Doku setleri [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ile sunulur. [ambientCG lisansı](https://docs.ambientcg.com/license/) ve [Poly Haven lisansı](https://polyhaven.com/license/).
+
+| Yüzey | Set | Üretici | Tekrar |
+|---|---|---|---|
+| Sıva | [Plaster007](https://ambientcg.com/view?id=Plaster007) | Lennart Demes, ambientCG | 2 m |
+| Boyalı sıva | [PaintedPlaster012](https://ambientcg.com/view?id=PaintedPlaster012) | Lennart Demes, ambientCG | 2 m |
+| Kesme taş | [Large Sandstone Blocks](https://polyhaven.com/a/large_sandstone_blocks) | Rob Tuytel, Poly Haven | 3 m |
+| Mermer kaplama | [Marble012](https://ambientcg.com/view?id=Marble012) | Lennart Demes, ambientCG | 2 m |
+| Beton | [Brushed Concrete](https://polyhaven.com/a/brushed_concrete) | Dimitrios Savva ve Dario Barresi, Poly Haven | 2 m |
+| Cam üzerindeki izler | [SurfaceImperfections017](https://ambientcg.com/view?id=SurfaceImperfections017) | Lennart Demes, ambientCG | 40 cm |
+| Metal doğrama | [Metal032](https://ambientcg.com/view?id=Metal032) | Lennart Demes, ambientCG | 1 m |
+| Ahşap kepenk | [Wood048](https://ambientcg.com/view?id=Wood048) | Lennart Demes, ambientCG | 80 cm |
+
+Renk, DirectX normal ve pürüzlülük haritaları 1K kaynaklardan uyarlandı. Mermer, cam, metal ve ahşapta AO kaynak yükseklik haritasından hesaplandı. Diğer dört yüzeyde kaynağın AO haritası kullanıldı. Cam için koyu renkli opak cam yaklaşımı ve yüzey izi katmanı kullanıldı. Web atlasında yüzey gölgesi renk kanalına, kabartma ve pürüzlülük ikinci dokuya pişirildi.

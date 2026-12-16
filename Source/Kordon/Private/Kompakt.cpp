@@ -57,10 +57,15 @@ void AKuryeSokak::Meydanlar()
  Taban(500,-45800,6250,22300,0);
  Taban(3470,-45800,2690,22300,9);
  Taban(-2850,-45800,2340,22300,11);
+ constexpr double H49[]={1120,2490,2520,5870,3140,3200,3600,2800,2240,2680,1240};
+ int N49=0;
  for(const auto& B:Cepheler)
  {
+  const int Block=N49++;
+  const double Height=Block<int(UE_ARRAY_COUNT(H49))?H49[Block]+11:2200;
   const double Y=(B[1]+B[2])*.5, RY=(B[1]-B[2])*.5;
-  Engel("Bina",B[0]-(B[1]==-34000?300:1000),Y,B[1]==-34000?300:1000,RY,2200);
+  Engel("Bina",B[0]-(B[1]==-34000?300:1000),Y,B[1]==-34000?300:1000,RY,Height);
+  if(Block<int(UE_ARRAY_COUNT(H49)))continue;
   // v6city.py: 1.73 m cornice, extended to 2.88 m at cafes and markets.
   // Shorten the spring arm under the overhang without blocking the pavement.
   const bool Tente=Y>-35900 || Y<-57100;
@@ -76,6 +81,7 @@ void AKuryeSokak::Meydanlar()
   Sacak->SetCollisionResponseToChannel(ECC_Camera,ECR_Block);
   Sacak->RegisterComponent();
  }
+ Engel("Bina",-4800,-40100,500,800,10180);
  Engel("Bina",-4700,-61050,104,540,1400);
  for(int S:{-1,1})Engel("Bina",-3500,-61050+440*S,1200,25,500);
  for(int Y=-23500;Y>-67100;Y-=100)

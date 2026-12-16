@@ -95,6 +95,18 @@ struct FT42
   FString Root;
   if(!FParse::Value(FCommandLine::Get(),TEXT("T42Web="),Root))return;
   FPackageName::RegisterMountPoint(TEXT("/T42Web/"),Root/TEXT("Content/"));
+  // T49 web meshes are independent cooked low-poly assets, not the
+  // fallback resources of Mac Nanite. Always export the actual web LOD.
+  {
+   #include "T49Veri.inl"
+   (void)North;
+   for(const auto& Row:Lots)
+   {
+    const FString Id=FString(TEXT("SM_"))+Row.Id;
+    if(auto* M=LoadObject<UStaticMesh>(nullptr,*(FString(TEXT("/T42Web/Genis/T49Web/"))+Id)))
+     Export(M,FString(TEXT("Web_"))+Id,false);
+   }
+  }
   for(const TCHAR* Key:{TEXT("BlokGundogdu"),TEXT("BlokCumhuriyet"),TEXT("BlokBulvar"),TEXT("BlokKonak"),TEXT("AtliAnit"),TEXT("CumhuriyetAgaci")})
    if(auto* M=LoadObject<UStaticMesh>(nullptr,*(FString(TEXT("/T42Web/V6/"))+Key)))
     Export(M,FString(TEXT("Web_"))+Key,false);
@@ -149,7 +161,7 @@ struct FT42
       Export(M,Name,true);
       // Wasm renders the fallback, even where Metal renders Nanite.
       // Districts and the monument have web-specific settings (Extra).
-      if(M->GetNaniteSettings().bEnabled && !Name.StartsWith(TEXT("Blok")) &&
+      if(M->GetNaniteSettings().bEnabled && !M->GetPathName().StartsWith(TEXT("/Game/Genis/T49/")) && !Name.StartsWith(TEXT("Blok")) &&
          Name!=TEXT("AtliAnit") && Name!=TEXT("CumhuriyetAgaci"))
        Export(M,FString(TEXT("Web_"))+Name,false);
      }

@@ -314,7 +314,15 @@ void AKuryeMotor::Tick(float DeltaSeconds)
 		}
 	}
 	if(GM->bDogrula || GM->bVideo || GM->bRota){Gaz=GM->TestGaz; Yon=GM->TestYon;}
-	Gaz = FMath::Clamp(Gaz, -1.f, 1.f);
+	#if WITH_EDITOR
+ if(FParse::Param(FCommandLine::Get(),TEXT("T49Surus")))
+ {
+  // Closed-loop throttle on a straight section between two crossings.
+  Gaz=Speed<808.f?.34f:0.f;
+  Yon=0;
+ }
+#endif
+ Gaz = FMath::Clamp(Gaz, -1.f, 1.f);
  if(Binme>0)
  {
   Binme=FMath::Max(0.f,Binme-Dt*(FMath::Abs(Gaz)>.1?4:1));

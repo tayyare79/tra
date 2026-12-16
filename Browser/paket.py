@@ -63,6 +63,11 @@ html=html.replace('</head>','''<link rel="stylesheet" href="menu.css">
 hook='<script src="wasm-gate.js"></script>'
 assert hook in html and 'name="ue-query-args" content="all"' not in html
 menu=(base/'menu.html').read_text()
+# The WebGPU texture streamer can leave the facade atlas at its smallest
+# mip in static views. Use the resident, device-profile-capped mip chain.
+args='<meta name="ue-args" content="'
+assert html.count(args)==1
+html=html.replace(args,args+'-NoTextureStreaming ')
 html=kapili(html,menu)
 html=html.replace('const lock = () => {','const lock = () => { return;')
 def wire(e):return sum(x['size'] for x in e['parts']) if e.get('parts') else e['size']

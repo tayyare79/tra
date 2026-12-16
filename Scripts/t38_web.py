@@ -15,7 +15,7 @@ assert not target.exists()
 assets={
  'Modeller':'AydinlatmaBank Babalar Cephe6 Cephe13 Cephe20 OSMYapilar',
  'Sokak':'KordonTente IskeleYeni OtoInci OtoDenim OtoVisne OtoTaksi',
- 'V6':'BlokGundogdu',
+ 'V6':'BlokGundogdu BlokCumhuriyet BlokBulvar BlokKonak',
  'Genis':'Cinar Gar GarYazi GarSiva KordonOtu Kulube Levha0 Levha1 Levha2 Levha3 Levha4 Lozan Montro Eylul Parasut Kafe Yuzey'
 }
 assets['Genis']+=' '+' '.join('Kat'+str(n)for n in range(14))+' '+' '.join('Dukkan'+str(n)for n in range(20))
@@ -24,9 +24,14 @@ assets['Genis']+=' Dograma Pruva Klima Canak Menu Aski0 Aski1 Aski2 Aski3 Aski4 
 assets['Genis']+=' T41_Asfalt T41_Siva T41_Hasar T41_Maske ZeminHasar DogramaEski'
 assets['Genis']+=' Ten UzakTen EsikTen Bekle0 Bekle1 Bekle2 Bekle3 Gevrek Bavul0 Bavul1 Bavul2 Olta Kova SehirBisikleti Aynakol OtoKapi0 OtoKapi1 OtoKapi2 OtoKapi3'
 files=[(mac,Path('Content')/k/(n+'.uasset'))for k,names in assets.items()for n in names.split()]
+# The Mac cook must never contain the low-poly alternate asset tree.
+web=mac.parent/'izmir-kurye-web'
+atlas=sorted((web/'Content/Genis/T49Web').glob('*.uasset'))
+assert len(atlas)==58 and sum(p.name.startswith('SM_') for p in atlas)==55
+files.extend((web,p.relative_to(web)) for p in atlas)
 files.append((base,Path('Source/Kordon/Kordon.Build.cs')))
 for folder,names in {
- 'Private':'Genis.cpp Genis.h GenisTest.cpp GenisTablo.h GenisVeri.inl Mahalle.cpp Esnaf.inl Doku.inl T41.inl T41Veri.inl T42.inl T44.inl Vapur.cpp Sehir.cpp MahalleAkim.cpp Blok.inl Kiyi.inl Cim.cpp Gecit.cpp Kalabalik.cpp Kompakt.cpp KuryeGameMode.cpp KuryeHUD.cpp KuryeMotor.cpp KuryeSokak.cpp Rota.cpp Teras.cpp Gunluk.inl Gunluk.cpp SemtTen.cpp SemtTen.h Tepki.cpp SokakKarar.cpp Trafik.cpp',
+ 'Private':'Genis.cpp Genis.h GenisTest.cpp GenisTablo.h GenisVeri.inl Mahalle.cpp Esnaf.inl Doku.inl T41.inl T41Veri.inl T42.inl T49.inl T49Veri.inl T49View.inl T47.inl T49Surus.inl Vapur.cpp Sehir.cpp MahalleAkim.cpp Blok.inl Kiyi.inl Cim.cpp Gecit.cpp Kalabalik.cpp Kompakt.cpp KuryeGameMode.cpp KuryeHUD.cpp KuryeMotor.cpp KuryeSokak.cpp Rota.cpp Teras.cpp Gunluk.inl Gunluk.cpp SemtTen.cpp SemtTen.h Tepki.cpp SokakKarar.cpp Trafik.cpp',
  'Public':'KuryeGameMode.h KuryeSes.h KuryeMotor.h KuryeSokak.h'
 }.items():
  # Yerel web sürümü Mac ile aynı şehir seslerini kullanır. KuryeSes.cpp
