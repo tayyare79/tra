@@ -39,9 +39,12 @@ Yerel Playwright ve Chrome ile depo kökünde çalıştır. Gerekirse PW değiş
 
 ```sh
 TRA_WEBGPU=1 node Browser/test-giris.cjs Browser/yayin
+TRA_WEBGPU=1 TRA_KALDIRIM=1 node Browser/test-giris.cjs Browser/yayin
 for deneme in bolge meydan rota0 rota1 rota3 rota4 rota5; do
   node Browser/test-t38.cjs Browser/yayin "$deneme" || exit 1
 done
 ```
+
+`TRA_KALDIRIM=1` ikinci ışıkta motoru sol kaldırıma çıkarır. Test dur çizgisinin dışında geçildiğini motorun konumundan doğrular ve bakiyeden yalnızca 90 TL kesilmesini bekler.
 
 `meydan` anıtsız sürümde eski kaide alanından geçer. Anıtlı incelemede bu testi çalıştırma. Rota numaraları [pilot kodundaki](../Source/Kordon/Private/GenisTest.cpp) sırayı izler. Ölçüm, motorun kare sürelerini kullanır. En yavaş yüzde birlik dilimin ortalama süresi düşük FPS hesabına girer.

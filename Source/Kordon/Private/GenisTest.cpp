@@ -10,10 +10,62 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 
+// Use the same swept steps and balance updates as the player's motor.
+bool AKuryeSokak::GecisTest(AKuryeGameMode* GM)
+{
+ TGuardValue<int> Para(GM->Para,GM->Para);
+ TGuardValue<int> Tutar(GM->SonTutar,GM->SonTutar);
+ TGuardValue<bool> Ihlal(GM->Ihlal,false);
+ TGuardValue<float> Sure(GM->KuralSuresi,0);
+ TGuardValue<FString> Mesaj(GM->KuralMesaji,FString());
+ bool Ok=true;
+ auto Test=[&](const TCHAR* Ad,int Beklenen)
+ {
+  const bool Gecti=GM->Para==Para.GetOriginalValue()-Beklenen*GM->KirmiziCezasi && GM->Ihlal==(Beklenen>0);
+  UE_LOG(LogTemp,Display,TEXT("KURYE TRAFIK %s %s bakiye=%d"),Ad,Gecti?TEXT("PASS"):TEXT("FAIL"),GM->Para);
+  Ok&=Gecti;
+  GM->Para=Para.GetOriginalValue();GM->Ihlal=false;
+ };
+ auto& G=Gecitler[0];
+ TGuardValue<int> Renk(G.Renk,0);
+ const double Y=G.Y+310;
+ auto P=[&](double D,double X){return FVector(Yol(Y-D)+X,Y-D,11);};
+ auto Git=[&](FVector A,FVector B){GM->SurusAdimi(A,B);};
+ Git(P(-60,0),P(40,0));Test(TEXT("kutu-icinden"),1);
+ Git(P(-60,-280),P(90,-280));Test(TEXT("sol-kenar"),1);
+ Git(P(-60,810),P(90,810));Test(TEXT("sag-kenar"),1);
+ Git(P(-60,1000),P(310,1000));Test(TEXT("kaldirim"),1);
+ Git(P(690,-430),P(540,-430));Test(TEXT("karsi-kaldirim"),1);
+ Git(P(-60,1150),P(310,1150));Test(TEXT("kutu-disinda"),0);
+ Git(P(310,1150),P(310,0));Test(TEXT("paralel-giris"),1);
+ Git(P(-10,970),P(-1,970));Git(P(-1,970),P(-1,970));Test(TEXT("kaldirim-dur"),0);
+ Git(P(-80,500),P(50,940));Test(TEXT("saga-donus"),1);
+ Git(P(-30,0),P(10,0));Git(P(10,0),P(-5,0));Git(P(-5,0),P(120,0));Test(TEXT("cizgi-titreme"),1);
+ Git(P(120,0),P(810,0));Git(P(810,0),P(-50,0));Test(TEXT("yeni-gecis"),1);
+ G.Renk=2;
+ Git(P(-30,850),P(35,850));Test(TEXT("kutu-yesil"),0);
+ G.Renk=0;
+ Git(P(35,850),P(310,0));Git(P(310,0),P(720,0));Test(TEXT("iceride-kirmizi"),0);
+ G.Renk=1;
+ Git(P(-30,-400),P(150,-400));Test(TEXT("kutu-sari"),0);
+
+ auto& K=Kollar[0]; // one-way
+ TGuardValue<int> Tek(K.Renk,0);
+ const FVector Dur=K.Merkez-310*K.Yon,V=Izmir::Veri::Sag(K.Yon);
+ Git(Dur+750*K.Yon,Dur-80*K.Yon);Test(TEXT("ters-yon"),0);
+ Git(Dur-80*K.Yon+V*720,Dur+V*720+K.Yon*300);
+ Git(Dur+V*720+K.Yon*300,Dur+K.Yon*300);Test(TEXT("kol-paralel"),1);
+ Git(Dur-50*K.Yon,Dur+50*K.Yon+V*430);Test(TEXT("kol-saga-donus"),1);
+ Git(K.Merkez+V*800,K.Merkez-V*800);Test(TEXT("yan-yol"),0);
+ G.Gecis={};G.Yaklasti=false;
+ for(auto& Durum:KavsakGecisi)Durum={};
+ return Ok;
+}
+
 bool AKuryeSokak::YeniIsikTest(AKuryeGameMode* GM)
 {
  const int Once=GM->Para;
- bool Ok=true;
+ bool Ok=GecisTest(GM);
  TArray<bool> Durum;
  for(auto& K:Kollar){Durum.Add(K.Yaya);K.Yaya=false;}
  for(auto& K:Kollar)
@@ -23,7 +75,7 @@ bool AKuryeSokak::YeniIsikTest(AKuryeGameMode* GM)
 
   double Kirmizi=21-K.No*7-3+78;
   IsikSaat=Kirmizi;MahalleAkim(0,Stop);
-  IsikKilidi[K.No]=0;
+  KavsakGecisi[K.No]={};
   int TL=GM->Para;
   const double D=DurMesafe(Stop-K.Yon*675,K.Yon,320.);
   // Use the live braking curve at 30 Hz, continue through a full stop.
@@ -42,14 +94,25 @@ bool AKuryeSokak::YeniIsikTest(AKuryeGameMode* GM)
   YeniCizgi(Stop+K.Yon*14,Stop+K.Yon*37,GM);
   bool Ceza=GM->Para==TL-GM->KirmiziCezasi;
   IsikSaat=Kirmizi-19+(K.Faz?10:0);MahalleAkim(0,Stop);
-  IsikKilidi[K.No]=0;
+  KavsakGecisi[K.No]={};
   YeniCizgi(Stop-K.Yon*40,Stop+K.Yon*27,GM);
+  // Continue through the junction while the crossing road is red.
+  YeniCizgi(Stop+K.Yon*27,Stop+K.Yon*800,GM);
   bool Git=K.Renk==2 && GM->Para==TL-GM->KirmiziCezasi;
+  IsikSaat=Kirmizi;MahalleAkim(0,Stop);
+  for(int Yon:{-1,1})
+  {
+   KavsakGecisi[K.No]={};
+   const FVector Kenar=Stop+Izmir::Veri::Sag(K.Yon)*(Yon*(K.Gen+160));
+   const int Bakiye=GM->Para;
+   YeniCizgi(Kenar-K.Yon*60,Kenar+K.Yon*330,GM);
+   Ceza&=GM->Para==Bakiye-GM->KirmiziCezasi;
+  }
   Ok&=Dur && Ceza && Git;
   UE_LOG(LogTemp,Display,TEXT("T38 ISIK no=%d kol=%d dur=%d d=%.2f tek=%d yesil=%d bekle=%.2f bosluk=%.2f"),K.No+1,K.Faz+1,Dur,D,Ceza,Git,Sabit,Bosluk);
   IsikSaat=T;
  }
- for(auto& K:Kollar){K.Yaya=Durum[&K-Kollar.GetData()];K.Yaklasti=false;IsikKilidi[K.No]=0;}
+ for(auto& K:Kollar){K.Yaya=Durum[&K-Kollar.GetData()];K.Yaklasti=false;KavsakGecisi[K.No]={};}
  GM->Para=Once;GM->Ihlal=false;GM->KuralSuresi=0;
  MahalleAkim(0,{0,0,0});
  UE_LOG(LogTemp,Display,TEXT("T38 ISIK %s"),Ok?TEXT("PASS"):TEXT("FAIL"));

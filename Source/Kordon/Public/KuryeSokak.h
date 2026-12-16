@@ -40,6 +40,7 @@ public:
  double DurMesafe(FVector A,FVector Yon,double Hiz,bool Pilot=false) const;
  void YeniCizgi(FVector A,FVector B,class AKuryeGameMode* GM);
  bool YeniBekleme() const;
+ bool GecisTest(class AKuryeGameMode* GM);
  bool YeniIsikTest(class AKuryeGameMode* GM);
  int KiyiSon=0;
  bool AnitYayaTest(AKuryeMotor* M);
@@ -95,8 +96,16 @@ private:
   int Etkinlik=0; // 1 sandwich, 2 tea, 3 coffee, 4 water, 5 sun, 6 ball, 7 dog
   
 	};
-	struct FGecit
+	struct FGecis
  {
+  // 0: outside, positive: passed the end of this arm's line, -1: entered.
+  static constexpr double YariBoy=310,Kaldirim=300,Cikis=100;
+  int Kol=0;
+  bool Giris(int Id,double A,double B,double YanA,double YanB,double En);
+ };
+ struct FGecit
+ {
+  FGecis Gecis;
   double Y=0,Faz=0;
   int Id=-1,Renk=-1;
   UInstancedStaticMeshComponent* Isaret[2]={};
@@ -126,7 +135,8 @@ private:
  TArray<FKol> Kollar;
  TArray<FServis> Servisler;
  double IsikSaat=0;
- double IsikKilidi[7]={};
+ FGecis KavsakGecisi[7];
+ FVector SonSurusKonumu=FVector::ZeroVector;
  void SokaktaYuru(FYaya& Y,float Dt,FVector Konum,AKuryeMotor* Motor);
 
  void GecitKur();

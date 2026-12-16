@@ -14,6 +14,8 @@ M ile sıradaki bölgeye geç, R ile Kordon'a dön. Altı yeni işletme ve sekiz
 
 Oyun 18 yaş ve üzeri içindir. Yaş onayı yalnızca cihazda saklanır. Ana oyunda kırmızı ışıkta dur, yayalara yol ver. İhlaller ceza, yayaya yol vermek ve ihlalsiz teslimat bonus getirir.
 
+Kırmızıda kavşağa girersen 90 TL ceza alırsın. Kaldırımdan dolanmak ve sağa dönmek de buna dahil. Işık içerideyken kırmızıya dönerse ceza almazsın.
+
 ## Yerelde oyna
 
 Python 3 ile depo kökünden hafif sürümü başlat. WebGL 2 destekli tarayıcıda [yerel oyunu aç](http://127.0.0.1:8764/). W gaz, A ve D yön, S fren. Çıkmak için terminalde Ctrl+C.

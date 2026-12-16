@@ -117,7 +117,6 @@ void AKuryeSokak::MahalleAkimKur()
 void AKuryeSokak::MahalleAkim(float Dt,FVector Konum)
 {
  IsikSaat+=Dt;
- for(double& Kilit:IsikKilidi)Kilit=FMath::Max(0.,Kilit-Dt);
  for(auto& K:Kollar)
  {
   int C=Izmir::Sinyal(IsikSaat,K.No,K.Faz);
@@ -208,20 +207,34 @@ double AKuryeSokak::DurMesafe(FVector A,FVector X,double Hiz,bool Pilot) const
 }
 void AKuryeSokak::YeniCizgi(FVector A,FVector B,AKuryeGameMode* GM)
 {
- for(auto& K:Kollar)
+ // Keep the entry colour decision across turns and stops. Re-arm only
+ // after leaving all arms of that junction, with 1 m of edge hysteresis.
+ for(int No=0;No<int(UE_ARRAY_COUNT(KavsakGecisi));++No)
  {
-  FVector Q=K.Merkez-K.Yon*310;
-  const double Once=(Q-A)|K.Yon,Son=(Q-B)|K.Yon;
-  if(((B-A).GetSafeNormal2D()|K.Yon)<.91 || Once<=Son || Son>1400 || Once<-100)continue;
-  double Yan=FMath::Abs((B-Q)|Izmir::Veri::Sag(K.Yon));
-  if(Yan>K.Gen)continue;
-  if(Son>100)K.Yaklasti=true;
-  if(Once<=0 || Son>0)continue;
-  K.Yaklasti=false;
-  if(K.Renk==0 && IsikKilidi[K.No]<=0)
+  if(KavsakGecisi[No].Kol>=0)continue;
+  bool Iceride=false;
+  for(const auto& K:Kollar)if(K.No==No)
   {
-   GM->Kural(-AKuryeGameMode::KirmiziCezasi);
-   IsikKilidi[K.No]=3.;
+   const FVector P=A-K.Merkez;
+   if(FMath::Abs(P|K.Yon)<=FGecis::YariBoy+FGecis::Cikis &&
+      FMath::Abs(P|Izmir::Veri::Sag(K.Yon))<=K.Gen+FGecis::Kaldirim+FGecis::Cikis){Iceride=true;break;}
+  }
+  if(!Iceride)KavsakGecisi[No]={};
+ }
+ for(int I=0;I<Kollar.Num();++I)
+ {
+  auto& K=Kollar[I];
+  auto& Durum=KavsakGecisi[K.No];
+  if(Durum.Kol<0)continue;
+  const double Once=FGecis::YariBoy+((A-K.Merkez)|K.Yon),Son=FGecis::YariBoy+((B-K.Merkez)|K.Yon);
+  if(Durum.Kol!=I+1 && (Once>0 || Son<=-1400 || Son<=Once))continue;
+  const FVector V=Izmir::Veri::Sag(K.Yon);
+  const double YanA=(A-K.Merkez)|V,YanB=(B-K.Merkez)|V;
+  if(Son< -100 && FMath::Abs(YanB)<=K.Gen && ((B-A).GetSafeNormal2D()|K.Yon)>.91)K.Yaklasti=true;
+  if(Durum.Giris(I+1,Once,Son,YanA,YanB,K.Gen))
+  {
+   K.Yaklasti=false;
+   if(K.Renk==0)GM->Kural(-AKuryeGameMode::KirmiziCezasi);
   }
  }
 }

@@ -148,20 +148,63 @@ double AKuryeSokak::IsikMesafesi(double Y,double Hiz) const
  return 4000;
 }
 
+// Centimetres in the approach frame. The road surface and both sidewalks
+// share one footprint, independent of the bike's height or steering angle.
+bool AKuryeSokak::FGecis::Giris(int Id,double A,double B,double YanA,double YanB,double En)
+{
+ if(Kol<0)return false;
+ const double Kenar=En+Kaldirim; // include 3 m beyond each curb
+ const double Boy=2*YariBoy;
+ // Remember which direction passed just outside the box. A later side
+ // entry may have zero forward speed. Crossing traffic has no such approach.
+ if(A<=0 && B>0)
+ {
+  const double Yan=FMath::Abs(FMath::Lerp(YanA,YanB,-A/(B-A)));
+  if(Yan<=Kenar+500)Kol=Id;
+  if(Yan<=Kenar){Kol=-1;return true;}
+ }
+ if(Kol!=Id)return false;
+ if(FMath::Abs(YanA)>Kenar)
+ {
+  const double Sinir=FMath::Sign(YanA)*Kenar;
+  if((YanA>0 && YanB<=Sinir) || (YanA<0 && YanB>=Sinir))
+  {
+   const double D=FMath::Lerp(A,B,(Sinir-YanA)/(YanB-YanA));
+   if(D>0 && D<Boy){Kol=-1;return true;}
+  }
+ }
+ if(B<=0 || B>=Boy || FMath::Abs(YanB)>Kenar+500)Kol=0;
+ return false;
+}
+
 void AKuryeSokak::CizgiKontrol(FVector A,FVector B,AKuryeGameMode* GM)
 {
- // Called only on swept motion, never on respawn or waypoint teleports.
+ // A teleport is not a drive through the intervening junctions.
+ if(!A.Equals(SonSurusKonumu,.1))
+ {
+  for(auto& G:Gecitler)G.Gecis={};
+  for(auto& K:KavsakGecisi)K={};
+ }
+ SonSurusKonumu=B;
+ if(A.X==B.X && A.Y==B.Y)return;
  YeniCizgi(A,B,GM);
- if(A.Y==B.Y)return;
- const int Yon=A.Y>B.Y?1:-1;
  for(auto& G:Gecitler)
  {
-  const double Stop=G.Y+Yon*Gecit::Cizgi;
-  const double Once=(A.Y-Stop)*Yon,Son=(B.Y-Stop)*Yon;
-  if(Son>160 && Son<1500 && Gecit::Yolda(B))G.Yaklasti=true;
-  if(Once<=0 || Son>0 || !Gecit::Yolda(FMath::Lerp(A,B,Once/(Once-Son))))continue;
-  G.Yaklasti=false;
-  if(G.Renk==Gecit::Dur)GM->Kural(-AKuryeGameMode::KirmiziCezasi);
+  const double Y=G.Y;
+  if((A.Y>Y+1810 && B.Y>Y+1810) || (A.Y<Y-1810 && B.Y<Y-1810))continue;
+  const double Sag=Gecit::Sag(Y),En=(Sag+260)*.5;
+  const double YanA=A.X-Yol(A.Y)-(Sag-260)*.5,YanB=B.X-Yol(B.Y)-(Sag-260)*.5;
+  auto& Durum=G.Gecis;
+  if(Durum.Kol<0 && (FMath::Abs(A.Y-Y)>Gecit::Cizgi+FGecis::Cikis || FMath::Abs(YanA)>En+FGecis::Kaldirim+FGecis::Cikis))Durum={};
+  const int Yon=A.Y>B.Y?1:-1;
+  const double Son=(B.Y-Y)*Yon-Gecit::Cizgi;
+  if(A.Y!=B.Y && Son>160 && Son<1500 && Gecit::Yolda(B))G.Yaklasti=true;
+  for(int Isaret:{1,-1})
+  {
+   if(!Durum.Giris(Isaret>0?1:2,Gecit::Cizgi+(Y-A.Y)*Isaret,Gecit::Cizgi+(Y-B.Y)*Isaret,YanA,YanB,En))continue;
+   G.Yaklasti=false;
+   if(G.Renk==Gecit::Dur)GM->Kural(-AKuryeGameMode::KirmiziCezasi);
+  }
  }
 }
 
