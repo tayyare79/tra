@@ -11,7 +11,8 @@ UInstancedStaticMeshComponent* AKuryeSokak::V4Grup(const FString& Ad,int Mesafe)
  C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
  C->SetGenerateOverlapEvents(false);C->SetCanEverAffectNavigation(false);
  C->SetAffectDynamicIndirectLighting(false);C->SetAffectDistanceFieldLighting(false);
- C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*("/Game/Fab/V4/"+Ad+"."+Ad)));
+ const FString Dizin=Ad.StartsWith(TEXT("Bekle"))?TEXT("/Game/Genis/"):TEXT("/Game/Fab/V4/");
+ C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*(Dizin+Ad+"."+Ad)));
  ensure(C->GetStaticMesh());
  C->SetCullDistances(Mesafe-500,Mesafe);
  C->RegisterComponent();Gruplar.Add(Ad,C);

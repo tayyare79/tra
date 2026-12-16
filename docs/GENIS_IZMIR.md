@@ -1,5 +1,15 @@
 # Geniş İzmir | t38
 
+## t38 F4
+
+Kıbrıs Şehitleri'nde masa sohbeti, vitrin durakları, dükkan girişleri ve birlikte yürüyüş var. Kordon'da koşan, oturan ve balık tutan yayalar, köpek gezdirenler, gevrek arabası ve bisikletliler bulunur. İskelede sıra ilerler. Gar önüne bavullu yolcular, sekiz otoparkın yedisine kapısı açılan birer araç eklendi. Bir otoparkta güvenli yaya yaklaşımı ve kapı açıklığı birlikte sağlanamadı. Araç ve dükkan içleri gösterilmez. Eşikte görünürlük kademeli değişir.
+
+**Oyun kodu.** [Gunluk.cpp](../Source/Kordon/Private/Gunluk.cpp) bölgeyi, durakları ve saati, [SokakKarar.cpp](../Source/Kordon/Private/SokakKarar.cpp) yön seçimi ile kornaya ve yaklaşmaya tepkiyi, [SemtTen.cpp](../Source/Kordon/Private/SemtTen.cpp) bakış, el ve pedal hareketlerini yönetir. [Gecit.cpp](../Source/Kordon/Private/Gecit.cpp) kıyı geçidinde bekleyen kişinin kaldırım tarafına çekilip yeniden sıraya girmesini sağlar. Ana yol ve yeni kavşaklar aynı trafik kurallarını korur. Varsayılan görünüm gündüz. `-T38Aksam` ve `-T38Gece` yerel inceleme seçenekleridir.
+
+**Veri ve üretim.** [Günlük rotalar](../Source/Kordon/Private/Gunluk.inl) aynı sıkıştırılmış ağ ve dükkan açıklıklarından üretildi. © [OpenStreetMap katkıda bulunanları](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). F2 bağımlılıklarıyla `python3 -B Scripts/t38_yasam.py --test` konumları, kapı salınımını ve yan yönünü denetler. [Eşya betiği](../Scripts/t38_esya.py) Blender'da özgün modelleri üretir. [Malzeme ve aktarım](../Scripts/t38_ten.py) tam yerel Unreal projesini gerektirir. Özel karakterler, sesler, yerel fotoğraflar ve pişmiş içerik bu depoya dahil değildir.
+
+**F5 için yerel aktarım.** `python3 -B Scripts/t38_web.py MAC_PROJESI YENI_KLASOR` ile yeni bir dizine 34 kaynak dosyası, 107 özel pişirme girdisi ve SHA-256 değerlerini içeren `t38-f4.json` çıkar. Web projesinde `/Game/Genis` dizinini AlwaysCook kapsamına al. F3 listesinin yerine F4 listesini kullan. Dört uzak bekleme pozu da özel pişirme girdileri arasındadır. Web'e özgü kamera, ses arayüzü ve kıyı yaya sayısı korunur. Varsayılan anıtsız sürüm ve ayrı inceleme sürümü için [hassas içerik kuralı](HASSAS_ICERIK.md) geçerlidir. Anıt ve kaide bu aktarımın parçası değildir. Wasm paketinin ilk indirme boyutu ve tarayıcı kare süreleri paketlemeden sonra ölçülür.
+
 ## t38 F3
 
 Kıbrıs Şehitleri ve bağlantılarında sekiz yapı tipine göre 14 kat modülü seçiliyor. Yerel yaş, camlı balkon, kepenk ve klima yerleşimi binaya ve kata göre değişiyor. 2.683 zemin açıklığının 1.534 tanesi tabelalı. Geri kalanlarda apartman girişi, kepenk ve benzeri cephe parçaları var. Kablo, boya akıntısı, rögar, yama ve çim aşınması koddan geliyor. Yeni kafe ve lokanta adları kurgusal. Gerçek işletme logosu veya fotoğraf dokusu yok.

@@ -99,6 +99,8 @@ private:
  {
   double Y=0,Faz=0;
   int Id=-1,Renk=-1;
+  UInstancedStaticMeshComponent* Isaret[2]={};
+  int YayaRenk=-1;
   bool Yuruyor=false,Yaklasti=false,Odendi=false;
   float Bekleme=0;
   UInstancedStaticMeshComponent* Lamba[3]={};
@@ -202,7 +204,7 @@ private:
 	TArray<FYaya> Yayalar;
 	TArray<FArac> Araclar;
 	Chaos::FSimpleSuspensionConfig Amortisor;
-	void Trafik(float Dt, FVector P, AKuryeMotor* Motor);
+	void Trafik(float Dt, FVector P,AKuryeMotor* Motor);
 	void Taban(double X,double Y,double W,double D,double Z);
 	void Dinamik(UBoxComponent* C,float Kg,bool EngelMi);
 public:
@@ -236,28 +238,48 @@ public:
 	UPROPERTY() TMap<FString,TObjectPtr<class UGeometryCollection>> Kirik;
 private:
 	UPROPERTY() TMap<FString,TObjectPtr<UInstancedStaticMeshComponent>> Gruplar;
-	UInstancedStaticMeshComponent* Pozlar[4][11]={};
+	UInstancedStaticMeshComponent* Pozlar[4][12]={};
  // Static seated groups only change when people enter or leave the near pool.
  TArray<const FYaya*> Oturanlar[4][3];
 	UInstancedStaticMeshComponent* Grup(const FString& Ad, int Mesafe=15000);
 	UBoxComponent* Engel(FName Ad, double X,double Y,double RX,double RY,double H=220,double Aci=0);
 	float Biriken=0;
  // Decision state is separate from the render/physics pool and its Wasm layout.
+ enum class EGun : uint8 { Normal, Masa, Bank, Vitrin, Dukkan, Bufeci, Gevrek, Kosu, Bisiklet, Olta, Bavul, Araba, Grup };
  struct FKarar
  {
   FVector Bak=FVector::ZeroVector,SonYon=FVector::ZeroVector;
   float TanikSon=-1,BakBasla=0,BakSon=-1,SesAni=-1,Hatirla=-1,SonUyari=-20,SonTemas=-60;
   float Sonraki=0,Oturma=0,Birikim=0,KalkSure=2.72f,OfkeSure=0,Durdu=0;
+  EGun Rol=EGun::Normal;
+  FVector SonYer=FVector::ZeroVector;
+  FVector Bas=FVector::ZeroVector,Son=FVector::ZeroVector,Eksen=FVector::ForwardVector;
+  float Sure=0,Durak=0,Donus=0,Oran=1,Yuz=0,Dikey=0,Hareket=0,Ayak=0,Engelli=0,AdimHizi=0;
+  int Parca=0,Asama=0;
+  bool Disarda=true,Izinli=true,Serbest=false;
+  UStaticMeshComponent* Nesne[2]={};
   int Mizac=0,Arkadas=-1;
   bool Saldir=false;
   int Sira=-1;
   float VapurSon=0;
  };
- struct FYasak {double Sol,Sag,Alt,Ust;};
+ struct FYasak {double X,Y,C,S,RX,RY;};
+ UPROPERTY() TObjectPtr<UMaterialInterface> EsikRenk;
+ UPROPERTY() TMap<FString,TObjectPtr<UStaticMesh>> GunEsya;
+ void GunKur();
+ bool GunAdimi(FYaya& Y,int Id,float Dt,FVector P);
+ void GunPoz(FYaya& Y,FKarar& A,int Id,float Dt);
+ void GunNesne(FYaya& Y,FKarar& A,FVector P);
+ void AdimSonu(FYaya& Y,FKarar& A,FVector Once,float Dt);
+ bool GecitBos(FVector P,int Id) const;
+ FVector MotorOn=FVector::ZeroVector,MotorArka=FVector::ZeroVector;
+ void HavuzBirak(FYaya& Y);
+
+ int Vakit=0;
  TArray<FKarar> Zihin;
  TArray<FYasak> Yasak;
  TArray<TArray<int32>> EngelDizini,Komsu;
- float SokakSaat=0;
+ float SokakSaat=0,SonAdim=0;
  int Dilim=0;
  struct FSurucu {float SonKorna=-30,Bekledi=0;};
  TArray<FSurucu> Suruculer;

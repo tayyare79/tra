@@ -11,7 +11,9 @@
 void AKuryeSokak::KapsulGuncelle(FYaya& Y,int Id,AKuryeMotor* M)
 {
  const FVector P=M->GetActorLocation();
- if(Y.Dusus>=0 || Y.Etkinlik==6 || FVector::DistSquared2D(Y.P,P)>760.*760)
+ // A transient overlap probe can have a capsule before it has AI state.
+ // Its collision and protection rules are the same as any other pedestrian.
+ if((Zihin.IsValidIndex(Id) && !Zihin[Id].Disarda) || Y.Dusus>=0 || Y.Etkinlik==6 || FVector::DistSquared2D(Y.P,P)>760.*760)
  {
   if(Y.Kapsul){Temaslar.Remove(Y.Kapsul);Y.Kapsul->DestroyComponent();Y.Kapsul=nullptr;}
   return;
@@ -66,9 +68,11 @@ bool AKuryeSokak::YayaTemas(UPrimitiveComponent* C,FVector P,FVector Eksen,FVect
  A.Durdu=0;A.BakSon=-1;A.SesAni=-1;
  // Use impact speed along the contact normal, not the speedometer.
  const bool Hafif=Hiz<278;
- A.KalkSure=Hafif?2.27f:(Hiz<700?2.64f:3.11f)+.08f*A.Mizac;
+ A.KalkSure=Hafif?2.27f:(Hiz<700?2.64f:2.86f)+.08f*A.Mizac;
  A.OfkeSure=(Hafif?.82f:2.1f)+.37f*A.Mizac+(Tekrar?1.55f:0.f);
- A.Saldir=!Hafif && A.Mizac==1 && Tekrar && Hiz>430;
+ // Repeated contact or a severe impact on a seated picnic group.
+ A.Saldir=(A.Mizac==1 && Tekrar && Hiz>430) || (Piknik && Hiz>700);
+ if(A.Saldir)A.OfkeSure=5.7f;
  if(Y.Sinir<0 && !Y.Eve && (Y.Kacis<0 || Y.Tur!=3))
  {
   Y.DonusYeri=Y.P;Y.DonusAci=Y.Tur==3?A.Oturma:Y.Aci;
@@ -101,8 +105,8 @@ bool AKuryeSokak::Tepki(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
   auto& A=Zihin[Id];
   if(Motor->GetSpeedKmh()<1.5 && D>175)A.Durdu+=Dt;
   else A.Durdu=0;
-  if(A.Durdu>.7)A.Saldir=false;
-  if(Y.Sinir>A.OfkeSure || D>1100 || GM->Kaza>=0 || A.Durdu>1.25)
+  if(A.Durdu>.7 && !Y.Etkinlik)A.Saldir=false;
+  if(Y.Sinir>A.OfkeSure || D>1100 || GM->Kaza>=0 || (A.Durdu>1.25 && !A.Saldir))
   {
    Y.Sinir=Y.Yumruk=-1;Y.Eve=true;Y.Dinlen=2;
   }
@@ -196,10 +200,26 @@ void AKuryeSokak::Canlilar(FYaya& Y,FVector P,float Dt,AKuryeMotor* Motor)
  FVector L=Y.P;
  if(!Cocuk)
  {
-  L+=FRotator(0,Y.Aci,0).RotateVector(Oturuyor?FVector(12,95,0):FVector(25,79,0));
+  const FRotator R(0,Y.Aci,0);
+  L+=R.RotateVector(Oturuyor?FVector(12,95,0):FVector(25,79,0));
+  if(!Oturuyor)
+  {
+   const int Id=int(&Y-Yayalar.GetData());
+   const FVector Son=Y.DostKlip!=-1?C->GetComponentLocation():L;
+   double En=1e10;
+   for(auto Yon:{FVector(25,79,0),FVector(-43,65,0),FVector(-82,24,0),FVector(-75,-38,0),FVector(-24,-82,0),FVector(41,-74,0)})
+   {
+    FVector Q=Y.P+R.RotateVector(Yon);
+    if(!Acik(Q,true) || !GecitBos(Q,Id))continue;
+    double Fark=FVector::Dist2D(Q,Son)+.34*FVector::Dist2D(Q,L)+FMath::Max(0.,92-Alan(Id,Q,.12))*6;
+    if(FVector::Dist2D(Q,FMath::ClosestPointOnSegment(Q,MotorArka,MotorOn))<110)Fark+=315;
+    if(Fark<En){En=Fark;L=Q;}
+   }
+  }
   L.Z=Zemin(L);
   if(Y.DostKlip!=-1 && FVector::DistSquared2D(C->GetComponentLocation(),L)<300.*300)
    L=FMath::VInterpConstantTo(C->GetComponentLocation(),L,Dt,Oturuyor?125:385);
+  L.Z=Zemin(L);
   Y.Havla-=Dt;
   if(Y.Havla<=0 && D<610 && Motor->GetSpeedKmh()>7)
   {

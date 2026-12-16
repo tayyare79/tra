@@ -59,6 +59,34 @@ void AKuryeSokak::GecitKur()
   G.Faz=Nokta.Ofset;
   for(int J=0;J<3;++J)G.Lamba[J]=GrupKur(Silindir,Tonlar[J]);
   if(Y>-23500)
+  {
+   // Share the existing poles, with a separate face for walkers. No new
+   // fixtures in either protected square.
+   for(int J=0;J<2;J++)G.Isaret[J]=GrupKur(Kup,Tonlar[J*2]);
+   for(int Yon:{-1,1})
+   {
+    const FVector O(X+(Yon>0?Sag+46:-318),Y+(Yon<0?-620:0),221);
+    const FRotator R(0,Yon>0?-149:32,0);
+    auto Blok=[&](UInstancedStaticMeshComponent* Grup0,FVector P,FVector E,double Ac=0)
+    {
+     Grup0->AddInstance(FTransform(R.Quaternion()*FRotator(0,0,Ac).Quaternion(),O+R.RotateVector(P),E*.01));
+    };
+    Blok(Kutu,{0,0,0},{26,38,48});
+    Blok(Kutu,{6,0,25},{40,42,3});
+    for(int J=0;J<2;++J)
+    {
+     auto* I=G.Isaret[J];
+     Blok(I,{14,0,15},{3,7,7});
+     Blok(I,{14,0,3},{3,7,14},J?10:0);
+     for(double S:{-1.,1.})
+     {
+      Blok(I,{14,S*(J?6:4),-10},{3,4,16},J?S*30:0);
+      Blok(I,{14,S*(J?9:7),3},{3,3.5,12},J?-S*38:0);
+     }
+    }
+   }
+  }
+  if(Y>-23500)
    for(int J=0;J<17;++J)
     Boya->AddInstance(FTransform(FQuat::Identity,{X-223+J*60,Y,2.3},{.34,3.7,.012}));
   for(int Yon:{-1,1})
@@ -80,7 +108,7 @@ void AKuryeSokak::GecitKur()
   // One stable pedestrian per crossing, using the same pose, capsule and recovery
   // pool as other walkers. Never take a Mass entity away from its ZoneGraph lane.
   G.Id=Yayalar.Num();
-  auto& Yaya=Yayalar.Add_GetRef(FYaya{FVector(X+Sag+62,Y+86,10),FVector::ZeroVector,-1,180,.2f,1,-1,G.Id%4});
+  auto& Yaya=Yayalar.Add_GetRef(FYaya{FVector(X+Sag+139,Y+86,10),FVector::ZeroVector,-1,180,.2f,1,-1,G.Id%4});
   Yaya.GecitNo=Gecitler.Num()-1;
   Yaya.Aci=180;
   Yaya.Tur=1;
@@ -92,8 +120,14 @@ void AKuryeSokak::IsikGuncelle(float Dt)
 {
  for(auto& G:Gecitler)
  {
-  G.Faz=FMath::Fmod(G.Faz+Dt,Gecit::Dongu);
+  G.Faz=G.Yuruyor?FMath::Min(G.Faz+Dt,Gecit::Dongu-.01):FMath::Fmod(G.Faz+Dt,Gecit::Dongu);
   const int Renk=G.Faz>=Gecit::Kirmizi?Gecit::Dur:G.Faz>=14?Gecit::Hazir:Gecit::Git;
+  const int Isaret=Renk==Gecit::Dur && (G.Faz<=Gecit::Dongu-7 || G.Yuruyor);
+  if(G.Isaret[0] && Isaret!=G.YayaRenk)
+  {
+   G.YayaRenk=Isaret;
+   for(int I=0;I<2;I++)G.Isaret[I]->SetVisibility(I==Isaret);
+  }
   if(G.Renk==Renk)continue;
   G.Renk=Renk;
   for(int J=0;J<3;++J)G.Lamba[J]->SetVisibility(Renk==J);
@@ -109,7 +143,7 @@ double AKuryeSokak::IsikMesafesi(double Y,double Hiz) const
   // Finish an already committed approach on amber. Leave room for the
   // front bumper and the suspension under both Chaos and kinematic braking.
   if(G.Renk==Gecit::Dur || G.Yuruyor ||
-     (G.Renk==Gecit::Hazir && On>Hiz*Hiz/680+35))return On-100;
+     (G.Renk==Gecit::Hazir && On+(G.Faz-14)*Hiz>Hiz*Hiz/680+100))return On-100;
  }
  return 4000;
 }
@@ -150,9 +184,34 @@ void AKuryeSokak::GecitteYuru(FYaya& Y,float Dt,FVector P,AKuryeMotor* M)
  if(G.Renk!=Gecit::Dur && G.Bekleme>9)G.Yaklasti=false;
  if(!G.Yuruyor)
  {
+  // Yield away from the street if a motorcycle comes up the pavement.
+  // Return to the same landing before requesting another crossing.
+  const int Id=G.Id;
+  const FVector Durak(Yol(G.Y)+(Y.Yon>0?-360:Gecit::Sag(G.Y)+139),G.Y+86,10);
+  if(Y.Kacis>=0 || FVector::DistSquared2D(P,Y.P)<1420.*1420)
+  {
+   if(Kacin(Y,Id,Dt,P,M))return;
+  }
+  if(FVector::DistSquared2D(Durak,Y.P)>4)
+  {
+   if(Y.Dinlen>0){Y.Dinlen-=Dt;return;}
+   if(FVector::DistSquared2D(P,Durak)<169.*169)return;
+   const FVector Q=FMath::VInterpConstantTo(Y.P,Durak,Dt,135);
+   if(Alan(Id,Q,0)>56 && Acik(Q,false))
+   {
+    Y.Aci=FMath::FixedTurn(Y.Aci,(Durak-Y.P).Rotation().Yaw,Dt*207);
+    Y.Evre=FMath::Frac(Y.Evre+FVector::Dist2D(Y.P,Q)/131);
+    Y.P=Q;Y.P.Z=Zemin(Q);Y.Tur=0;
+   }
+   return;
+  }
+  Y.Tur=1;Y.Dinlen=0;
   Y.Aci=FMath::FixedTurn(Y.Aci,Y.Yon<0?180.f:0.f,Dt*160);
   if(G.Renk!=Gecit::Dur || G.Faz>Gecit::Dongu-7 || D<Gecit::Cizgi ||
      (D<1500 && Gecit::Yolda(P) && G.Bekleme<.65f))return;
+  const double Gelis=(G.Y-P.Y)*M->GetActorForwardVector().Y;
+  if(Gelis>0 && D<330+M->IleriHiz()*4.8 && M->GetSpeedKmh()>3 &&
+    FMath::Abs(P.X-Yol(P.Y))<Gecit::Sag(P.Y)+245)return;
   for(const auto& V:Araclar)
   {
    if(V.Park)continue;
@@ -167,9 +226,23 @@ void AKuryeSokak::GecitteYuru(FYaya& Y,float Dt,FVector P,AKuryeMotor* M)
    GetWorld()->GetAuthGameMode<AKuryeGameMode>()->Kural(AKuryeGameMode::YolBonusu);
   }
  }
- const FVector Hedef(Yol(G.Y)+(Y.Yon<0?-360:Gecit::Sag(G.Y)+62),G.Y+86,10);
+ const FVector Hedef(Yol(G.Y)+(Y.Yon<0?-360:Gecit::Sag(G.Y)+139),G.Y+86,10);
+ // A late driver may continue through red. Stay on the zebra and change
+ // pace only when our projected arrival times overlap.
+ float Hiz=Y.Hiz;
+ const double V=M->IleriHiz()*M->GetActorForwardVector().Y;
+ if(FMath::Abs(V)>150)
+ {
+  const double T=(Y.P.Y-P.Y)/V;
+  if(T>0 && T<1.45)
+  {
+   const double K=(P.X+M->IleriHiz()*M->GetActorForwardVector().X*T-Y.P.X)*Y.Yon;
+   if(FMath::Abs(K-T*Hiz)<173)Hiz=K<.74*Hiz*T?315.f:0.f;
+  }
+ }
+ Y.Aci=FMath::FixedTurn(Y.Aci,Y.Yon<0?180.f:0.f,Dt*214);
  const FVector Eski=Y.P;
- Y.P=FMath::VInterpConstantTo(Y.P,Hedef,Dt,Y.Hiz);
+ Y.P=FMath::VInterpConstantTo(Y.P,Hedef,Dt,Hiz);
  Y.P.Z=Zemin(Y.P);
  Y.Evre=FMath::Frac(Y.Evre+FVector::Dist2D(Eski,Y.P)/128);
  if(FVector::DistSquared2D(Y.P,Hedef)<4)

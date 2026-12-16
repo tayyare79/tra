@@ -265,9 +265,40 @@ void AKuryeSokak::SokaktaYuru(FYaya& Y,float Dt,FVector Q,AKuryeMotor* Motor)
  else
  {
   auto& W=Izmir::Veri::Yuruyus[Y.SokakNo];
-  H=Izmir::Veri::P(W+(Y.Yon>0?2:0),W[4]?14:18);
-  if(Y.Saat>0){Y.Saat-=Dt;return;}
-  if(FVector::DistSquared2D(Q,Y.P)<235.*235 && FVector::DotProduct(H-Y.P,Q-Y.P)>0)return;
+  const int Id=int(&Y-Yayalar.GetData());
+  auto& A=Zihin[Id];
+  A.Sure-=Dt;
+  if(Y.Saat>0)
+  {
+   Y.Saat-=Dt;
+   Y.Aci=FMath::FixedTurn(Y.Aci,A.Donus,Dt*123);
+   return;
+  }
+  const FVector U=(Izmir::Veri::P(W+2)-Izmir::Veri::P(W)).GetSafeNormal2D();
+  H=Izmir::Veri::P(W+(Y.Yon>0?2:0),A.Serbest?14:18);
+  const double D=FVector::Dist2D(Y.P,H);
+  if(A.Serbest)
+  {
+   // Change sides independently of block seams, realign at the landing.
+   H+=Izmir::Veri::Sag(U)*(91*FMath::Sin(Id*2.17+SokakSaat*.43)*FMath::SmoothStep(52.,264.,D));
+  }
+  if(D<42 || A.Sure<0 || A.Engelli>1.2f)
+  {
+   A.Sure=7+Id%17;
+   if(D<42 || A.Engelli>1.2f)Y.Yon*=-1;
+   A.Donus=Y.Aci+((Id%2)?1:-1)*(31+Id%66);
+   Y.Saat=D<42?.25+.12*(Id%6):1.54+.21*(Id%12);
+   A.Engelli=0;Y.Tur=1;return;
+  }
+  if(FVector::DistSquared2D(Q,Y.P)<185.*185 && FVector::DotProduct(H-Y.P,Q-Y.P)>0)
+  {
+   Y.Tur=1;Y.Aci=FMath::FixedTurn(Y.Aci,(Q-Y.P).Rotation().Yaw,Dt*156);
+   return;
+  }
+  Y.Tur=0;
+  Y.P=AdimAt(Id,H,Dt,Y.Hiz*(1+.084*FMath::Sin(SokakSaat*1.17+Id)),false);
+  Y.P.Z=A.Serbest?14:18;
+  return;
  }
  const FVector Eski=Y.P;
  Y.Aci=FMath::FixedTurn(Y.Aci,(H-Y.P).Rotation().Yaw,Dt*236);

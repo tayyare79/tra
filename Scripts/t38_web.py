@@ -1,4 +1,4 @@
-"""F3 için web cook girdilerini yeni bir yerel çalışma klasörüne çıkar.
+"""F4 için web cook girdilerini yeni bir yerel çalışma klasörüne çıkar.
 
 Bu araç web projesine yazmaz. Hedef klasör önceden bulunmamalı.
 python3 Scripts/t38_web.py MAC_PROJESI YENI_KLASOR
@@ -20,9 +20,10 @@ assets={
 }
 assets['Genis']+=' '+' '.join('Kat'+str(n)for n in range(14))+' '+' '.join('Dukkan'+str(n)for n in range(20))
 assets['Genis']+=' Dograma Pruva Klima Canak Menu Aski0 Aski1 Aski2 Aski3 Aski4 SaksiEv Pano Ilan Konteyner MotorEv SkuterEv Oturma0 Oturma1 Sofra Fincan Klasik Katamaran Halat Kopru'
+assets['Genis']+=' Ten UzakTen EsikTen Bekle0 Bekle1 Bekle2 Bekle3 Gevrek Bavul0 Bavul1 Bavul2 Olta Kova SehirBisikleti Aynakol OtoKapi0 OtoKapi1 OtoKapi2 OtoKapi3'
 files=[(mac,Path('Content')/k/(n+'.uasset'))for k,names in assets.items()for n in names.split()]
 for folder,names in {
- 'Private':'Genis.cpp Genis.h GenisTest.cpp GenisTablo.h GenisVeri.inl Mahalle.cpp Esnaf.inl Doku.inl Vapur.cpp Sehir.cpp MahalleAkim.cpp Blok.inl Kiyi.inl Cim.cpp Gecit.cpp Kalabalik.cpp Kompakt.cpp KuryeGameMode.cpp KuryeHUD.cpp KuryeMotor.cpp KuryeSokak.cpp Rota.cpp Teras.cpp',
+ 'Private':'Genis.cpp Genis.h GenisTest.cpp GenisTablo.h GenisVeri.inl Mahalle.cpp Esnaf.inl Doku.inl Vapur.cpp Sehir.cpp MahalleAkim.cpp Blok.inl Kiyi.inl Cim.cpp Gecit.cpp Kalabalik.cpp Kompakt.cpp KuryeGameMode.cpp KuryeHUD.cpp KuryeMotor.cpp KuryeSokak.cpp Rota.cpp Teras.cpp Gunluk.inl Gunluk.cpp SemtTen.cpp SemtTen.h Tepki.cpp SokakKarar.cpp Trafik.cpp',
  'Public':'KuryeGameMode.h KuryeSes.h KuryeMotor.h KuryeSokak.h'
 }.items():
  # Yerel web sürümü Mac ile aynı şehir seslerini kullanır. KuryeSes.cpp
@@ -35,5 +36,5 @@ for root,p in files:
  f.parent.mkdir(exist_ok=True,parents=True);shutil.copy2(root/p,f)
  manifest[str(p)]=sha256(f.read_bytes()).hexdigest()
 assert len(manifest)==len(files)
-(target/'t38-f3.json').write_text(json.dumps(manifest,indent=2)+'\n')
+(target/'t38-f4.json').write_text(json.dumps(manifest,indent=2)+'\n')
 print(len(files),'dosya. DefaultGame.ini içinde /Game/Genis AlwaysCook satırını da eşle.')

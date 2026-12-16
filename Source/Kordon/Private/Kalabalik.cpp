@@ -1,5 +1,6 @@
 #include "KuryeSokak.h"
 #include "KuryeMotor.h"
+#include "SemtTen.h"
 #include "KuryeSes.h"
 #include "ZoneGraphData.h"
 #include "ZoneGraphSubsystem.h"
@@ -79,7 +80,7 @@ void AKuryeSokak::HatKur()
    }
    // Keep the ferry terminal clear even at the discontinuity in the shore line.
    if(I<6 && (I==0 || I==3 || I==5) && FMath::Abs(Y+12900)<2200)
-    X=FMath::Min(X,I==0?6940.f:I==3?6710.f:6290.f);
+    X=FMath::Min(X,I==0?6855.f:I==3?6590.f:6290.f);
    FVector P(X,Y,0);
 			P.Z=Zemin(P);
 			const FVector D=Y==Bas?FVector::RightVector:P-S.LanePoints.Last();
@@ -114,7 +115,7 @@ void AKuryeSokak::HatKur()
 		Y.Yon=((Id/6+I*3)%5<2)?-1:1;
 		if(Id==2)Y.Yon=-1;
 	}
- if(bKordon){GecitKur();KiyiSon=Yayalar.Num();MahalleAkimKur();}
+ if(bKordon){GecitKur();KiyiSon=Yayalar.Num();MahalleAkimKur();GunKur();}
 	Dagit();
 	Musteri();
 	UE_LOG(LogTemp,Display,TEXT("KURYE MassCrowd=%d hat=%d kayit=%d"),Id,S.Lanes.Num(),
@@ -124,9 +125,9 @@ void AKuryeSokak::HatKur()
 void AKuryeSokak::Yuru(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
 {
 	if(Tepki(Y,Id,Dt,P,Motor))return;
- if(Y.SokakNo>=0 || Y.Kavsak>=0){SokaktaYuru(Y,Dt,P,Motor);return;}
+ if(Y.Kavsak>=0){SokaktaYuru(Y,Dt,P,Motor);return;}
  if(Y.GecitNo>=0){GecitteYuru(Y,Dt,P,Motor);return;}
- Y.Saat+=Dt;
+ if(Y.SokakNo<0)Y.Saat+=Dt;
 	if(Y.Etkinlik==6)
  {
   const float Faz=ParkSaat*2.05f+Y.Sohbet;
@@ -151,8 +152,8 @@ void AKuryeSokak::Yuru(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
   A.SesAni=-1;
   if(FVector::DistSquared2D(Y.P,P)<740.*740)Ses->Konus(Id,Y.SesNo,"sinir",Y.P);
  }
- if(bKordon && (Y.Kacis>=0 || FVector::DistSquared2D(P,Y.P)<1550.*1550) && Kacin(Y,Id,Dt,P,Motor))return;
- if(A.BakBasla<=SokakSaat && A.BakSon>SokakSaat)
+ if(A.Disarda && bKordon && (Y.Kacis>=0 || FVector::DistSquared2D(P,Y.P)<1550.*1550) && Kacin(Y,Id,Dt,P,Motor))return;
+ if(A.Disarda && A.BakBasla<=SokakSaat && A.BakSon>SokakSaat)
  {
   float Hedef=(A.Bak-Y.P).Rotation().Yaw;
   if(Y.Tur==3)
@@ -174,6 +175,8 @@ void AKuryeSokak::Yuru(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
   Y.Aci=FMath::FixedTurn(Y.Aci,Hedef,Dt*(Y.Tur==3?174:235+35*A.Mizac));
   return;
  }
+ if(Y.SokakNo>=0){SokaktaYuru(Y,Dt,P,Motor);return;}
+ if(A.Rol>=EGun::Vitrin && GunAdimi(Y,Id,Dt,P))return;
  if(Y.Tur==3)
  {
   Y.Aci=FMath::FixedTurn(Y.Aci,A.Oturma,Dt*85);
@@ -201,6 +204,20 @@ void AKuryeSokak::Yuru(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
   Y.Es=-1;Y.Tur=0;
  }
  // Stagger individual breaks. A phone user puts the phone away before walking.
+ if(Y.Kisi.IsValid() && A.Engelli>.61f)
+ {
+  // Move to the open side after a blocked overtaking attempt.
+  double En=-1;
+  for(double S:{-1.,1.})for(double L:{85.,145.,215.})
+  {
+   const FVector C=Y.P+FVector(S*L,65*Y.Yon,0);
+   if(!Acik(C,true) || !GecitBos(C,Id))continue;
+   double Bos=Alan(Id,C,.2);
+   if(Bos>En){En=Bos;Y.Ofset=FMath::Clamp(Y.Ofset+S*L,-277.,277.);}
+  }
+  if(En<65)Y.Yon*=-1;
+  A.Engelli=0;
+ }
  if(Y.Kisi.IsValid() && Y.Es<0 && A.Arkadas<0 && A.Sira<0 && Y.Saat>A.Sonraki)
  {
   if(Y.Tur==2 || Y.Tur==1)
@@ -213,41 +230,57 @@ void AKuryeSokak::Yuru(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
    Y.Tur=1;A.Sonraki=Y.Saat+2.4f+.32f*(Id%9);
   }
  }
-	// Short queue at the landward entrance to the ferry terminal.
- if(Y.Kisi.IsValid() && Y.Tur==0 && A.Arkadas<0 && Y.P.X>6000 &&
-    FMath::Abs(Y.P.Y+12900)<465 && A.VapurSon<=SokakSaat && Id%3!=1)
+	// Join only at the tail. An empty place in front belongs to the next
+ // waiting passenger. Approach from the paved apron, clear of the rails.
+ if(Y.Kisi.IsValid() && Y.Tur==0 && A.Arkadas<0 && A.Sira<0 &&
+    Y.P.X>6000 && Y.P.X<6860 && FMath::Abs(Y.P.Y+12800)<430 && A.VapurSon<=SokakSaat && Id%3!=1)
  {
-  for(int I=0;I<4;++I)if(Kuyruk[I]<0)
+  int Son=-1, Benzer=0;
+  for(int I=0;I<4;++I)if(Kuyruk[I]>=0)
   {
-   Kuyruk[I]=Id;A.Sira=I;A.VapurSon=SokakSaat+15+Id%11;
-   break;
+   Son=I;
+   if(Yayalar[Kuyruk[I]].Tip==Y.Tip)++Benzer;
+  }
+  if(Son<3 && Benzer<2 && (Son<0 || Yayalar[Kuyruk[Son]].Tip!=Y.Tip))
+  {
+   A.Sira=Son+1;Kuyruk[A.Sira]=Id;A.VapurSon=SokakSaat+34;A.Sure=0;
   }
  }
  if(A.Sira>=0)
  {
-  if(SokakSaat>=A.VapurSon)
+  while(A.Sira>0 && Kuyruk[A.Sira-1]<0)
   {
-   Kuyruk[A.Sira]=-1;A.Sira=-1;A.VapurSon=SokakSaat+95;
-   Y.Tur=0;
+   Kuyruk[A.Sira]=-1;Kuyruk[--A.Sira]=Id;
+  }
+  const FVector SiraYeri(6960-A.Sira*114,-12809+9*(Id%3),12);
+  const bool Bekliyor=FVector::DistSquared2D(Y.P,SiraYeri)<=21.*21;
+  if(A.Sira==0 && Bekliyor)A.Sure+=Dt;
+  if(A.Sure>=4.3+.67*(Id%5) || SokakSaat>=A.VapurSon)
+  {
+   Kuyruk[A.Sira]=-1;A.Sira=-1;A.VapurSon=SokakSaat+95;A.Sure=0;
+   A.Sonraki=Y.Saat+18;Y.Tur=0;
+  }
+  else if(!Bekliyor)
+  {
+   // Turn towards the correct opening before crossing the face of the gates.
+   const FVector H=A.Sira==0 && FMath::Abs(Y.P.Y+12800)>69?
+     FVector(6875,-12800,12):SiraYeri;
+   const FVector Eski=Y.P;
+   const FVector Sonraki=AdimAt(Id,H,Dt,123,false);
+   // In the last stride, wait for a passenger to clear the way instead
+   // of alternating between two equal detours into the neighbouring lane.
+   const double EskiUzaklik=FVector::Dist2D(Eski,H);
+   if(EskiUzaklik>123 || FVector::Dist2D(Sonraki,H)<EskiUzaklik-Dt*18)Y.P=Sonraki;
+   const FVector D=Y.P-Eski;
+   Y.Tur=D.Size2D()>Dt*35?0:1;
+   Y.Aci=FMath::FixedTurn(Y.Aci,(H-Y.P).Rotation().Yaw,Dt*185);
+   Y.Evre=FMath::Frac(Y.Evre+D.Size2D()/128.);
+   return;
   }
   else
   {
-   if(A.Sira>0 && Kuyruk[A.Sira-1]<0)
-   {
-    Kuyruk[A.Sira]=-1;Kuyruk[--A.Sira]=Id;
-   }
-   const FVector SiraYeri(7010-A.Sira*118,-12900+18*(Id%3),12);
-   if(FVector::DistSquared2D(Y.P,SiraYeri)>18.*18)
-   {
-    Y.Tur=0;Y.P=AdimAt(Id,SiraYeri,Dt,123,false);
-    Y.Aci=FMath::FixedTurn(Y.Aci,(SiraYeri-Y.P).Rotation().Yaw,Dt*185);
-    Y.Evre=FMath::Frac(Y.Evre+Dt*.96f);
-   }
-   else
-   {
-    Y.Tur=1;
-    Y.Aci=FMath::FixedTurn(Y.Aci,Id%2?0:38*FMath::Sin(.7*Y.Saat),Dt*95);
-   }
+   Y.Tur=1;
+   Y.Aci=FMath::FixedTurn(Y.Aci,13*FMath::Sin(.79*Y.Saat+Id*.93),Dt*95);
    return;
   }
  }
@@ -289,34 +322,19 @@ void AKuryeSokak::Yuru(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
 	N.X+=Y.Ofset;
  if(!Dur)N.X+=21*FMath::Sin(Y.Saat*.52+Id*2.41);
  N.X=FMath::Clamp(N.X,Yol(N.Y)+(N.Y<-23500?545.:810.),Kiyi(N.Y)-75.);
- if(FVector::DistSquared2D(P,Y.P)<3000.*3000 || Y.Kacis>=0)
- {
-  const FVector OncekiP=Y.P;
-  Y.P=AdimAt(Id,N,Dt,208,false);
-  if(!Dur && FVector::DistSquared2D(Y.P,OncekiP)>1)
-   Y.Aci=FMath::FixedTurn(Y.Aci,(Y.P-OncekiP).Rotation().Yaw,Dt*315);
- }
- else
- {
-  const FVector Q2=FMath::VInterpConstantTo(Y.P,N,Dt,208);
-  if(Acik(Q2,true))Y.P=Q2;
-  else Y.P=AdimAt(Id,N,Dt,208,false);
-  Y.P.Z=Zemin(Y.P);
- }
+ Y.P=AdimAt(Id,N,Dt,208,false);
 }
 
 bool AKuryeSokak::Yakinda(FYaya& Y,FVector P,float Dt)
 {
-	const double R=(Y.Tur==3?1190:1610)+(Y.Ten?175:0);
+	auto& A=Zihin[&Y-Yayalar.GetData()];
+ const bool Tam=A.Rol==EGun::Bisiklet || A.Rol==EGun::Araba || A.Rol==EGun::Dukkan;
+ const double R=(A.Rol==EGun::Bisiklet?6225:Tam?2600:Y.Tur==3?1240:1610)+(Y.Ten?175:0);
+ const bool Yeni=!Y.Ten;
 	auto*& C=Y.Ten;
 	if(Y.Dusus<0 && Y.Sinir<0 && !Y.Eve && FVector::DistSquared2D(P,Y.P)>R*R)
 	{
-		if(C)
-		{
-			C->SetVisibility(false);C->SetComponentTickEnabled(false);
-			BosTen[Y.Tip].Add(C);C=nullptr;
-			if(Y.Esya){Y.Esya->DestroyComponent();Y.Esya=nullptr;}
-		}
+  HavuzBirak(Y);
 		return false;
 	}
 	if(!C)
@@ -324,7 +342,7 @@ bool AKuryeSokak::Yakinda(FYaya& Y,FVector P,float Dt)
 		if(BosTen[Y.Tip].Num())C=BosTen[Y.Tip].Pop();
 		else
 		{
-			C=NewObject<USkeletalMeshComponent>(this);
+			C=NewObject<USemtTen>(this);
 			C->SetSkeletalMeshAsset(Tenler[Y.Tip]);
 			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			C->SetGenerateOverlapEvents(false);
@@ -336,11 +354,13 @@ bool AKuryeSokak::Yakinda(FYaya& Y,FVector P,float Dt)
 		if(Renkli)
 		{
 			auto* Mat=Cast<UMaterialInstanceDynamic>(C->GetMaterial(0));
-			if(!Mat)Mat=C->CreateDynamicMaterialInstance(0,Renkli);
+			const bool Esik=A.Rol==EGun::Araba || A.Rol==EGun::Dukkan;
+   auto* Kaynak=Esik?EsikRenk.Get():Renkli.Get();
+   if(!Mat || Mat->Parent!=Kaynak)Mat=C->CreateDynamicMaterialInstance(0,Kaynak);
 			static const FName Kod[]={"RedK","GreenK","BlueK","SkinK","HairK"};
 			for(int I=0;I<5;I++)Mat->SetScalarParameterValue(Kod[I],Y.Ton[I]);
 		}
-		if(Y.Tur>=2 && Y.Tur!=4 && Y.Etkinlik!=7 && Y.Etkinlik!=5 && Y.Etkinlik!=6 && (Y.Tur!=3 || Y.Etkinlik>0 || Y.P.X<0))
+		if(A.Rol!=EGun::Bank && Y.Tur>=2 && Y.Tur!=4 && Y.Etkinlik!=7 && Y.Etkinlik!=5 && Y.Etkinlik!=6 && (Y.Tur!=3 || Y.Etkinlik>0 || Y.P.X<0))
 		{
 			Y.Esya=NewObject<UStaticMeshComponent>(this);
 			const TCHAR* Esya[]={TEXT("Kahve"),TEXT("Kumru"),TEXT("Cay"),TEXT("Kahve"),TEXT("Su"),TEXT(""),TEXT(""),TEXT("")};
@@ -355,16 +375,23 @@ bool AKuryeSokak::Yakinda(FYaya& Y,FVector P,float Dt)
 	const auto& Bellek=Zihin[&Y-Yayalar.GetData()];
  const bool Irkil=Y.Tur==3 && Bellek.BakBasla<=SokakSaat && Bellek.BakSon>SokakSaat;
  const int Clip=Y.Eve?0:Y.Yumruk>=0?(Y.Tip%2?16:15):Y.Sinir>=0?(Y.Sinir<.54?13:Bellek.Saldir?14:1):Y.Kacis>=0?(Y.Kacis<.46f?6:7):
-  Irkil?3:Y.Etkinlik==5?10:Y.Etkinlik==6?0:Y.Etkinlik?(Y.Etkinlik==1?8:9):
+  Irkil?3:A.Rol==EGun::Kosu && Y.Tur==0?7:A.Rol==EGun::Bisiklet?3:
+  A.Rol==EGun::Masa && Y.Tur==3?(A.Parca==0?17:3):Y.Etkinlik==5?10:Y.Etkinlik==6?0:Y.Etkinlik?(Y.Etkinlik==1?8:9):
   Y.Tur==3 && Y.P.X>0?17+Y.Tip%2:Y.Tur==5?5:Y.Tur<=3?Y.Tur:0;
-	const float T=Clip==15 || Clip==16?FMath::Clamp(Y.Yumruk/.89f,0.f,1.f):Clip==14?Y.Evre:Clip==13?Y.Sinir/.54f:Clip==6?Y.Kacis/.46f:Clip==7?FMath::Frac((Y.Kacis-.46f)*1.93f):Clip && Clip!=5?FMath::Frac(Y.Saat/(5.7+Y.Tip*.51)+Y.Evre):Y.Evre;
+	const float T=Clip==15 || Clip==16?FMath::Clamp(Y.Yumruk/.89f,0.f,1.f):Clip==14?Y.Evre:Clip==13?Y.Sinir/.54f:Clip==6?Y.Kacis/.46f:Clip==7?(Y.Kacis<0?Y.Evre:FMath::Frac((Y.Kacis-.46f)*1.93f)):Clip && Clip!=5?FMath::Frac(Y.Saat/(5.7+Y.Tip*.51)+Y.Evre):Y.Evre;
 	if(!Y.bDusme)
 	{
-		C->SetWorldTransform(FTransform(FRotator(0,Y.Aci,0),Y.P,FVector(Y.Boy)),false,nullptr,ETeleportType::TeleportPhysics);
+		const bool Esikte=(A.Asama==1 || A.Asama==3) && Y.Kacis<0 && Y.Dusus<0;
+  const FVector EsikOfset=!Esikte?FVector::ZeroVector:
+   A.Rol==EGun::Dukkan?-A.Eksen*(51*(1-A.Oran)):
+   A.Rol==EGun::Araba?FRotator(0,A.Donus,0).RotateVector(FVector(47,-FMath::Sign(A.Parca)*47,0)*(1-A.Oran)):FVector::ZeroVector;
+  C->SetWorldTransform(FTransform(FRotator(0,Y.Aci,0),Y.P+EsikOfset,FVector(Y.Boy)),false,nullptr,ETeleportType::TeleportPhysics);
 		C->SetPosition(Hareket[Y.Tip]->GetPlayLength()*(31*Clip+T*30)/588.f,false);
+  GunPoz(Y,A,int(&Y-Yayalar.GetData()),Dt);
+  if(Yeni)C->RefreshBoneTransforms();
 		if(Y.Esya)
 		{
-			Y.Esya->SetVisibility(!Irkil && Y.Kacis<0 && Y.Sinir<0 && !Y.Eve);
+			Y.Esya->SetVisibility((A.Rol!=EGun::Masa || A.Parca!=0) && !Irkil && Y.Kacis<0 && Y.Sinir<0 && !Y.Eve);
    if(Y.Tur==3 || Y.Tur==5)
    {
     const FVector El=C->GetSocketLocation("hand_l");
@@ -446,7 +473,7 @@ bool AKuryeSokak::Yakinda(FYaya& Y,FVector P,float Dt)
 		const float Kalk=FMath::Clamp((Y.Dusus-1.16f)/(Bellek.KalkSure-1.18f),0.f,1.f);
   C->SetPosition(Hareket[Y.Tip]->GetPlayLength()*((Y.ArkaUstu?12:11)*31+30*Kalk)/588.f,false);
   if(Y.Dusus>=1.68 && Once<1.68)
-   C->SetWorldTransform(FTransform(FRotator(0,Y.Aci,0),Y.P,FVector(Y.Boy)),false,nullptr,ETeleportType::TeleportPhysics);
+  C->SetWorldTransform(FTransform(FRotator(0,Y.Aci,0),Y.P,FVector(Y.Boy)),false,nullptr,ETeleportType::TeleportPhysics);
 	}
 	if(Y.Dusus>=Bellek.KalkSure)
 	{

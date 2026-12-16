@@ -33,7 +33,7 @@ float AKuryeSokak::Zemin(FVector P)
 {
 	double X=P.X-Yol(P.Y);
  if(P.Y>6500 || (P.X<-270 && (P.X<-4700 || P.Y>=-35900) && (X<-258 || P.X<-850)))return Izmir::Kot(P);
- if(P.X>6400 && P.Y>-14200 && P.Y<-11600)return FMath::Lerp(12.,52.,FMath::SmoothStep(6650.,6860.,P.X));
+ if(P.X>6400 && P.Y>-14350 && P.Y<-11450)return FMath::Lerp(12.,52.,FMath::SmoothStep(6635.,6700.,P.X));
 	if(P.Y<-23500)return X<-261?11:X<535?0:P.X>Kiyi(P.Y)-600?12:9;
  if(X < -258) return 11;
 	if(X < 782) return 0;
@@ -98,8 +98,8 @@ UBoxComponent* AKuryeSokak::Engel(FName Ad,double X,double Y,double RX,double RY
 void AKuryeSokak::Kur(bool Kordon)
 {
 	bKordon=Kordon;
-	Renkli=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Fab/V4/Yakin.Yakin"));
-	UzakRenk=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Fab/V4/Uzak.Uzak"));
+	Renkli=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genis/Ten.Ten"));
+	UzakRenk=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genis/UzakTen.UzakTen"));
 	for(TActorIterator<AStaticMeshActor> It(GetWorld());It;++It)
 	{
 		auto* C=It->GetStaticMeshComponent();
@@ -301,9 +301,9 @@ void AKuryeSokak::Kur(bool Kordon)
 		Yayalar.Insert(FYaya{FVector(X,Y,0),FVector::ZeroVector,(I%2?-1.f:1.f),R.FRandRange(81,169),R.FRand(),R.FRandRange(.89f,1.083f),-1,R.RandRange(0,3)},I);
 		if(I>1 && Kordon)Yayalar[I].Tur=(I%13==0?2:I%11==0?1:I%17==0?4:0);
 	}
-	for(int I=0;I<4;I++)for(int F=0;F<11;F++)
+	for(int I=0;I<4;I++)for(int F=0;F<12;F++)
  {
-  const FString Ad=F<8?FString::Printf(TEXT("Adim%d_%d"),I,F):FString(F==8?TEXT("Masa"):F==9?TEXT("Piknik"):TEXT("Uzan"))+FString::FromInt(I);
+  const FString Ad=F<8?FString::Printf(TEXT("Adim%d_%d"),I,F):FString(F==8?TEXT("Masa"):F==9?TEXT("Piknik"):F==10?TEXT("Uzan"):TEXT("Bekle"))+FString::FromInt(I);
   auto* G=Pozlar[I][F]=V4Grup(Ad,F==8?5300:7900);
   G->SetNumCustomDataFloats(5);G->SetMaterial(0,UzakRenk);
  }
@@ -365,26 +365,36 @@ void AKuryeSokak::Ilerle(float Dt,AKuryeMotor* Motor)
 		Nefes+=Adim;
 		Yuz->SetWorldRotation(FRotator(-3+2*FMath::Sin(Nefes*1.7),6*FMath::Sin(Nefes*.87),1.7*FMath::Cos(Nefes*.67)));
 	}
-	TArray<FTransform> Gorunen[4][11];
-	TArray<const FYaya*> Tonlar[4][11];
+	TArray<FTransform> Gorunen[4][12];
+	TArray<const FYaya*> Tonlar[4][12];
 	int Id=-1;
 	for(FYaya& Y:Yayalar)
 	{
 		++Id;
-  if(Id>=KiyiSon && KiyiSon && Y.Kavsak<0 && !Y.Ten && !Y.Kapsul && Y.Dusus<0 && FVector::DistSquared2D(Y.P,P)>9200.*9200.)continue;
+  auto& A=Zihin[Id];
+  if(!A.Izinli)continue;
+  if(Id>=KiyiSon && KiyiSon && Y.Kavsak<0 && !Y.Ten && !Y.Kapsul && !A.Nesne[0] && Y.Kacis<0 && !Y.Eve && Y.Sinir<0 && Y.Dusus<0 && FVector::DistSquared2D(Y.P,P)>9200.*9200.)continue;
   if(Y.Dusus<0)
   {
-   auto& A=Zihin[Id];
    A.Birikim+=Adim;
    const double Kare=FVector::DistSquared2D(Y.P,P);
-   const bool Aktif=Y.Kacis>=0 || Y.Sinir>=0 || Y.Eve || A.BakSon>SokakSaat;
+   const bool Aktif=Y.GecitNo>=0 || Y.Kavsak>=0 || Y.Kacis>=0 || Y.Sinir>=0 || Y.Eve || A.BakSon>SokakSaat;
    const int DilimAraligi=Kare<2400.*2400 || Aktif ? 1 : Kare<8000.*8000 ? 2 : 5;
    if((Dilim+Id)%DilimAraligi==0 || A.Birikim>=.21f)
    {
+    const FVector Once=Y.P;
     Yuru(Y,Id,A.Birikim,P,Motor);
+    AdimSonu(Y,A,Once,A.Birikim);
     A.Birikim=0;
    }
    Anit::Disari(Y.P,90);
+  }
+  if(A.Rol>=EGun::Gevrek)GunNesne(Y,A,P);
+  if(!A.Disarda)
+  {
+   HavuzBirak(Y);
+   KapsulGuncelle(Y,Id,Motor);
+   continue;
   }
   if(Y.Tur==4 || Y.Etkinlik==7 || Y.Etkinlik==6)Canlilar(Y,P,Adim,Motor);
   if(Y.Etkinlik==6)continue;
@@ -405,16 +415,16 @@ void AKuryeSokak::Ilerle(float Dt,AKuryeMotor* Motor)
 			continue;
 		}
 		if(FVector::DistSquared2D(P,Y.P)>8300.*8300.)continue;
-		const int F=FMath::Clamp(int(Y.Evre*8),0,7);
+		const int F=Y.Tur==1 || Y.Tur==2?11:FMath::Clamp(int(Y.Evre*8),0,7);
 		Tonlar[Y.Tip][F].Add(&Y);
 		Gorunen[Y.Tip][F].Emplace(FRotator(0,Y.Aci,0),Y.P,FVector(Y.Boy));
 	}
 	if(SohbetSaati<=0)SohbetSaati=.65f;
- for(int I=0;I<4;I++)for(int F=0;F<11;F++)
+ for(int I=0;I<4;I++)for(int F=0;F<12;F++)
 	{
 		auto* G=Pozlar[I][F];
 		auto& T=Gorunen[I][F];
-  if(F>=8)
+  if(F>=8 && F<=10)
   {
    auto& Eski=Oturanlar[I][F-8];
    if(Eski==Tonlar[I][F])continue;
