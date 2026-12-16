@@ -12,6 +12,8 @@
 #include "ShaderPipelineCache.h"
 #if WITH_EDITOR
 #include "AssetCompilingManager.h"
+#include "Engine/DirectionalLight.h"
+#include "Components/DirectionalLightComponent.h"
 #endif
 #include "UnrealClient.h"
 #include "GameFramework/PlayerController.h"
@@ -271,6 +273,9 @@ void AKuryeGameMode::Tick(float DeltaSeconds)
 	auto* Motor=PC?Cast<AKuryeMotor>(PC->GetPawn()):nullptr;
 	if(!Motor || !Sokak)return;
 	const float Gercek=DeltaSeconds/FMath::Max(.1f,UGameplayStatics::GetGlobalTimeDilation(this));
+#if WITH_EDITOR
+#include "T47.inl"
+#endif
  Ses->Ilerle(Gercek,Motor,Kaza>=0);
  Sokak->Ilerle(FMath::Min(DeltaSeconds,.05f),Motor);
  CanGuncelle(Gercek,Motor);
