@@ -10,6 +10,8 @@ Kordon'dan alışveriş caddesine Enver Dündar Başar Sokağı ile girilir. 146
 
 Önerilen yol ağı gerçek sokak sırasını korurken mesafeleri kısaltır. Mevcut kıyının iki yönlü kurye erişimi, yaya yolunda 10 km/sa ile kurye geçişi ve Liman Caddesi'nde kısa bir dönüş oyun için seçildi. Gerçek ulaşım yönlendirmesi olarak kullanılamaz.
 
+Park çevresinde doğuya gidildikçe oluşan güneye kaymayı sınırladık. Lozan Kapısı Cumhuriyet Meydanı'nın yaklaşık 9 oyun metresi kuzeyinde kalıyor. Montrö, Paraşüt Kulesi ve 9 Eylül Kapısı sırasıyla meydan ile Konak arasında. En yakın iki kapı arasında yaklaşık 58 oyun metresi var.
+
 ## Kabul ölçüleri
 
 | Aşama | Gözlenecek sonuç |
@@ -18,6 +20,7 @@ Kordon'dan alışveriş caddesine Enver Dündar Başar Sokağı ile girilir. 146
 | Şehir görünüşü | Apartman ve cumbalı evlerde sekiz tip. Kapatılmış balkon, güneşlik, yıpranmış sıva ve Türkçe kurgusal dükkanlar. Klasik vapur ile katamaranın gövde ve dümen suyu farklıdır. |
 | İnsanlar | Durakta bekleyen, vitrinde duran ve oturan yayalar için hareket alanı. Geçiş, bekleme, takılma, kaçış ve kurye temasları aynı sürüşlerde ölçülür. |
 | Sınırlar | Tüm bölgelerde yüksek ve geri bakış dahil kamera taraması. Sokak sonunu köşe ve ikinci sıra yapılar, kıyıyı deniz ve uzak siluetler örter. Görünür boşluk sıfır. |
+| F2-F5 kareleri ve videoları | Yakın plan sürücü yok. Sürücü kadrajda ya küçük ya da hiç yok. |
 | Paket | Chrome WebGPU 1920 × 1080 ortalama en az 45 FPS ve %1 düşük en az 35 FPS. Mac 2560 × 1440 ortalama en az 55 FPS. İlk aktarım ve klasör toplamı ayrı ölçülür. Hedef en çok 350 MB. |
 
 Yeni teslimatları seçerken yol yönünü ve yaya hızı sınırını hesaba kat. Güneyde ilk beş siparişin sırasını değiştirme. Kıyının sekiz geçidinde mevcut ışık süreleri, tek kesinti ve yol verme bonusunu koru. Yeni kavşaklarda dur çizgisini her şeridin kendi yönünde değerlendir.
