@@ -51,3 +51,11 @@ Yakın panolar ve başlangıç, orta, son karşılaştırmaları `renders/t48` a
 Kodlama 1.836 karelik tek bir 1920 × 1080 BGRA kaydıyla başlar. Önce Unreal günlüğündeki çözünürlük, 10 kesme ve 2.156 adım doğrulanır. 540p provalar montaja girmez. Her kesitin ilk kare numarası, uzunluğu ve t47 kayması ile ham kaydın, kamera listesinin, günlüğün, 10 oyun kesitinin ve videonun SHA-256 değerleri yerel `work/t48/tek-cekim.json` dosyasına yazılır. Tekrar denetiminde korunan dosyaların özetleri kontrol edilir. Nanite sayıları aynı çekimin günlüğünden gelir.
 
 `pano.py` ayrıca incelemede belirtilen anları `renders/t48/kanit` altına yazar. Dosya adında önce kesit, ardından sıfırdan başlayan kare numarası gelir. 08 kesitinin 51 ve 171 numaralı kareleri son videoda 35,0 ve 39,0 saniyeye denk gelir.
+
+## İkinci revizyon ve üçgen dökümü
+
+Kapsam 66 yüz olarak sabit tutulur. 148 Sokak boyunca görünen beş yapının dönüşü S03Y içinde, K16 köşesinden sonra görünen iki cephe K16c içinde yer alır. Meydandaki ve Pasaport'taki uzak yapıların görünürlüğü ile direklerinden ayrı üretilen bayrakların görünürlüğü çekime özeldir. Bayrak taşıyan direklerin yer aldığı geçici ağlar bu filtreye girmez.
+
+`uret.py`, her yüzü önce doğrama, korkuluk ve o yüze bağlı diğer ayrıntılar tamamlandığında, sonra da `yuzey.py` çalıştığında sayar. Sayımda sıfır alanlı parçalar atlanır. Kapanışta son iki köşesi çakışan bir üçgen bir kez sayılır. İki toplam `work/t48/ucgenler.json` içinde tutulur. `montaj.py` bunları son çekimde Unreal tarafından bildirilen Nanite sayısıyla birlikte `renders/t48/UCGENLER.csv` dosyasına yazar.
+
+Yüzey işlemi uygun geniş panelleri yaklaşık 94.800 dörtgenlik bir hedefe göre böler. Taş, sıva ve camda milimetre ölçeğinde dalgalanma üretir. Bu fark video çözünürlüğünde seçilmez. Mimari modelleme miktarını incelemek için Model sütununu kullanın. Nanite sütunu derlenmiş ağın üçgen sayısını verir. Tek karede çizilen üçgen sayısı bakışa göre değişir.

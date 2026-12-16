@@ -1,9 +1,14 @@
 """Measured in metres. X runs left to right, +Y faces the promenade, Z points up."""
 
 import struct
+from contextlib import contextmanager
 from functools import lru_cache
+from itertools import pairwise
 from math import ceil, cos, hypot, pi, sin
 from random import Random
+
+import numpy as np
+from yuzey import layout
 
 
 # High byte is the surface, stored separately from sRGB by the writer.
@@ -39,6 +44,19 @@ pack = struct.Struct("<12f4B").pack
 def start(code):
     buf.clear()
     rnd.seed("t48/" + code)
+
+
+@contextmanager
+def along(x, y, end_x, end_y):
+    """Build in metres along a straight reveal or chamfer, preserving winding."""
+    begin = len(buf)
+    length = hypot(end_x - x, end_y - y)
+    assert length > 0
+    yield length
+    u, v = (end_x - x) / length, (end_y - y) / length
+    p = np.frombuffer(buf, dtype=layout, offset=begin)["p"]
+    a, b = p[:, :, 0], p[:, :, 1]
+    a[:], b[:] = x + a * u - b * v, y + a * v + b * u
 
 
 def quad(a, b, c, d, r):
@@ -88,7 +106,9 @@ def tube(a, b, r, c, n=12, end=None, cap=False):
     R = r if end is None else end
 
     def ring(p, rad):
-        return [(p[0] + rad * (h * u + g * w), p[1] + rad * (h * v + g * j), p[2] + rad * g * k) for h, g in full(n)]
+        return [
+            (p[0] + rad * (h * u + g * w), p[1] + rad * (h * v + g * j), p[2] + rad * g * k) for h, g in full(n)
+        ]
 
     p = ring(a, r)
     q = ring(b, R)
@@ -100,7 +120,7 @@ def tube(a, b, r, c, n=12, end=None, cap=False):
 
 
 def line(path, r, c, n=8):
-    for a, b in zip(path, path[1:]):
+    for a, b in pairwise(path):
         tube(a, b, r, c, n)
 
 

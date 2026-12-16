@@ -2,6 +2,7 @@ from math import cos, pi, sin
 
 from atolye import (
     ac,
+    along,
     arc,
     arch,
     bar,
@@ -69,9 +70,7 @@ def north(b):
         for a in [-0.211, 0.211]:
             tube((X + a, Y + 1.1, 0.46), (X + a, Y + 1.1, 11.52), 0.019, 0x77432B)
         for i in range(36):
-            tube(
-                (X - 0.22, Y + 1.1, 0.58 + i * 0.299), (X + 0.22, Y + 1.1, 0.58 + i * 0.299), 0.016, steel, 8
-            )
+            tube((X - 0.22, Y + 1.1, 0.58 + i * 0.299), (X + 0.22, Y + 1.1, 0.58 + i * 0.299), 0.016, steel, 8)
         for z0 in [4.39, 5.74, 7.03, 8.41, 9.88, 11.15]:
             tube((X, Y, z0), (X, Y, z0 + 0.58), 1.04, shade(matte, 0.9), 56)
         tube((X + 0.82, Y + 0.73, 0.64), (X + 0.82, Y + 0.73, 11.41), 0.039, old(0x885635), 14)
@@ -106,17 +105,49 @@ def north(b):
         for i in range(18):
             tube((9.48, 14, i * 0.8), (9.65, 14, (i + 1) * 0.8), 0.021, 0x943F20)
     elif k == "N02":
-        box(0, w, -0.33, -0.072, -0.88, H, old(0x565E6B))
-        for i in range(14):
-            for j in range(5):
-                x = w * j / 5
-                Y = H * i / 14
-                col = shade(0x354C67, rnd.uniform(0.86, 1.13))
-                box(x, x + w / 5, -0.077, -0.009 * rnd.random(), Y, Y + H / 14 - 0.007, col)
-                for f in [0.19, 0.77]:
-                    bar(x + f * w / 5, 0.007, Y + 0.31, 0.038, 0.014, 0.034, shade(col, 0.81))
-        bar(w - 0.14, 0.03, 0, 0.27, 0.18, H, 0x313035)
-        box(0, w, -0.27, 0.044, H, H + 0.15, 0x4C4A45)
+        # Exposed lift joints. Keep the small fastener sockets paired across
+        # the joint and the tone nearly continuous across adjacent shutters.
+        concrete = old(0x7A7D80)
+        box(0, w, -0.34, -0.067, -0.88, H, shade(concrete, 0.79))
+        for i in range(8):
+            level = H * i / 8
+            lift = H / 8
+            x = 0
+            for span in b.bays:
+                face = rnd.uniform(-0.014, 0)
+                tone = shade(concrete, rnd.uniform(0.967, 1.018))
+                box(x, x + span - 0.009, -0.075, face, level, level + lift - 0.024, tone)
+                for bottom, top, light in [
+                    (0, 0.197, 1.13),
+                    (0.197, 0.26, 1.06),
+                    (lift - 0.162, lift - 0.025, 1.08),
+                ]:
+                    box(
+                        x,
+                        x + span - 0.009,
+                        face - 0.013,
+                        face + 0.017,
+                        level + bottom,
+                        level + top,
+                        shade(tone, light),
+                    )
+                for dx in (0.42, span - 0.42):
+                    for dz in (0.58, lift - 0.54):
+                        u, v = x + dx, level + dz
+                        tube(
+                            (u, face - 0.005, v), (u, face + 0.009, v), 0.074, shade(tone, 0.86), 14, 0.063, True
+                        )
+                        tube((u, face + 0.008, v), (u, face + 0.012, v), 0.024, shade(tone, 0.54), 12, cap=True)
+                x += span
+        bar(w - 0.14, 0.03, 0, 0.27, 0.18, H, 0x424650)
+        box(0, w, -0.27, 0.044, H, H + 0.18, 0x393F45)
+        box(0, 1.04, -0.68, 0.04, H - 0.12, H + 0.56, 0x3B4249)
+        # The narrow sale board and pipe lying across the site fence.
+        sign(5.1, 8.7, 0.16, 3.57, 3.69, 0x394458)
+        sign(5.32, 8.47, 0.23, 3.8, 2.87, 0xD3D5D4, "YAPI", 0x354362)
+        for j in range(6):
+            bar(7.61, 0.269, 4.09 + 0.389 * j, 1.1, 0.052, 0.179, 0x405775)
+        tube((-0.71, 1.48, 1.16), (7.64, 0.33, 5.36), 0.235, 0xA1A2A1, 16, cap=True)
         # corrugated site stores beside the blind wall
         for j in range(2):
             L = w * 0.52 + 5.62 * j
@@ -141,14 +172,14 @@ def north(b):
                     iron,
                     0,
                 )
-                box(l, r, -0.24, 0.046, z, z + 0.74, 0x9CA2A0)
+                box(l, r, -0.24, 0.046, z, z + 0.74, glass(0x9AA5A8))
                 box(l - 0.03, r + 0.03, -0.33, 0.32, z + height - 0.33, z + height, 0x252731)
             z += height
         for X in [0.146, 5.08, w - 0.143]:
             bar(X, 0.12, 0, 0.37, 0.49, H + 0.32, 0x262833)
         cornice(0, w, -0.05, H, 0.32, 0.43, 0x34343A)
     elif k == "N04":
-        elevation(b, ["Gmm", "ccm", "GGv", "hhv", "cGw", "ccw", "ggv"], 0xDAD6CB, ivory, [0.24, 0, -0.36])
+        elevation(b, ["Gmm", "ccm", "GGv", "hhv", "cGw", "ccw", "ggv"], 0xD9DDDC, ivory, [0.24, 0, -0.36])
         store(b, 0, w, 6, ivory, steel, ink, "", -0.69)
         for j in [1, 4, 5]:
             ac(w - 0.82, 0.01, z + 0.2 + 3.09 * j)
@@ -157,7 +188,7 @@ def north(b):
         elevation(
             b,
             ["ZpG", "iZi", "GiG", "iwi", "GGp", "Zii", "mmm"],
-            0xD0CFC7,
+            0xD2D6D6,
             iron,
             [0, 0.18, -0.21],
             (0.46, 0.4),
@@ -221,6 +252,70 @@ def recess(l, r, z, h, width, floor, bay):
     tint = [0x857D72, 0x68645F, 0x4D4947, 0x968D82][(floor + bay * 3) % 4]
     pane(a, b, -0.32, base, top, 1, tint, 0xB7B1A9, 0)
     lip(a - 0.032, b + 0.032, -0.372, base - 0.051, 0.411, 0.052, 0xDEDBD5)
+
+
+def arcade(b, pale, reveal):
+    # Four voussoir arches in front of the recessed ground-floor glazing.
+    x = 0
+    for j, span in enumerate(b.bays):
+        mid = x + span / 2
+        radius = span / 2 - 0.354
+        spring = b.ground - radius - 0.494
+        pane(x + 0.13, x + span - 0.13, -1.19, 0.21, b.ground - 0.34, 3, glass(0x382F29), 0x574239, 0.76)
+        for u in [x, x + span] if not j else [x + span]:
+            box(u - 0.25, u + 0.25, -1.34, 0.08, 0.03, b.ground, reveal)
+            for bottom, top, width in [
+                (0.02, 0.37, 0.347),
+                (0.37, 0.51, 0.289),
+                (0.51, spring - 0.17, 0.221),
+                (spring - 0.17, spring - 0.03, 0.284),
+                (spring - 0.03, spring + 0.108, 0.351),
+            ]:
+                tube((u, 0.246, bottom), (u, 0.246, top), width, pale, 20, cap=True)
+        for i in range(17):
+            a, aa = pi * (i + 0.011) / 17, pi * (i + 0.989) / 17
+            key = i == 8
+            outer = radius + (0.379 if key else 0.269)
+            col = shade(pale, 1.082 if key else rnd.uniform(0.95, 1.035))
+
+            def wedge(angle, r, y=0.409, mid=mid, spring=spring):
+                return (mid + r * cos(angle), y, spring + r * sin(angle))
+
+            pts = [wedge(a, radius), wedge(aa, radius), wedge(aa, outer), wedge(a, outer)]
+            quad(*pts, old(col))
+            quad(pts[1], pts[0], wedge(a, radius, -1.01), wedge(aa, radius, -1.01), old(reveal))
+            A, B = pts[2], pts[3]
+            quad(B, A, (A[0], 0.39, b.ground), (B[0], 0.39, b.ground), old(pale))
+        x += span
+    cornice(-0.12, b.width + 0.12, -0.213, b.ground - 0.15, 1.14, 0.306, reveal)
+
+
+def crane():
+    # Lattice jib and two stays visible above the receding brown block.
+    mast = 0x927658
+    x, y = 35.5, -21.2
+    top = 20.02
+    for u in (x - 0.63, x + 0.63):
+        tube((u, y, 11.61), (u, y, top), 0.124, mast, 8)
+        tube((u, y, top), (x, y, top + 2.78), 0.089, mast, 8)
+    for j in range(9):
+        z = top - j * 0.91
+        a = 0.63 if j % 2 else -0.63
+        tube((x - a, y, z), (x + a, y, z - 0.91), 0.073, mast, 6)
+    for z in (top, top - 0.517):
+        tube((x - 11.71, y, z), (x + 31.14, y, z), 0.087, mast, 8)
+    for j in range(42):
+        u = x - 11.7 + j * 1.019
+        tube((u, y, top), (u + 1.019, y, top - 0.517), 0.054, mast, 6)
+    for d in [-10, 11, 27]:
+        tube((x, y, top + 2.78), (x + d, y, top), 0.039, iron, 8)
+    bar(x - 10.21, y, top - 1.27, 2.97, 0.64, 0.747, 0x6B635B)
+    bar(x + 1.63, y + 0.23, top - 1.52, 1.652, 0.93, 1.18, mast)
+    box(7.4, 29.3, -19.1, -17.61, 0, 17.81, old(0x967C6B))
+    box(29.3, 36.31, -19.2, -18.11, 0, 16.31, old(0xA28D7A))
+    for j in range(6):
+        lip(29.3, 36.31, -18.36, 1.39 + 2.62 * j, 0.94, 0.214, 0xBAA590)
+        pane(29.71, 35.8, -18.01, 1.66 + 2.62 * j, 3.55 + 2.62 * j, 4, night, 0x93867A, 0, False)
 
 
 def quay(b):
@@ -393,10 +488,26 @@ def quay(b):
     elif k == "P08":
         store(b, 0, w, 8, 0x726D61, iron, 0x67332A, "", -0.41)
         for i, H in enumerate(b.levels):
-            pane(0.2, 2.67, 0.11, z, z + H, 2, glass(0x405F7A), steel, 0.57)
-            pane(
-                2.7, w - 0.21, -0.61, z + 0.76, z + H, 11, glass(0x474B4E if i != 4 else 0x72838B), steel, 0.8
-            )
+            pane(0.2, 2.67, 0.11, z, z + H, 2, glass(0x495963), steel, 0.57)
+            box(0.11, 2.69, 0.113, 0.18, z + 0.06, z + 0.41, 0x353742)
+            if i in (0, 1, 3, 5):
+                ac(3.51, 0.15, z + 0.49)
+            for j in range(6):
+                a = 3.76 + 1.42 * j
+                if (i + j) % 4 == 1:
+                    box(a, a + 1.33, -0.438, -0.361, z + 0.86, z + H - 0.24, 0x847A6F)
+            if i in (1, 4):
+                sign(
+                    5.31,
+                    9.31,
+                    0.215,
+                    z,
+                    0.712,
+                    0x37607A if i == 1 else 0xD5D3CD,
+                    "OFIS",
+                    ivory if i == 1 else iron,
+                )
+            pane(2.7, w - 0.21, -0.61, z + 0.76, z + H, 11, glass(0x474B4E if i != 4 else 0x72838B), steel, 0.8)
             box(2.68, w, -0.91, 0.077, z, z + 0.77, old(0xA29789))
             lip(2.68, w, -0.11, z + 0.76, 0.33, 0.143, 0xBCB7AD)
             z += H
@@ -406,17 +517,25 @@ def quay(b):
         bar(2.36, 0.13, 4.1, 0.39, 0.33, h - 4.12, steel)
         cornice(0, w, -0.51, h, 0.88, 0.51, 0xB7AEA2)
         shadehouse(1.39, w - 0.19, 0.11, 3.56, 2.84, 0x743A2D)
+        cafe(2.09, w - 0.51, 1.08, 6.19, 2.86, 0x4E3029, 0x5B4036, "glass", "pitched")
+        for k in range(6):
+            bar(2.51 + k * 2.41, 6.21, 0.12, 0.096, 0.153, 2.92, 0x542D27)
+        box(w - 1.22, w, -1.15, 0.162, 0, h + 0.91, old(0xB6A595))
+        for i, H in enumerate(b.levels):
+            pane(w - 1.16, w - 0.16, 0.188, 5.2 + i * H, 6.53 + i * H, 2, night, 0x978675, 0, False)
     elif k == "P09":
         # Two narrow street-facing lights and two smaller lights on the return.
-        pale, reveal, yellow = 0xE1CEAC, 0xCDB891, 0xD0AB72
-        store(b, 0, w, 6, pale, 0x5B4634, None, "", -0.37)
-        shadehouse(0.18, w - 0.12, 0.03, 3.89, 3.02, 0x88603D)
+        pale, reveal, yellow = 0xF1D5A4, 0xC69F71, 0xC78D4D
+        arcade(b, pale, reveal)
+        for a in (0.41, 3.81, 7.64, w - 0.25):
+            for j in range(19):
+                bar(a, 0.21, b.ground + 0.424 * j, 0.561, 0.231, 0.411, old(0xF1D8AF))
         for i, t in enumerate(b.levels):
             a = 0
             for j, span in enumerate(b.bays):
                 x = a + span / 2
                 y = 0.18 if j == 1 else (0 if j == 0 else -0.24 - (j - 2) * 0.52)
-                half = 0.6 if j < 2 else 0.39
+                half = 0.811 if j < 2 else 0.547
                 for l, r in ((a, x - half), (x + half, a + span)):
                     box(l, r, y - 0.72, y, z, z + t, old(pale if j < 2 else reveal))
                 box(x - half, x + half, y - 0.73, y, z, z + 0.74, reveal)
@@ -442,7 +561,20 @@ def quay(b):
         tube((x, 0.24, h + 0.87), (x, 0.38, h + 0.87), 0.329, 0x594A39, 32, cap=True)
         for X in (1.9, 6.4):
             tube((X, -0.41, h), (X, -0.41, h + 2.8), 0.044, iron)
-        flag(1.9, -0.4, h + 2.12, 0.58, 0.91)
+        flag(1.9, -0.4, h + 2.01, 0.711, 0.716)
+        # At this angle the eastern return shows a pitched tile edge.
+        with along(w, -0.68, w + 3.86, -3.06) as length:
+            box(0, length, -0.51, 0.042, 0.12, h, old(0xD7B484))
+            for x in [1.09, 3.21]:
+                for floor in (4.87, 9.04):
+                    pane(x - 0.551, x + 0.551, 0.129, floor, floor + 2.33, 2, night, 0xE2C39D, 0.77)
+                    lip(x - 0.636, x + 0.636, 0.041, floor - 0.109, 0.215, 0.126, pale)
+                arch(x - 0.84, x + 0.84, 0.16, 0.09, 2.69, 0.287, pale)
+            cornice(0, length, -0.417, h, 0.816, 0.441, yellow)
+        for j in range(76):
+            u = w * j / 76
+            tube((u, 0.039, h + 0.39), (u, -1.56, h + 1.07), 0.105, 0x995B39, 8)
+        crane()
         box(-0.03, w, -1.49, -0.61, h - 0.16, h + 0.31, 0x9A7B5C)
 
 
@@ -462,6 +594,9 @@ def terminal(b):
         x = 3.44 + (w - 6.87) * j / 7
         pane(x, x + (w - 6.87) / 7, -1.74, 0.05, 3.29, 2, glass(0x343B3C), steel, 0.84)
     sign(3.07, w - 3.17, -1.49, 3.37, 0.73, 0x393840, "VAPUR    ISKELESI", ivory)
+    tube((3.31, 0.27, 0.01), (3.31, 0.27, 3.11), 0.041, steel)
+    for height in (0.48, 2.88):
+        bar(3.31, 0.194, height, 0.079, 0.201, 0.06, iron)
     flag(3.31, 0.29, 0.42, 1.91, 2.52)
     pane(3.19, w - 3.12, -1.66, 4.79, 6.31, 15, glass(0x30424A), 0x3B2E27, 0)
     for j, (l, r, y, z, t) in enumerate(

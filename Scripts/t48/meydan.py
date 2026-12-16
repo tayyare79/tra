@@ -4,10 +4,10 @@ from math import cos, pi, sin
 
 from atolye import (
     ac,
+    along,
     arch,
     bar,
     blind,
-    blue,
     box,
     cornice,
     glass,
@@ -19,9 +19,11 @@ from atolye import (
     old,
     pane,
     quad,
+    rail,
     rnd,
     shade,
     sign,
+    snow,
     steel,
     tube,
 )
@@ -93,33 +95,92 @@ def square(b):
             bar(x, 0.016, 4.03, 0.28, 0.42, h - 4.02, 0xF7CEAC)
         for j in range(8):
             bar(1.26 + j * 5.38, -0.21, h, 0.54, 0.67, 1.05, 0xCCC1B2)
+        for l, r, color in [
+            (0.36, 6.67, 0xAB2932),
+            (7.28, 16.5, 0x9A3137),
+            (22.5, 29.63, 0xA65844),
+            (31.24, w - 0.26, 0x30645E),
+        ]:
+            sign(l, r, 0.58, 2.76, 0.85, color, "DENIZ" if l > 30 else "")
+            box(l, r, 0.126, 2.672, 2.61, 2.761, color)
+            for x in (l + 0.091, r - 0.085):
+                bar(x, 2.586, 0.09, 0.087, 0.144, 2.59, iron)
     elif k == "C02":
-        store(b, 0, w, 12, 0xACA18E, iron, ivory, "", -0.73)
-        for i, H in enumerate(b.levels):
-            for j in range(7):
-                X = w * j / 7
-                Y = -abs(2 - j) * 1.53 if j < 3 else 0
-                opening(
-                    X,
-                    X + w / 7,
-                    z,
-                    H,
-                    0.74,
-                    ["vvmwmmm", "vvjujut", "vvtuttj", "vvjjtut", "vvujuuu", "vvujttt", "vvmujuu", "vvmwmuu"][
-                        i
-                    ][j],
-                    0xE5D8C5,
-                    ivory,
-                    Y,
-                )
-                bar(X, Y + 0.1, z, 0.13, 0.33, H, ivory)
-                if j in (1, 2):
-                    box(X - 0.06, X + 0.055, Y - 1.58, Y + 0.11, z, z + H, 0xE8CEAF)
-            z += H
+        # Short punched openings on the recessed wing meet glazed strips
+        # across the bevel. Continue both slab edges around the real bends.
+        shape = [(0, -7.76), (5.85, -3.91), (10.06, 0.39), (w, -0.38)]
         for j in range(3):
-            cornice(
-                j * w / 7, (j + 1) * w / 7 if j < 2 else w, -0.33 - (2 - j) * 1.53, h, 0.64, 0.42, 0xEDD2AF
-            )
+            with along(*shape[j], *shape[j + 1]) as length:
+                depth = 0.79
+                store(b, 0, length, (4, 4, 9)[j], 0xD5CEBF, iron, 0xE4DECE, "", -0.54)
+                if j == 2:
+                    sign(0.14, 5.114, 0.121, 2.988, 0.821, 0xEDE9DD, "BANKA", 0x3A6E8A)
+                level = b.ground
+                for i, H in enumerate(b.levels):
+                    wall = 0xF4E3CA if j else 0xE4CDAE
+                    if j == 0:
+                        for m in range(3):
+                            l = length * m / 3
+                            r = length * (m + 1) / 3
+                            window(l, r, level, H, -0.09, wall, 0x52433C, 2, 1.13, 1.23, ivory)
+                            if i != 1:
+                                blind(
+                                    l + 0.29,
+                                    r - 0.29,
+                                    -0.183,
+                                    level + 1.19 + 0.094 * ((i + m) % 3),
+                                    level + 2.34,
+                                    (0xA35437, 0xD99A51, 0x9D6541)[(i + m // 2) % 3],
+                                    0.083,
+                                )
+                    else:
+                        n = 4 if j == 1 else 11
+                        pitch = length / n
+                        box(0, length, -depth, 0, level, level + 0.649, wall)
+                        box(0, length, -depth, 0, level + H - 0.273, level + H, wall)
+                        pane(0, length, -0.279, level + 0.626, level + H - 0.22, n, 0x635950, ivory, 0.43, True)
+                        for m in range(n):
+                            a = pitch * m
+                            bar(a, 0.01, level + 0.62, 0.061, 0.14, H - 0.82, snow)
+                            if i in (0, 7) or (i == 6 and j == 2 and m > 5):
+                                continue
+                            material = (0xCF944B, 0xDBA259, 0xAB563C, 0xCD8B49, 0xA65A3C)[(i + j + m // 4) % 5]
+                            # External blinds have a round headbox, jamb channels,
+                            # beaded edges and a separate lower pull rail.
+                            top = level + H - 0.24
+                            tube(
+                                (a + 0.036, 0.011, top),
+                                (a + pitch - 0.036, 0.011, top),
+                                0.112,
+                                0xEFE0C9,
+                                20,
+                                cap=True,
+                            )
+                            for side in (a + 0.036, a + pitch - 0.036):
+                                for track in (0.015, 0.064):
+                                    tube((side, track, level + 0.66), (side, track, top), 0.018, ivory, 12)
+                                for under in (level + 0.69, top - 0.144):
+                                    bar(side, 0.029, under, 0.059, 0.136, 0.053, steel)
+                            bottom = level + (0.77, 1.25, 0.72, 0.81, 1.19, 0.82)[i - 1]
+                            lip(
+                                a + 0.042,
+                                a + pitch - 0.042,
+                                -0.08,
+                                bottom - 0.044,
+                                0.146,
+                                0.06,
+                                shade(material, 0.74),
+                            )
+                            blind(
+                                a + 0.046, a + pitch - 0.041, -0.073, bottom, level + H - 0.246, material, 0.108
+                            )
+                        lip(0, length, -0.051, level + 0.566, 0.168, 0.121, snow)
+                        lip(0, length, -0.088, level + 1.396, 0.154, 0.061, ivory)
+                    for p in (0.058, length - 0.058):
+                        bar(p, -0.18, level, 0.146, 0.545, H, wall)
+                    level += H
+                cornice(-0.052, length + 0.046, -0.41, h - 0.081, 0.826, 0.488, 0xF7E7CD)
+                box(0, length, -0.68, 0.012, h + 0.38, h + 0.78, 0xDED4BD)
     elif k == "C03":
         store(b, 0, w, 16, 0xDFC9AE, steel, None, "", -0.39)
         # Shallow ochre roller panels sit well behind the cream piers.
@@ -140,9 +201,7 @@ def square(b):
                 d = [0.29, 0, 0, 0, -0.23, 0, 0, 0.039, 0][j] - (0.44 if i == 7 else 0)
                 if code in ("r", "u"):
                     window(x, x + span, Z, H, d - 0.12, 0xF2E3CA, 0x746259, 2, 0.76, 1.85, 0xC8AB90)
-                    tone = (
-                        [0xB37451, 0xB56846, 0xAC6648, 0xBB845F][(i * 2 + j) % 4] if code == "r" else 0xDBBFA1
-                    )
+                    tone = [0xB37451, 0xB56846, 0xAC6648, 0xBB845F][(i * 2 + j) % 4] if code == "r" else 0xDBBFA1
                     blind(x + 0.18, x + span - 0.18, d - 0.07, Z + 0.86, Z + H - 0.42, tone, 0.103)
                 else:
                     opening(x, x + span, Z, H, b.over, code, 0xEEDBC2, ivory, d)
@@ -180,7 +239,7 @@ def square(b):
         box(0, w, -0.64, 0.19, h - 0.05, h + 0.91, 0xDBD3BD)
         cornice(0, w, -0.41, h + 0.85, 0.89, 0.37, 0xE5D5C3)
         # Thin open support frame and two fictional sets of raised enamel letters.
-        a, r = w * 0.214, w * 0.789
+        a, r = w * 0.445, w * 0.978
         for j in range(8):
             x = a + (r - a) * j / 7
             bar(x, -0.04, h + 1.16, 0.089, 0.104, 1.84, 0x76695B)
@@ -189,8 +248,9 @@ def square(b):
                 tube((x, -0.13, h + 1.36), (x + (r - a) / 7, -0.13, h + 2.78), 0.029, steel)
         for Z in (h + 1.34, h + 2.93):
             bar((a + r) / 2, 0.055, Z, r - a + 0.14, 0.18, 0.087, 0x9F8F79)
-        letters("MAVI", w * 0.323, 0.13, h + 1.47, w * 0.218, 1.41, 0x433C37)
-        letters("KORDON OTEL", w * 0.597, 0.13, h + 1.47, w * 0.371, 1.31, 0x5E3627)
+        box(a - 0.12, r + 0.103, -0.051, 0.122, h + 1.22, h + 3.01, 0xE1D4C1)
+        letters("MAVI", w * 0.519, 0.153, h + 1.47, w * 0.148, 1.41, 0x433C37)
+        letters("KORDON OTEL", w * 0.786, 0.153, h + 1.47, w * 0.367, 1.31, 0x5E3627)
     elif k == "C05":
         box(0, w, -0.46, -0.34, -0.28, z, 0x6E6961)
         for i, H in enumerate(b.levels):
@@ -207,38 +267,68 @@ def square(b):
             lip(a, w - a, 0.11, z + 0.77, 0.26, 0.099, 0xBEB69E)
             z += H
     elif k == "C06":
-        store(b, 0, w, 6, 0x706862, iron, 0x293247, "", -0.72)
+        store(b, 0, w, 7, 0x766659, iron, 0x303C54, "", -0.72)
+        # The two sides read as plaster with small lights. Only the narrow
+        # centre projects, with deep dark balconies and two enclosed levels.
         for i, H in enumerate(b.levels):
-            P = 0.79 if i in [1, 3, 4, 6, 8] else 0.54
-            upper = i == 9
-            for s in [-1, 1]:
-                x = w / 2 + s * (w / 2 - 1.19)
-                window(x - 1.19, x + 1.19, z, H, -1.72, 0xDAD8D2, blue, 2, 0.91, 1.89, ivory)
-            a = 3.42 if upper else 2.16
+            penthouse = i == 9
+            inset = 4.13 if penthouse else 3.14 if i == 8 else 2.76
+            P = 0.15 if penthouse else (0.81 if i in (1, 3, 4, 6, 8) else 0.61)
+            for s in (-1, 1):
+                outside = 0 if s < 0 else w
+                inside = outside - s * inset
+                if penthouse:
+                    # Solid sloping returns with no sky gap beside the top room.
+                    a = (outside - s * 0.38, -2.12, z)
+                    v = (inside, P, z + H)
+                    q = [a, (inside, P, z), v, (outside - s * 2.01, -1.83, z + H * 0.57)]
+                    quad(*q, 0xD7D6CD)
+                    quad(*reversed(q), 0xE7E6DE)
+                    tube(a, v, 0.124, ivory, 8)
+                else:
+                    left, right = sorted((outside, inside))
+                    with along(left, -2.04 if s < 0 else P, right, P if s < 0 else -2.04) as span:
+                        window(0.69, 2.18, z, H, 0, 0xE5E1D8, 0x47423E, 1, 0.93, 1.47)
+                        for l, r in ((0, 0.69), (2.18, span)):
+                            box(l, r, -0.463, 0, z, z + H, 0xE5E1D8)
+                        if i % 2 == 1:
+                            lip(0, span, -0.108, z, 0.269, 0.139, ivory)
+            a, r = inset, w - inset
+            box(a, r, -1.88, P, z, z + 0.226, ivory)
+            box(a, r, -1.88, P, z + H - 0.191, z + H, 0xE3DDD2)
+            closed = i in (0, 2, 8, 9)
             pane(
                 a,
-                w - a,
-                -0.38,
-                z + 0.77,
-                z + H - 0.23,
-                6,
-                glass(0x343941 if upper else 0x606367),
-                ivory,
-                0.77,
+                r,
+                P - 0.244 if closed else -1.35,
+                z + 0.211,
+                z + H - 0.18,
+                6 if i != 9 else 4,
+                0x323137 if penthouse else 0x554C45 if closed else 0x45413F,
+                0xAEA99E,
+                0.67 if closed else 0,
                 False,
             )
-            box(a - 0.13, w - a + 0.13, -0.64, P, z, z + 0.81, 0xEDE6DF)
-            lip(a - 0.15, w - a + 0.15, P - 0.03, z + 0.75, 0.083, 0.1, 0xDFD7D2)
-            if not upper:
-                for x, X in [(0, a), (w, w - a)]:
-                    for B, T in [(z, z + 0.81), (z + H - 0.18, z + H)]:
-                        q = [(x, -1.72, B), (X, P, B), (X, P, T), (x, -1.72, T)]
-                        quad(*q, ivory)
-                        quad(*reversed(q), ivory)
-                    tube((X, P, z + 0.67), (X, P, z + H), 0.078, ivory)
+            height = 0.599 if i in (4, 7) else 0.848
+            box(a - 0.062, r + 0.062, P - 0.432, P + 0.086, z, z + height, 0xE9E4DC)
+            lip(a - 0.089, r + 0.089, P - 0.094, z + height - 0.094, 0.262, 0.11, 0xDBD4CD)
+            if not closed:
+                rail(a, r, P, z + height, "horiz" if i in (3, 6) else "post", 0x857B71, 0.44)
+                for x in (a + 0.12, r - 0.12):
+                    bar(x, P - 0.69, z, 0.239, 1.29, H, 0xE8E3DB)
+                for x in (a + 0.751, r - 0.751):
+                    bar(x, P - 0.138, z + height, 0.929, 0.386, 0.468, 0xCFC6BC)
             z += H
-        box(2.97, w - 2.97, -0.47, 0.41, h, h + 0.38, iron)
-        bar(w - 0.11, -1.79, 1, 0.26, 0.65, h - 2.22, 0xC8C6BD)
+        cornice(3.67, w - 3.67, -0.81, h - 0.148, 1.46, 0.369, 0x403F43)
+        # The next recessed window strip is visible just past the right shoulder.
+        with along(w - 0.09, -2.07, w + 10.32, -14.72) as length:
+            for floor in range(7):
+                sill = 3.68 + floor * 2.94
+                box(0, length, -0.59, 0.09, sill, sill + 0.81, 0xC6C3AD)
+                pane(0, length, -0.152, sill + 0.81, sill + 2.962, 10, 0x555951, 0xC9C8B9, 0.75, False)
+                bar(1.06, 0.029, sill, 0.73, 0.31, 2.94, 0xAEAC9A)
+            box(0, length, -0.361, 0, 0, 3.72, 0x4D473F)
+            cornice(-0.08, length + 0.08, -0.23, 24.25, 0.64, 0.378, ivory)
     elif k in ("C07", "C07Y"):
         store(b, 0, w, 9 if k == "C07" else 14, 0x3C515C, iron, 0x738884, "", -0.79)
         n = 10 if k == "C07" else 18
@@ -286,7 +376,7 @@ def square(b):
         sign(0, w, 0.28, h - 1.28, 2.13, 0xD6CDBF, "KORFEZ" if k == "C07" else "", 0x2F3137)
         cornice(0, w, -0.31, h + 0.84, 0.83, 0.52, 0xE4D9CE)
         if k == "C07":
-            tube((w * 0.71, -0.36, h), (w * 0.71, -0.36, h + 4.68), 0.046, steel)
+            tube((w * 0.71, -0.36, h), (w * 0.71, -0.36, h + 4.68), 0.082, 0x535156)
             flag(w * 0.71, -0.35, h + 2.72, 1.21, 1.85)
     elif k == "C08":
         store(b, 0, w, 18, 0x7C766C, iron, 0x76695A, "", -0.69)
@@ -321,9 +411,7 @@ def square(b):
         for X in (3.12, w - 3.2):
             ac(X, -0.32, h + 2.4)
             for j in range(3):
-                tube(
-                    (X + j * 0.41, -0.42, h + 2.06), (X + j * 0.41, -0.42, h + 3.45 + 0.32 * j), 0.045, steel
-                )
+                tube((X + j * 0.41, -0.42, h + 2.06), (X + j * 0.41, -0.42, h + 3.45 + 0.32 * j), 0.045, steel)
                 tube(
                     (X + j * 0.41, -0.43, h + 2.86),
                     (X + j * 0.41, 0.01, h + 2.86),
@@ -404,9 +492,26 @@ def square(b):
         cornice(-0.15, w + 0.16, -0.21, h - 0.135, 0.46, 0.27, 0xF2E0BA)
         cornice(0, w, -0.12, z - 0.23, 0.4, 0.25, 0xD0AC7A)
         roof(-0.26, w + 0.26, 0.42, h + 0.13, 0xA8593C)
-        x = w * 0.59
-        bar(x, -0.95, h, 3.16, 2.08, 1.51, plaster)
-        for u in (-0.84, 0, 0.84):
-            bar(x + u, 0.108, h + 0.46, 0.56, 0.096, 0.83, 0x553B2C)
-        roof(x - 1.75, x + 1.75, -0.39, h + 1.47, 0x8A452D)
-        tube((x, -0.96, h + 2.2), (x, -0.96, h + 3.56), 0.061, iron)
+        # Faceted drum, glazed lantern and a ribbed, convex tiled dome.
+        x, y = w * 0.623, -1.54
+        radius = 2.68
+        tube((x, y, h), (x, y, h + 1.59), radius, plaster, 16, cap=True)
+        for j in range(16):
+            a, aa = pi * j / 8, pi * (j + 1) / 8
+            with along(
+                x + radius * cos(aa), y + radius * sin(aa), x + radius * cos(a), y + radius * sin(a)
+            ) as span:
+                # The cylinder is convex, so this local axis points outward.
+                pane(0.137, span - 0.137, 0.098, h + 0.406, h + 1.387, 1, 0x513930, wood, 0, False)
+                bar(0.035, 0.038, h + 0.129, 0.09, 0.171, 1.56, 0xECD4A7)
+        for level, r in ((1.46, 2.74), (1.63, 2.87)):
+            tube((x, y, h + level), (x, y, h + level + 0.15), r, wood, 32, cap=True)
+        for j in range(12):
+            a, aa = pi * j / 24, pi * (j + 1) / 24
+            r0, r1 = 2.827 * cos(a), max(0.062, 2.827 * cos(aa))
+            z0, z1 = h + 1.777 + 2.17 * sin(a), h + 1.777 + 2.17 * sin(aa)
+            tube((x, y, z0), (x, y, z1), r0, 0xA8593C, 32, r1)
+            for m in range(16):
+                u, v = cos(pi * m / 8), sin(pi * m / 8)
+                tube((x + r0 * u, y + r0 * v, z0), (x + r1 * u, y + r1 * v, z1), 0.056, 0x683C2A, 8)
+        tube((x, y, h + 3.89), (x, y, h + 4.49), 0.127, iron, 12, 0.043, True)

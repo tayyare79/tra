@@ -35,6 +35,10 @@ def projection(face, shot, pose, width=936, height=510):
     c, s = math.cos(radians(normal - yaw)), math.sin(radians(normal - yaw))
     cp, sp = math.cos(radians(pitch)), math.sin(radians(pitch))
     a, b = (14 - z) / 100, (14 - z) / 100 + face.height * scale
+    if face.code == "S12":
+        # Only the upper five storeys and the chamfered cap clear the hoarding.
+        a += (face.height - sum(face.levels[-5:])) * scale
+        b += 1.625 * scale
     v = []
     for x, h in ((x0, a), (x1, a), (x1, b), (x0, b)):
         y = d * c - x * s
@@ -69,6 +73,22 @@ def visibility(shot, pose):
     return mask
 
 
+def projector(pose, view):
+    _, _, cz, yaw, pitch, fov = pose
+    angle, d, _, _, scale = view
+    focal = 468 / tan(radians(fov / 2))
+    ct, st = math.cos(radians(pitch)), math.sin(radians(pitch))
+    cs, ss = math.cos(radians(angle - yaw)), math.sin(radians(angle - yaw))
+
+    def project(x, h):
+        depth = d * cs - x * ss
+        z = h * scale + (14 - cz) / 100
+        size = focal / (ct * depth + st * z)
+        return 468 + size * (d * ss + x * cs), 255 - size * (ct * z - st * depth)
+
+    return project, focal, fov
+
+
 def run():
     W.mkdir(exist_ok=True, parents=True)
     refs = {k: [] for k in faces}
@@ -95,7 +115,9 @@ def run():
                 x, y, w, h = cv.boundingRect(cv.compare(mask, k, cv.CMP_EQ))
                 box = np.s_[y : y + h, x : x + w]
                 sharp = round(float(lap[box][mask[box] == k].var()), 1)
-                clear = int(w >= 16 and h >= 25 and area > 650 and sharp >= 115 and not trace[int(t * 10)]["bulanik"])
+                clear = int(
+                    w >= 16 and h >= 25 and area > 650 and sharp >= 115 and not trace[int(t * 10)]["bulanik"]
+                )
                 refs[key].append([i, j, round(t, 4), area, x, y, w, h, sharp, clear])
             allrows.append(rec)
         cap.release()
@@ -162,21 +184,8 @@ def run():
             )
         if good or rows:
             i, j, t, area, x, y, w, h, *_ = max(good or rows, key=lambda q: q[3] * min(1, q[8] / 600))
-            n, d, l, r, scale = face.views[i]
-            px, py, cz, yaw, pitch, fov = trajectory[i - 1][j]
-            focal = 468 / tan(radians(fov / 2))
-            ct = math.cos(radians(pitch))
-            st = math.sin(radians(pitch))
-
-            def project(x, h):
-                cs = math.cos(radians(n - yaw))
-                ss = math.sin(radians(n - yaw))
-                depth = d * cs - x * ss
-                z = h * scale + (14 - cz) / 100
-                return 468 + focal * (d * ss + x * cs) / (ct * depth + st * z), 255 - focal * (
-                    ct * z - st * depth
-                ) / (ct * depth + st * z)
-
+            _, _, l, r, _ = face.views[i]
+            project, focal, fov = projector(trajectory[i - 1][j], face.views[i])
             center = (l + r) * 0.5
             base = project(center, 0)[1]
             step = project(center, face.ground)[1] - project(center, face.ground + face.levels[0])[1]

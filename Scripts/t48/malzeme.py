@@ -66,11 +66,11 @@ shader(
     noise
     + """
 float3 base=pow(max(C.rgb,.009f),2.2f);
-float patina=lerp(.13f,.42f,saturate(U.x-2.f));
-float dirt=.26f*broad+.42f*rain+.32f*grit;
+float patina=lerp(.05f,.20f,saturate(U.x-2.f));
+float dirt=.43f*broad+.12f*rain+.45f*grit;
 float window=1.f-saturate(abs(U.x-1.f));
 float sheen=saturate(.58f-1.32f*V.z+.09f*rain);
-float3 tint=lerp(float3(.026f,.034f,.042f),float3(.34f,.51f,.68f),sheen);
+float3 tint=lerp(float3(.026f,.034f,.042f),float3(.40f,.45f,.50f),sheen);
 return lerp(base*(1.f-patina*(1.f-dirt)*1.75f),base*(.51f+.64f*sheen)+tint*.17f,window);
 """,
     0,

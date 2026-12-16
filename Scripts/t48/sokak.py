@@ -5,6 +5,7 @@ from math import ceil, cos, pi, sin
 
 from atolye import (
     ac,
+    along,
     bar,
     blind,
     blue,
@@ -19,6 +20,7 @@ from atolye import (
     letters,
     line,
     lip,
+    night,
     old,
     pane,
     pot,
@@ -31,7 +33,57 @@ from atolye import (
     steel,
     tube,
 )
-from sanat import bench, cafe, course, elevation, shadehouse, store, window
+from sanat import bench, cafe, elevation, shadehouse, store, window
+
+
+def corner_tail(w, z):
+    # Two successive returns after the white corner in the 05 oblique view.
+    # Align each balustrade and fascia to its own stretch of the promenade.
+    for start, end, inset, outer, levels, spans in [
+        (w, w + 11.42, 0, 1.88, [3.11, 3.14, 3.07, 3.12, 3.17, 3.25], [3.16, 4.28, 4.13]),
+        (w + 11.42, w + 25.31, 1.88, 3.16, [3.02, 2.97, 3.11, 3.18, 3.13, 3.05, 2.94], [4.83, 3.39, 2.28, 3.45]),
+    ]:
+        short = len(levels) == 6
+        with along(start, inset, end, outer) as width:
+            wall = 0xDDD7C9 if short else 0xE3E3DF
+            pane(0, width, -0.46, 0.18, z - 0.46, 10 if short else 13, night, iron, 0.84, False)
+            sign(0, width, 0.11, z - 0.511, 0.514, 0x423C3B if short else 0x766656)
+            sill = z
+            for i, H in enumerate(levels):
+                x = 0
+                for j, span in enumerate(spans):
+                    X = x + width * span / sum(spans)
+                    d = 0.72 if j == 0 else (0.39 if j == len(spans) - 1 else -0.21)
+                    if j == 0 or (j == 2 and short) or (j == 3 and not short):
+                        box(x, X, -0.83, d, sill, sill + 0.19, wall)
+                        pane(
+                            x,
+                            X,
+                            -0.68,
+                            sill + 0.19,
+                            sill + H,
+                            3,
+                            glass(0x655F56 if i == 2 else 0x58656B),
+                            ivory,
+                            0,
+                            False,
+                        )
+                        rail(x, X, d - 0.02, sill + 0.19, "post" if (i + j) % 3 else "glass", steel)
+                        if (i, j) in ((1, 0), (4, 2), (5, 0)):
+                            blind(x + 0.08, X - 0.08, d - 0.23, sill + 1.09, sill + H - 0.06, 0x957764)
+                    else:
+                        window(x, X, sill, H, d, wall, glass(0x737C7E), 3, 0.89, 1.73)
+                    bar(x, d - 0.39, sill, 0.119, 0.83, H, ivory)
+                    x = X
+                lip(0, width, 0.71, sill, 0.12, 0.178, wall)
+                sill += H
+            cornice(-0.061, width + 0.06, -0.62, sill - 0.21, 2.19 if short else 1.55, 0.49, wall)
+            box(width * 0.49, width * 0.91, -1.69, -0.7, sill, sill + (1.11 if short else 0.72), 0xCBC7C2)
+            drain(width - 0.209, 0.84, 0.1, sill, 0x898483)
+            shadehouse(0.02, width - 0.04, 0.18, 3.42, 4.07, 0x303135)
+            for j in range(5):
+                x = 0.24 + (width - 0.48) * j / 4
+                bar(x, 4.21, 0.01, 0.073, 0.072, 2.89, iron)
 
 
 def street(b):
@@ -90,18 +142,19 @@ def street(b):
             bar(x, 10.76, 0.078, 0.08, 0.08, 0.73, iron)
             bar(x, 10.76, 0.81, 0.97, 0.72, 0.058, 0xB88753)
             bench(x, 11.51, 0.01, 0.84, iron)
-    elif k in ("K04Y", "K06Y", "K11Y", "S03Y"):
+    elif k == "S03Y":
+        street_148(b)
+    elif k in ("K04Y", "K06Y", "K11Y"):
         # Returns have their own opening order, pipe positions and ground uses.
         rows = {
             "K04Y": ["nw#vn", "nw#vn", "nvvwn", "nw#vn", "nw#vn", "nvvwn", "nw#vn"],
             "K06Y": ["#nnvv", "#vnwv", "vnnvv", "vn#vv", "vvnvv", "vvnvv", "#nnvv"],
             "K11Y": ["phnv#", "phnvn", "pg#vn", "phnvn", "phnvn", "ghnvn", "pg#vn"],
-            "S03Y": ["v#nnw", "vwnnw", "v#nnw", "vwnnw", "vwnnw", "vwnnw", "vn#vw"],
         }[k]
-        wc = {"K04Y": 0xD4CBBF, "K06Y": old(0xAA9881), "K11Y": old(0xC6BDAC), "S03Y": 0xD4CFC4}[k]
+        wc = {"K04Y": 0xD4CBBF, "K06Y": old(0xAA9881), "K11Y": 0xF1D4A8}[k]
         elevation(b, rows, wc, ivory, [-0.45, -0.45, 0, 0, 0] if k == "K11Y" else None)
-        store(b, 0, w, 11, wc, iron, 0x373632 if k != "S03Y" else 0xCD9432, "", -0.46, 5, 0.91)
-        p = {"K04Y": 2.66, "K06Y": w - 3.3, "K11Y": w - 5.2, "S03Y": w - 6.54}[k]
+        store(b, 0, w, 11, wc, iron, 0x373632, "", -0.46, 5, 0.91)
+        p = {"K04Y": 2.66, "K06Y": w - 3.3, "K11Y": w - 5.2}[k]
         for j in [1, 3, 4]:
             ac(p, 0.034, b.ground + j * 3.06 + 0.38)
         drain(p - 0.67, 0.09, 0.04, h, wc)
@@ -284,9 +337,23 @@ def street(b):
         elevation(b, ["cc", "wt", "jj", "tw", "pj", "tt", "mm"], 0xDED6C7, ivory, [0.15, 0])
         store(b, 0, w, 5, 0xA78351, iron, 0xAF6031, "", -0.31)
         shadehouse(0.21, w - 0.16, 0.2, 3.28, 1.53, 0x87613C)
+        # Ochre shades, alternating setback at the joint and a narrow service pier.
+        for i in [1, 3, 4, 5]:
+            ac(0.41, 0.316, z + 0.46 + 3.13 * i)
+        for i in range(7):
+            bar(0.12, 0.208, z + i * 3.13, 0.335, 0.33, 2.98, old(0x878573))
+        box(0.23, w * 0.56, -1.5, -0.46, h, h + 1.13, 0xC2BEB5)
+        lip(-0.09, w + 0.07, -0.48, h + 0.11, 1.08, 0.28, ivory)
+        cafe(0.08, w, 1.48, 9.96, 2.74, iron, 0x292930, "open", "pitched")
+        lip(0.07, w, 9.926, 2.63, 0.171, 0.067, 0xD69547)
     elif k == "K16c":
         elevation(b, ["vvv", "Gpi", "gpi", "viG", "psp", "giG", "pgp"], 0xB7B0A1, ivory, [-0.12, 0, 0.31])
         store(b, 0, w, 6, 0x403D3C, iron, 0x24232A, "", -0.7)
+        cornice(0, w * 0.59, -0.73, h + 0.071, 1.89, 0.246, 0xE5DFD0)
+        box(w * 0.47, w - 0.07, -1.53, -0.29, h, h + 0.45, 0xCEC9C0)
+        cafe(0, w, 1.48, 9.94, 2.74, iron, 0x292930, "open", "pitched")
+        lip(0, w, 9.923, 2.63, 0.171, 0.067, 0xCE8C43)
+        corner_tail(w, z)
     else:
         south(b)
 
@@ -395,9 +462,7 @@ def canvas(b):
         bar(a + bay / 2, front, 0.115, bay - 0.032, 0.033, 0.703, 0x2B2725 if golden else 0x3C3637)
         lip(a, a + bay, front - 0.041, 0.803, 0.099, 0.053, steel)
         if golden:
-            sign(
-                a, a + bay, front + 0.099, h - 0.37, 0.397, color, "KAHVE" if j in (0, 2, 4) else "", 0x322316
-            )
+            sign(a, a + bay, front + 0.099, h - 0.37, 0.397, color, "KAHVE" if j in (0, 2, 4) else "", 0x322316)
             letters(
                 ["FIRIN", "TAT", "KAHVE", "SICAK", "TAZE"][j],
                 a + bay / 2,
@@ -408,9 +473,7 @@ def canvas(b):
                 0xEDB33E,
             )
         elif k == "S07":
-            letters(
-                "CAFE" if j % 2 else "KAHVE", a + bay / 2, front + 0.04, 0.268, bay * 0.82, 0.38, 0xE0D8CC
-            )
+            letters("CAFE" if j % 2 else "KAHVE", a + bay / 2, front + 0.04, 0.268, bay * 0.82, 0.38, 0xE0D8CC)
         else:
             for m in range(3):
                 bar(
@@ -474,6 +537,149 @@ def canvas(b):
     box(start, r, back, front, 0.004, 0.103, 0x524E49)
 
 
+def street_148(b):
+    # Distances increase to the left. The far end meets the pavement return
+    # in Esik6 and the last jamb meets the yellow canopy on S03.
+    bodies = [
+        (0, 4, 5, 3.06, -0.26, 0xE6D6C4, 0x73493B, (1,)),
+        (4, 7, 7, 3.09, -0.09, 0xE9E6DB, 0x403A34, (0, 2)),
+        (7, 11, 6, 3.13, 0.12, 0xF0EDE5, 0x98563B, (2,)),
+        (11, 14, 7, 3.02, -0.28, 0xD6D3CD, 0x604841, (0, 1)),
+        (14, 19, 7, 3.04, 0, 0xCFCDC6, 0xEAAF2B, (0, 3)),
+    ]
+    x = 0
+    for start, end, levels, H, y, c, header, balconies in bodies:
+        l = x
+        top = b.ground + levels * H
+        # The white plaster in this recess sits in the shade of the opposite block.
+        c = shade(c, 0.81 if start < 14 else 0.86)
+        for j, span in enumerate(b.bays[start:end]):
+            r = x + span
+            face = y + (0.144 if j == 0 else 0)
+            for i in range(levels):
+                z = b.ground + i * H
+                if j in balconies and (i or j == 0):
+                    box(x, r, face - 0.53, face + 0.79, z, z + 0.176, c)
+                    box(x, r, face - 0.53, face + 0.76, z + H - 0.163, z + H, c)
+                    pane(x, r, face - 0.39, z + 0.15, z + H - 0.16, 3, glass(0x454B50), ivory, 0.76, False)
+                    for p in (x + 0.078, r - 0.078):
+                        bar(p, face + 0.067, z, 0.156, 0.984, H, c)
+                    if (i + j + end) % 4 == 0:
+                        pane(
+                            x + 0.021,
+                            r - 0.021,
+                            face + 0.702,
+                            z + 0.92,
+                            z + H - 0.139,
+                            4,
+                            glass(0x737F85),
+                            ivory,
+                            0,
+                            False,
+                        )
+                    if end == 19 and i in (1, 4, 5):
+                        blind(x + 0.1, r - 0.1, face + 0.54, z + 1.13, z + H - 0.188, 0x8C6C53)
+                    rail(x + 0.046, r - 0.046, face + 0.711, z + 0.18, "post" if i % 3 else "horiz", ivory, 0.921)
+                    lip(x, r, face + 0.58, z, 0.249, 0.159, ivory)
+                else:
+                    window(x, r, z, H, face, c, glass(0x464843 if i % 2 else 0x696B6C), 3, 0.806, 1.53, ivory)
+                    if i in (2, 4, 5) and j in (1, 4):
+                        blind(x + 0.293, r - 0.293, face - 0.114, z + 1.53, z + 2.37, 0x877868)
+            head = header if not (start == 14 and j < 2) else 0x4F3830
+            store(b, x, r, 3, c, iron, head, "", face - 0.28, 1)
+            sign(
+                x + 0.043,
+                r - 0.043,
+                face + 0.19,
+                2.63,
+                0.625,
+                head,
+                "KAHVE" if start == 14 and j > 1 else "",
+                ink,
+            )
+            for p in (x + 0.09, r - 0.09):
+                bar(p, face + 0.01, 0.04, 0.18, 0.36, b.ground, 0x56524E)
+            if start == 14 and j in (1, 2, 3):
+                color = [0, 0x1A3760, 0x243C5A, 0xB92420][j]
+                box(x + 0.19, x + 0.991, 0.09, 0.91, 0.09, 2.21, color)
+                pane(x + 0.24, x + 0.94, 0.973, 0.314, 1.964, 1, glass(0x3F4549), color, 0, False)
+                for k in range(6):
+                    bar(x + 0.59, 0.96, 0.36 + k * 0.254, 0.621, 0.035, 0.024, steel)
+                    for u in range(5):
+                        bar(
+                            x + 0.361 + u * 0.109,
+                            0.972,
+                            0.382 + k * 0.254,
+                            0.072,
+                            0.042,
+                            0.143,
+                            [0xC59535, 0x9A3126, 0x366898, 0xD9DADA][(k + u) % 4],
+                        )
+            x = r
+        for X in (l + 0.12, x - 0.11):
+            bar(X, y - 0.54, 0.06, 0.257, 1.24, top, c)
+        lip(l, x, y - 0.14, top, 1.18, 0.31, 0xDCD9CC)
+        drain(l + 0.228, y + 0.16, 0.02, top, c)
+        if start in (11, 14):
+            # The shop canopies and the first-floor fascia run around the corner.
+            lip(l, x, y + 0.05, b.ground - 0.139, 0.88, 0.229, 0x302B29)
+            lip(l, x, y + 0.17, b.ground + 0.189, 0.59, 0.106, 0x827A73)
+            for j in range(end - start):
+                bar(l + 0.32 + j * (x - l) / (end - start), y + 0.78, 0.026, 0.085, 0.076, 3.33, iron)
+            for j in (1, 3, 4):
+                ac(l + 6.89, 0.104, 3.89 + j * 3.04)
+            cable(l, 0.19, 4.08, x, 0.12, 4.31, 0.5, iron)
+    # Close the small side reveal above the near corner at the turn.
+    box(x - 0.23, x + 0.49, -1.06, 0.035, 0, top, 0xC2BEB5)
+    bar(x - 9.66, 1.17, 0.121, 0.085, 0.088, 5.57, iron)
+    bar(x - 9.66, 1.62, 5.37, 0.089, 1.05, 0.087, iron)
+    tube((x - 9.66, 2.13, 5.22), (x - 9.66, 2.13, 5.34), 0.204, 0x55585E, 18, 0.149, True)
+
+
+def hotel_crown(b):
+    # White reveals at each end. The top window row and fascia wrap around
+    # both diagonal corners. Backing runs down to the occluding hoarding.
+    w, h = b.width, b.height
+    low = h - sum(b.levels[-5:])
+    box(0.02, w - 0.02, -2.54, -2.07, low - 4.98, h, 0xDFE1DA)
+    box(0, w, -2.28, 0.43, low - 3.09, low, 0xE8E7DF)
+    z = low
+    for i, H in enumerate(b.levels[-5:-1]):
+        pane(0.68, w - 0.66, -1.73, z + 0.22, z + H - 0.11, 11, glass(0x53747E), ivory, 0, False)
+        box(0, w, -2.14, 1.15, z, z + 0.194, snow)
+        lip(0, w, 1.09, z, 0.134, 0.183, snow)
+        for x in (0.43, w - 0.43):
+            bar(x, -0.583, z, 0.86, 3.21, H, 0xF5F3EC)
+        for x in (4.17, 7.94, 11.62):
+            bar(x, -0.344, z, 0.128, 2.85, H, snow)
+        # Unbroken glazed guard and fine clips in front of the deep loggia.
+        for j in range(12):
+            a = 0.683 + (w - 1.366) * j / 12
+            box(
+                a,
+                a + (w - 1.366) / 12 - 0.018,
+                1.081,
+                1.136,
+                z + 0.192,
+                z + 1.15,
+                glass(0x71969C if i != 2 else 0x67868D),
+            )
+        lip(0.68, w - 0.68, 1.063, z + 1.144, 0.126, 0.074, ivory, 3)
+        z += H
+    corners = [(0, -1.19), (1.23, 1.164), (w - 1.52, 1.164), (w, -1.19)]
+    for j, (a, d) in enumerate(pairwise(corners)):
+        with along(*a, *d) as span:
+            box(0, span, -0.845, 0.067, z, z + 0.24, snow)
+            pane(0, span, 0.034, z + 0.24, h, 7 if j == 1 else 1, glass(0x647B83), 0xF4F4EE, 0, False)
+            box(0, span, 0.044, 0.109, z + 0.235, z + 1.13, glass(0x85A2A7))
+            lip(0, span, 0.011, z + 1.12, 0.177, 0.072, snow)
+            box(0, span, -0.82, 0.138, h - 0.14, h + 1.52, 0xF7F5EF)
+            lip(0, span, -0.101, h - 0.209, 0.319, 0.176, 0xE7D8BA)
+            lip(0, span, -0.099, h + 1.49, 0.251, 0.135, snow)
+            if j == 1:
+                letters("EGE OTEL", span * 0.49, 0.155, h + 0.174, span * 0.796, 1.13, 0x4C4742)
+
+
 def south(b):
     k = b.code
     w = b.width
@@ -504,24 +710,13 @@ def south(b):
             tube((0, 0, h + a), (w, 0, h + a), 0.03, steel)
         sign(w * 0.386, w * 0.931, 0.231, 6.08, 4.28, 0x10151E)
         box(w * 0.398, w * 0.919, 0.229, 0.246, 6.18, 10.24, glass(0x334159))
-        bar(w * 0.482, 0.428, 6.47, 0.059, 0.062, 3.33, steel)
-        flag(w * 0.485, 0.62, 6.78, w * 0.323, 2.84)
+        tube((w * 0.485, 0.613, 6.48), (w * 0.485, 0.613, 9.871), 0.048, steel, 14)
+        tube((w * 0.485, 0.613, 9.85), (w * 0.485, 0.613, 9.959), 0.085, 0xBBA174, 12, cap=True)
+        flag(w * 0.485, 0.62, 6.78, w * 0.301, 2.84)
         for i in [0, 1]:
             bar(0.23 + i * 0.87, 0.053, 0, 0.043, 0.104, 2.49, iron)
     elif k == "S12":
-        # Only the exposed top, above the construction screen.
-        z = b.ground + sum(b.levels[:-5])
-        for H in b.levels[-5:]:
-            pane(0.08, w - 0.09, -0.23, z + 0.66, z + H - 0.32, 10, glass(0x536477), 0xC7BDA9, 1.17, False)
-            for x in [0, 3.86, 7.11, 10.41, 13.71, w - 0.11]:
-                bar(x, 0.03, z, 0.223, 0.49, H, 0xD8C7A6)
-            box(0, w, -0.39, 0.21, z, z + 0.68, 0xCDBB9C)
-            lip(0, w, 0.15, z + 0.63, 0.28, 0.093, 0xE0D2AE)
-            box(0, w, -0.38, 0.05, z + H - 0.33, z + H, 0x917B5D)
-            z += H
-        course(0, w, 0.12, h, h + 1.16, 1.73, 0.58, 0xB4A181)
-        cornice(0, w, -0.35, h + 1.13, 0.68, 0.41, 0xE7DBB9)
-        sign(1.86, w - 1.74, 0.24, h + 0.05, 1.04, 0xC4B398, "EGE OFIS", 0x504B44)
+        hotel_crown(b)
     elif k == "S03":
         elevation(
             b, ["ppp", "kkk", "tpg", "puu", "ppp", "ggg", "mhG"], 0xE2DACE, ivory, [-0.28, 0, 0], (0.4, 0.31)

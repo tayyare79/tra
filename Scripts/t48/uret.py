@@ -1,8 +1,10 @@
 """Generate editor-only binary geometry and the cut manifests. No reference input."""
 
+import json
 import shutil
 import sys
 
+import numpy as np
 from atolye import buf, start
 from esik import dock, jetty, returns, small_details, square_ground, threshold
 from meydan import square
@@ -10,7 +12,30 @@ from olcu import W, faces
 from rihtim import north, quay, terminal, walkway
 from sanat import heritage
 from sokak import street
-from yuzey import finish
+from yuzey import finish, layout
+
+
+def triangles(data):
+    """Count nonzero faces in the same winding and float format as Build48."""
+    p = np.frombuffer(data, dtype=layout)["p"]
+    edge = p[:, 2] - p[:, 0]
+    first = np.cross(p[:, 1] - p[:, 0], edge)
+    valid = (first * first).sum(axis=1) >= 1e-19
+    # Caps, fans and gables encode a triangle by repeating the last point.
+    second = np.cross(p[:, 3] - p[:, 0], edge)
+    return int(valid.sum() + (valid & ((second * second).sum(axis=1) >= 1e-19)).sum())
+
+
+def glazing(code):
+    # Reduce the saturation of the dyed glass seen against blue sky.
+    # The neutral grey tint in the material is a separate reflected layer.
+    amount = {"K03": 0.46, "K11": 0.58, "K14": 0.39, "S10": 0.53, "P01": 0.51}.get(code)
+    if amount:
+        colors = np.frombuffer(buf, dtype=layout)["c"]
+        windows = colors[:, 3] == 1
+        rgb = colors[windows, :3].astype(np.float32)
+        grey = rgb @ np.array([0.213, 0.715, 0.072], dtype=np.float32)
+        colors[windows, :3] = np.rint(rgb + (grey[:, None] - rgb) * amount)
 
 
 def draw(b):
@@ -31,6 +56,8 @@ def draw(b):
 def build(keys, only=False):
     out = W / "mesh"
     out.mkdir(parents=True, exist_ok=True)
+    stats = W / "ucgenler.json"
+    counts = json.loads(stats.read_text()) if stats.exists() and set(keys) != set(faces) else {}
     for code in keys:
         if shutil.disk_usage(".").free < 31 * 1024**3:
             raise SystemExit("Disk yetersiz")
@@ -40,11 +67,15 @@ def build(keys, only=False):
         small_details(b)
         returns(b)
         jetty(b)
+        glazing(code)
+        model = triangles(buf)
         data = finish(code, buf)
-        count = 2 * (len(data) // 52)
-        assert count > 0, code
+        count = triangles(data)
+        assert count >= model > 0, code
+        counts[code] = {"model": model, "yuzey": count}
         (out / (code + ".mesh")).write_bytes(data)
-        print(code, count, flush=True)
+        print(code, model, count, flush=True)
+    stats.write_text(json.dumps(counts, indent=2) + "\n")
     for i in range(1, 11):
         lines = []
         for k, b in faces.items():

@@ -135,7 +135,16 @@ void Mask48(UWorld *World, AActor *Street, int32 Shot, bool Cut)
         const FString S = GetNameSafe(C->GetStaticMesh());
         if (S.StartsWith(TEXT("Blok")) || S == TEXT("CumhuriyetAgaci"))
             C->SetHiddenInGame(Shot != 2);
+        else if (S == TEXT("Yali") || S == TEXT("SaatKulesi"))
+            C->SetHiddenInGame(Shot >= 8);
     }
+    // Ruzgar creates the cloth separately from the poles in the streamed
+    // blocks. It can register after the cut. Leave the filmed flags on the
+    // transient facades and pier alone.
+    TInlineComponentArray<UProceduralMeshComponent *> Cloth(Street);
+    for (auto *P : Cloth)
+        if (auto *M = P->GetMaterial(0); M && M->GetFName() == TEXT("Bayrak"))
+            P->SetHiddenInGame(Shot != 2);
     if (!Cut)
         return;
     // Street detail tiles include storefronts running across the four filmed
@@ -184,9 +193,11 @@ void Mask48(UWorld *World, AActor *Street, int32 Shot, bool Cut)
         PP.bOverride_AutoExposureBias = true;
         PP.AutoExposureBias = -.22f;
         if (Square)
-            PP.AutoExposureBias = Shot == 8 ? .37f : .45f;
+            PP.AutoExposureBias = Shot == 8 ? -.18f : .45f;
         else if (Shot == 2 || Shot == 7)
-            PP.AutoExposureBias = Shot == 2 ? .28f : .11f;
+            PP.AutoExposureBias = Shot == 2 ? -.31f : .11f;
+        else if (Shot == 10)
+            PP.AutoExposureBias = -.54f;
         PP.bOverride_WhiteTemp = Square;
         PP.WhiteTemp = Shot == 8 ? 7350.f : 6500.f;
     }
@@ -195,7 +206,7 @@ void Mask48(UWorld *World, AActor *Street, int32 Shot, bool Cut)
     {
         FLinearColor Sky = FLinearColor::White;
         if (Shot == 8)
-            Sky = FLinearColor(4.7f, 6.6f, 8.3f);
+            Sky = FLinearColor(3.36f, 5.15f, 7.34f);
         else if (Shot == 9)
             Sky = FLinearColor(2.05f, 2.25f, 2.25f);
         else if (Shot == 1)
@@ -206,15 +217,17 @@ void Mask48(UWorld *World, AActor *Street, int32 Shot, bool Cut)
     {
         const bool Sunset = Shot == 8;
         // The light vector points away from the sun. The first street looks
-        // into the light. At the square use one fixed direction between the
+        // into the light. At the square use one fixed direction over the pier for the
         // two main camera headings (76 and 213 degrees) across the pan.
         FRotator Rays(-58., 19., 0.);
         if (Shot == 1)
-            Rays = FRotator(-19., -1.2, 0.);
+            Rays = FRotator(-19., 23., 0.);
         else if (Shot == 4)
             Rays = FRotator(-39., 42., 0.);
+        else if (Shot == 6)
+            Rays = FRotator(-44., 56., 0.);
         else if (Sunset)
-            Rays = FRotator(-17., 144., 0.);
+            Rays = FRotator(-9.8, 129., 0.);
         else if (Shot == 9)
             Rays = FRotator(-46., 132., 0.);
         It->SetActorRotation(Rays);

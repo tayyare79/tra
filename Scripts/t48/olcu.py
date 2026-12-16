@@ -66,7 +66,7 @@ f(
     [4.1, 4.2, 4.15, 4.25, 4.1],
     0,
     "koyu kapak 18 cm",
-    "Penceresiz duvar. Döküm izleri, kirli gri şeritler, koyu köşe dönüşü.",
+    "Soğuk gri beton. Sekiz döküm sırası, ince kalıp birleşimleri ve çift ankraj izi. Koyu köşe dönüşü.",
 ).view(1, -74, 18.3, -137, -118, 0.813)
 f(
     "N03",
@@ -129,7 +129,7 @@ f(
     0.32,
     "dentilli beyaz 28/12 cm",
     "Bahçe duvarı, koyu kapı, beyaz pencere çevresi ve ağaçlıklı giriş.",
-).view(2, -190, 12.2, -258.75, -242, 1.16)
+).view(2, -190, 12.2, -258.75, -244.3, 1.16)
 f(
     "K01",
     "Taş konak",
@@ -138,8 +138,8 @@ f(
     [1.7, 3.52, 2.28, 1.8],
     0.89,
     "taş diş, damlalık 25/11 cm",
-    "Açık kesme taş, beyaz cumba, alt katta menfez, sağda tek uzun pencere.",
-).view(2, -183, 13.4, -242, -226, 1.16)
+    "Haki bej kesme taş. Üç ahşap kanat, üst kayıt, yan cam, beyaz rustik kaidede dört demirli menfez ve sağda dar ferforje balkon.",
+).view(2, -183, 13.4, -244.3, -226, 1.10)
 f(
     "K02",
     "Ahşap cumba",
@@ -148,7 +148,7 @@ f(
     [2.12, 2.45, 2.3, 2.85],
     0.88,
     "siyah ahşap 23/14/8 cm",
-    "Üç payanda, orta çıkmada kahve kepenk. Sağda yüksek kapı, önünde demir çit ve beyaz saksılar.",
+    "Üç taş konsol, panolu parapet, orta çıkmada kahve kepenk. Sağda söveli yüksek kapı ve camlı alın, önünde kemerli ferforje çit ve beyaz saksılar.",
 ).view(2, -183, 15.85, -226, -198, 1.17)
 f(
     "K03",
@@ -358,7 +358,7 @@ f(
     [3.26, 3.15, 3.6],
     1.03,
     "alın 23 cm",
-    "Çıkmalı beyaz hatlar, gri derin aralar ve zemin gölgesi.",
+    "Çıkmalı beyaz hatlar ve koyu kaide. Köşeden sonra 11,42 ve 13,89 m devam eden altı ve yedi katlı iki dönüş aynı ağda. Alan hesabı ana cephe düzlemiyle sınırlı.",
 ).view(5, -179, 16.4, -108.1, -104.9)
 
 # 260 ve 250. Sarı terasın ve siyah örtünün iki ayrı bakışı.
@@ -370,7 +370,7 @@ f(
     [2.47, 3.18, 2.55],
     0.52,
     "taş konsol ve diş 34/14 cm",
-    "Kahverengi yatay bant, beyaz söve, ortada taş balkon, sol tarafta bakım iskelesi ve önde küçük kabin.",
+    "Krem sıva, kahverengi yatay bant, beyaz söve, ortada taş balkon, sol tarafta bakım iskelesi ve önde metal kabin.",
 ).view(6, -184, 15.2, -246, -229).view(7, -222, 23.4, -269, -258)
 f(
     "S02",
@@ -388,20 +388,40 @@ f(
     4.49,
     [3.19] * 17,
     [3.86, 3.25, 3.3, 3.3, 2.21],
-    0.44,
-    "bej yivli taç 103 cm",
-    "Siyah örtünün üzerinden görülen üst beş şerit kat ve krem tepe bandı. Örtülü alt katlar yalnız kot hesabında var.",
+    1.18,
+    "çift pahlı beyaz taç 166 cm",
+    "Örtü üstünde cam parapetli dört açık kat, üzerinde pahlı cam şerit, beyaz yan duvarlar ve kesintisiz taç. Örtülü alt katlar yalnız kot hesabında var.",
 ).view(6, -184, 70.1, -208.3, -197.0)
 f(
     "S03Y",
     "148 sokak dönüşü",
     3.42,
     [3.04] * 7,
-    [3.44, 3.97, 3.75, 3.63, 3.24],
-    0.28,
-    "düz dönüş 22 cm",
-    "Beyaz gri sıva, girintili pencereler ve zemin sırasında sarı dükkanlar.",
-).view(6, -77, 3.19, -161.2, -153.9)
+    [
+        3.22,
+        3.61,
+        3.38,
+        3.81,
+        3.25,
+        3.67,
+        3.62,
+        3.06,
+        3.14,
+        3.15,
+        3.12,
+        3.98,
+        3.84,
+        3.96,
+        3.44,
+        3.97,
+        3.75,
+        3.63,
+        3.24,
+    ],
+    0.97,
+    "kırıklı dönüş ve beyaz saçak 31 cm",
+    "Köşeden içeri beş parça, sırasıyla 7, 7, 6, 7 ve 5 üst kat. Beyaz sıva, kombine cam ve demir balkonlar, sarı dükkan alınları ve dar vitrinler. Köşeye en yakın beş aks dizinin sağ ucunda.",
+).view(6, -87, 5.94, -172.8, -153.9)
 f(
     "S03",
     "Sarı tenteli köşe",
@@ -522,7 +542,7 @@ f(
     [3.24] * 7,
     0.74,
     "dönen üst tabla 34/17 cm",
-    "Krem batı kanadı, sarı kahverengi ve turuncu uzun storlar, köşe dönüyor.",
+    "Geri çekilen krem kanat, 4,21 m yatay pahlı dönüş, sarı kahve ve turuncu storlu pencere bantları.",
 ).view(8, 124, 58.6, 113.7, 140).view(9, 146, 72, 130.5, 150.3, 0.629)
 f(
     "C03",
@@ -542,7 +562,7 @@ f(
     [2.9] * 13,
     0.61,
     "gölge çizgili düz 72 cm",
-    "Soluk gri yeşil cam, kesintisiz yatay kayıtlar ve parapetin üstünde açık çelik tabela taşıyıcısı. Zeminde ağaç örtüsü.",
+    "Soluk gri yeşil cam, kesintisiz yatay kayıtlar ve parapetin sağ ucunda yükseltilmiş otel tabelası. Alt katlar koyu ağaçların arkasında.",
 ).view(8, 189, 65.477, 172.8, 194.8, 0.681).view(9, 198, 103, 173, 192.4, 0.634)
 f(
     "C05",
@@ -607,12 +627,12 @@ f(
 f(
     "C10",
     "İskele ucu",
-    3.74,
+    1.39,
     [3.42],
     [3.24] * 7,
     0.51,
     "kırma çatı 53 cm",
-    "Ortada yükselen çatı feneri, sarı duvar ve karanlık pencereler.",
+    "1,39 m taban, üstte sarı duvar ve karanlık pencereler. Çatı feneri 5,36 m çaplı, kubbe ve uç ile saçaktan 4,49 m yukarıda.",
 ).view(8, 316, 113, 311, 319).view(9, 272, 115, 270, 279)
 
 # Pasaport, deniz tarafında görülen duvarlar.
@@ -704,8 +724,8 @@ f(
     [3.75, 3.96, 2.63, 2.37],
     0.21,
     "profili dönen saçak 44/15 cm",
-    "Krem köşe. İki yüksek düşey açıklık, sağda iki dar göz, üstte yuvarlak alın ve dikmeler.",
-).view(10, 208, 44.7, 242.7, 247.6, 1.07)
+    "Krem taş revak, iki yüksek düşey açıklık ve sağda dar gözler. Üstte yuvarlak alın ve dikmeler, geride vinç.",
+).view(10, 208, 60.1, 242.7, 247.6, 1.21)
 
 f(
     "KIS",

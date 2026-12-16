@@ -152,9 +152,18 @@ def boards(i, choice):
     anchors = {0: "bas", n // 2: "orta", n - 1: "son"}
     # Additional full-width comparisons, using the encoded footage at
     # the exact timestamps from the review. Keep the 30 anchors separate.
-    review = {1: [112], 3: [33], 4: [28], 5: [87], 6: [24], 7: [41], 8: [51, 171], 9: [50], 10: [210]}.get(
-        i, []
-    )
+    review = {
+        1: [0, 106, 112],
+        2: [131],
+        3: [33],
+        4: [28, 98],
+        5: [5, 52, 87],
+        6: [12, 24, 49],
+        7: [41, 62],
+        8: [51, 171, 181, 224],
+        9: [0, 50, 200],
+        10: [37, 68, 210],
+    }[i]
     refs = {k: r for k, r in choice.items() if r[0] == i}
     ids = sorted({r[1] for r in refs.values()} | set(anchors) | set(review))
     right = cv.VideoCapture(str(R / f"oyun-aralik-{i:02}.mp4"))

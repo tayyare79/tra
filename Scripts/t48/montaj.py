@@ -1,5 +1,6 @@
 """Encode the t47 layout, offsets and ambience. Keep all reference footage local."""
 
+import csv
 import hashlib
 import json
 import re
@@ -301,10 +302,17 @@ def check():
         assert int(n) == counts.setdefault(k, int(n))
     assert seen == {(k, s) for k, b in faces.items() for s in b.views}
     assert min(counts.values()) >= 150000
-    assert [line.rsplit(" ", 1)[0] for line in (W / "tekrar.txt").read_text().splitlines()] == replay.plan(
-        False
-    )
+    assert [line.rsplit(" ", 1)[0] for line in (W / "tekrar.txt").read_text().splitlines()] == replay.plan(False)
     (W / "nanite.json").write_text(json.dumps(counts, indent=2))
+    stages = json.loads((W / "ucgenler.json").read_text())
+    assert counts.keys() == stages.keys()
+    with (R / "UCGENLER.csv").open("w", newline="", encoding="utf-8-sig") as file:
+        writer = csv.writer(file)
+        writer.writerow(["Yüz", "Model", "Yüzey sonrası", "Yüzey farkı", "Nanite"])
+        for k in faces:
+            before, after = stages[k]["model"], stages[k]["yuzey"]
+            assert 0 < before <= after and counts[k] <= after, k
+            writer.writerow([k, before, after, after - before, counts[k]])
     print(len(counts), sum(counts.values()), min(counts.values()))
 
 
