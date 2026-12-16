@@ -1,5 +1,11 @@
 # Geniş İzmir | t38
 
+## t38 F5
+
+Ana sürüm için iki yerel web paketi üretildi. Varsayılan pakette Cumhuriyet Meydanı açık. Kaide, geçici figür ve görünmez çarpışma alanı yok. Ayrı inceleme kopyasında t37 ile aynı beş parça ve koruma var. [Hassas içerik kuralı](HASSAS_ICERIK.md) ve hafif sürüm değişmedi. Paketler ve görüntüler depoya dahil değil.
+
+[Derleme ve test adımları](DERLEME.md) boş portta çalışan [Chrome sürüşünü](../Browser/test-t38.cjs) içeriyor. M sırasıyla Gündoğdu, Cumhuriyet, Konak, Kıbrıs Şehitleri, Alsancak Garı ve Lozan Kapısı'na götürür. Sonraki durak yine Kordon. R başlangıca döner. 18+ onayının ardından kural kartını geçmeden oyun yüklenmez.
+
 ## t38 F4
 
 Kıbrıs Şehitleri'nde masa sohbeti, vitrin durakları, dükkan girişleri ve birlikte yürüyüş var. Kordon'da koşan, oturan ve balık tutan yayalar, köpek gezdirenler, gevrek arabası ve bisikletliler bulunur. İskelede sıra ilerler. Gar önüne bavullu yolcular, sekiz otoparkın yedisine kapısı açılan birer araç eklendi. Bir otoparkta güvenli yaya yaklaşımı ve kapı açıklığı birlikte sağlanamadı. Araç ve dükkan içleri gösterilmez. Eşikte görünürlük kademeli değişir.
@@ -12,7 +18,7 @@ Kıbrıs Şehitleri'nde masa sohbeti, vitrin durakları, dükkan girişleri ve b
 
 **Veri ve üretim.** [Günlük rotalar](../Source/Kordon/Private/Gunluk.inl) aynı sıkıştırılmış ağ ve dükkan açıklıklarından üretildi. © [OpenStreetMap katkıda bulunanları](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). F2 bağımlılıklarıyla `python3 -B Scripts/t38_yasam.py --test` konumları, kapı salınımını ve yan yönünü denetler. [Eşya betiği](../Scripts/t38_esya.py) Blender'da özgün modelleri üretir. [Malzeme ve aktarım](../Scripts/t38_ten.py) tam yerel Unreal projesini gerektirir. Özel karakterler, sesler, yerel fotoğraflar ve pişmiş içerik bu depoya dahil değildir.
 
-**F5 için yerel aktarım.** `python3 -B Scripts/t38_web.py MAC_PROJESI YENI_KLASOR` ile yeni bir dizine 34 kaynak dosyası, 107 özel pişirme girdisi ve SHA-256 değerlerini içeren `t38-f4.json` çıkar. Web projesinde `/Game/Genis` dizinini AlwaysCook kapsamına al. F3 listesinin yerine F4 listesini kullan. Dört uzak bekleme pozu da özel pişirme girdileri arasındadır. Web'e özgü kamera, ses arayüzü ve kıyı yaya sayısı korunur. Varsayılan anıtsız sürüm ve ayrı inceleme sürümü için [hassas içerik kuralı](HASSAS_ICERIK.md) geçerlidir. Anıt ve kaide bu aktarımın parçası değildir. Wasm paketinin ilk indirme boyutu ve tarayıcı kare süreleri paketlemeden sonra ölçülür.
+**Yerel aktarım.** `python3 -B Scripts/t38_web.py MAC_PROJESI YENI_KLASOR` ile yeni bir dizine 34 kaynak dosyası, 107 özel pişirme girdisi ve SHA-256 değerlerini içeren `t38-f4.json` çıkar. Web projesinde `/Game/Genis` dizinini AlwaysCook kapsamına al. F3 listesinin yerine F4 listesini kullan. Dört uzak bekleme pozu da özel pişirme girdileri arasındadır. Web'e özgü kamera, ses arayüzü ve kıyı yaya sayısı korunur. Varsayılan anıtsız sürüm ve ayrı inceleme sürümü için [hassas içerik kuralı](HASSAS_ICERIK.md) geçerlidir. Anıt ve kaide bu aktarımın parçası değildir. Wasm paketinin ilk indirme boyutu ve tarayıcı kare süreleri paketlemeden sonra ölçülür.
 
 ## t38 F3
 

@@ -1,8 +1,14 @@
 # TRA | İzmir Kurye
 
-Kordon'dan Konak'a sahil boyunca sipariş götür. Sarı işaretten paketi al, yeşil işarette teslim et. TRA tek kişilik, ücretsiz bir tarayıcı oyunudur. Oyuncu hesabı, reklam veya ödeme yok.
+İzmir'de motorla sipariş götür. Sarı işaretten paketi al, yeşil işarette teslim et. TRA tek kişilik, ücretsiz bir tarayıcı oyunudur. Oyuncu hesabı, reklam veya ödeme yok.
 
 **Oyna:** [tra.dorukyalcinsoy.workers.dev](https://tra.dorukyalcinsoy.workers.dev/) · **Depo:** `github.com/traturkiye/tra` · Güvenlik açığı bildirimi için [SECURITY.md](SECURITY.md).
+
+## Geniş İzmir
+
+Bu daldaki ana oyunda Konak'tan Kordon boyunca Gündoğdu'ya, Alsancak İskelesi'ne ve liman önünden Gar'a sür. İçeride Ali Çetinkaya Bulvarı ve ara sokaklar Kıbrıs Şehitleri'ne bağlanıyor. Yaya kesiminde sınır 10 km/sa. Doğuda Kültürpark'ın Lozan, Montrö ve 9 Eylül kapıları var. Mesafeler oyun için kısaltıldı.
+
+M ile sıradaki bölgeye geç, R ile Kordon'a dön. Altı yeni işletme ve sekiz teslimat adresi [genişletilmiş ağda](docs/GENIS_IZMIR.md). Bu değişiklikler yerel Mac ve WebGPU sürümlerinde denendi. Hafif sürüm kendi kıyı haritasını kullanıyor. Bu dal henüz yayına alınmadı.
 
 ## 18+ ve trafik kuralları
 
@@ -35,4 +41,4 @@ Depo açılınca **Issues → New issue → Katılım başvurusu** yolunu izle. 
 
 TRA'nın özgün kodu [MIT](LICENSE). © [OpenStreetMap katkıda bulunanları](https://www.openstreetmap.org/copyright), harita verileri [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Unreal, Fab ve diğer içeriklerin ayrı koşulları var.
 
-[Dağıtım kapsamı](ACIK_KAYNAK_NOTU.md) · [Hafif sürüm lisansları](lite/public/assets/LISANSLAR.md) · [Hassas içerik](docs/HASSAS_ICERIK.md) · [Statik yayın](deploy/README.md)
+[Harita ve içerik lisansları](LISANSLAR.md) · [Dağıtım kapsamı](ACIK_KAYNAK_NOTU.md) · [Hafif sürüm lisansları](lite/public/assets/LISANSLAR.md) · [Hassas içerik](docs/HASSAS_ICERIK.md) · [Statik yayın](deploy/README.md)

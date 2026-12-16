@@ -1,4 +1,8 @@
+import os
 import unreal as u
+profile=os.environ.get("TRA_VERSION","t38")
+if profile not in ("t38","t38-anitli"):
+ raise ValueError(profile)
 L=u.get_editor_subsystem(u.LevelEditorSubsystem)
 E=u.get_editor_subsystem(u.EditorActorSubsystem)
 A=u.EditorAssetLibrary
@@ -33,7 +37,12 @@ for district in ('Gundogdu','Cumhuriyet','Bulvar','Konak'):
 
 # All five private assets are local. The base already uses world coordinates.
 parts=['V6/AtliAnit','Anit/Suvari','Anit/R_front','Anit/R_sag','Anit/R_sol']
-if all(A.does_asset_exist('/Game/'+part) for part in parts):
+present=[A.does_asset_exist('/Game/'+part) for part in parts]
+if any(present) and not all(present):
+ raise RuntimeError('Incomplete monument assets')
+if profile=='t38-anitli':
+ if not all(present):
+  raise RuntimeError('Local review requires all five pieces')
  for part in parts:
   base=part==parts[0]
   mesh=A.load_asset('/Game/'+part)
@@ -53,7 +62,9 @@ if all(A.does_asset_exist('/Game/'+part) for part in parts):
    place(part)
   else:
    place(part,1200,-40900,9)
-elif any(A.does_asset_exist('/Game/'+part) for part in parts):
- raise RuntimeError('Incomplete monument assets')
+labels=[a.get_actor_label() for a in E.get_all_level_actors()]
+for part in parts:
+ assert labels.count('WEB_'+part.split('/')[-1])==int(profile=='t38-anitli')
+assert labels.count('WEB_CumhuriyetAgaci')==1
 assert L.save_current_level()
-u.log('TRA scene OK')
+u.log('TRA scene OK '+profile)

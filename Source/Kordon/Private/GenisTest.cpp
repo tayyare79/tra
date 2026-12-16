@@ -1,4 +1,7 @@
 #include "KuryeGameMode.h"
+#if PLATFORM_WASM
+#include <emscripten/emscripten.h>
+#endif
 #include "KuryeSokak.h"
 #include "KuryeMotor.h"
 #include "KuryeHedef.h"
@@ -117,7 +120,17 @@ void AKuryeGameMode::GenisPilot(AKuryeMotor* M,float Dt)
     UE_LOG(LogTemp,Display,TEXT("T38 AKIM kirmizi=%d durusSn=%.2f"),Sokak->KirmizidaArac,SinyalSure);
     Hatalar+=Sokak->KirmizidaArac;
     UE_LOG(LogTemp,Display,TEXT("T38 SON hata=%d"),Hatalar);
+#if PLATFORM_WASM
+    // Leave the timing ring accessible to the local browser test after arrival.
+    static bool bReported=false;
+    if(!bReported)
+    {
+     MAIN_THREAD_ASYNC_EM_ASM({ console.log("T38END " + $0); },Hatalar);
+     bReported=true;
+    }
+#else
     FPlatformMisc::RequestExitWithStatus(false,Hatalar?1:0);
+#endif
    }
    TestGaz=TestYon=0;return;
   }
@@ -230,6 +243,11 @@ void AKuryeGameMode::GenisPilot(AKuryeMotor* M,float Dt)
   bool Ok=Bitti && Hareketsiz<=29 && !M->SinirDuzeltme && !Kusur && Donuk<3 && M->SonTemas.IsNone() && (Tur || (Gecen>=120 && Gecen<=240)) && (Tur!=7 || Teslimat==OnceTeslim+1);
   if(Hareketsiz>29)UE_LOG(LogTemp,Error,TEXT("T38 TIKANMA tur=%d s=%.1f"),Tur,S*.01);
   UE_LOG(LogTemp,Display,TEXT("T38 ROTA tur=%d %s sn=%.2f m=%.2f bekle=%.2f donuk=%.2f kusur=%d maxYan=%.2f temas=%s can=%.1f teslim=%d sinir=%d"),Tur,Ok?TEXT("PASS"):TEXT("FAIL"),Gecen,Mesafe*.01,Bekle,Donuk,Kusur,MaxD*.01,*M->SonTemas.ToString(),Can,Teslimat-OnceTeslim,M->SinirDuzeltme);
+#if PLATFORM_WASM
+  MAIN_THREAD_ASYNC_EM_ASM({
+   console.log("T38ROUTE " + JSON.stringify({route:$0, ok:$1, seconds:$2, metres:$3, wait:$4, defects:$5, contact:$6, boundary:$7}));
+  },Tur,int(Ok),double(Gecen),double(Mesafe)*.01,Bekle,int(Kusur),int(!M->SonTemas.IsNone()),int(M->SinirDuzeltme));
+#endif
   Hatalar+=!Ok;
   Tur++;Kip=0;TestGaz=TestYon=0;
  }

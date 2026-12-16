@@ -119,7 +119,7 @@
         fbOpened=performance.now();
       }else if(view==='about'){
         title='Hakkında';
-        html='<p>TRA · İzmir Kurye<br>Kordon’dan Konak’a bir kurye vardiyası.</p><p>Bu sürüm Unreal Engine 5.9 ile çalışır. Motor, Fab içerikleri, müzik ve marka kendi lisanslarına tabidir. Hafif sürümün oyun kodu MIT lisanslıdır.</p><p>Harita verileri ODbL kapsamında.<br>© OpenStreetMap katkıda bulunanları</p><p class="note"><a href="lisanslar.txt" target="_blank" rel="noopener">İçerik lisansları</a><a href="NOTICES.txt" target="_blank" rel="noopener">Motor bildirimleri</a><br>'+light+'</p>';
+        html='<p>TRA · İzmir Kurye<br>Konak, Kordon, Alsancak ve Kültürpark çevresinde bir kurye vardiyası.</p><p>Bu sürüm Unreal Engine 5.9 ile çalışır. Motor, Fab içerikleri, müzik ve marka kendi lisanslarına tabidir. Hafif sürümün oyun kodu MIT lisanslıdır.</p><p>Harita verileri ODbL kapsamında.<br>© OpenStreetMap katkıda bulunanları</p><p class="note"><a href="lisanslar.txt" target="_blank" rel="noopener">İçerik lisansları</a><a href="NOTICES.txt" target="_blank" rel="noopener">Motor bildirimleri</a><br>'+light+'</p>';
       }
       screen.innerHTML='<div class="panel"><h2>'+title+'</h2>'+html+back+'</div>';
       sync();
