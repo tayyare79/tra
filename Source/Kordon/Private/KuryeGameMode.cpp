@@ -164,7 +164,11 @@ void AKuryeGameMode::Kalite(bool Sinematik)
 	Sec(TEXT("r.TSR.History.UpdateQuality"),2,3);
 	Sec(TEXT("r.LumenScene.SurfaceCache.CardCapturesPerFrame"),48,300);
 	Sec(TEXT("r.LumenScene.SurfaceCache.CardCaptureFactor"),128,64);
+#if PLATFORM_MAC
+	Sec(TEXT("r.Lumen.Reflections.Allow"),bSiparisModu?1:0,1);
+#else
 	Sec(TEXT("r.Lumen.Reflections.Allow"),0,1);
+#endif
 	Sec(TEXT("r.Lumen.ScreenProbeGather.DownsampleFactor"),32,16);
 	Sec(TEXT("r.Lumen.ScreenProbeGather.TracingOctahedronResolution"),4,8);
 	Sec(TEXT("r.Lumen.ScreenProbeGather.RadianceCache.NumProbesToTraceBudget"),48,300);

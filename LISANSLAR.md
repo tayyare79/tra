@@ -57,4 +57,4 @@ Doku setleri [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ile s
 | Metal doğrama | [Metal032](https://ambientcg.com/view?id=Metal032) | Lennart Demes, ambientCG | 1 m |
 | Ahşap kepenk | [Wood048](https://ambientcg.com/view?id=Wood048) | Lennart Demes, ambientCG | 80 cm |
 
-Renk, DirectX normal ve pürüzlülük haritaları 1K kaynaklardan uyarlandı. Mermer, cam, metal ve ahşapta AO kaynak yükseklik haritasından hesaplandı. Diğer dört yüzeyde kaynağın AO haritası kullanıldı. Cam için koyu renkli opak cam yaklaşımı ve yüzey izi katmanı kullanıldı. Web atlasında yüzey gölgesi renk kanalına, kabartma ve pürüzlülük ikinci dokuya pişirildi.
+Renk, DirectX normal ve pürüzlülük haritaları 1K kaynaklardan uyarlandı. Mermer, cam, metal ve ahşapta AO kaynak yükseklik haritasından hesaplandı. Diğer dört yüzeyde kaynağın AO haritası kullanıldı. Mac camında yüzey izleri ve Lumen yansımaları kullanıldı. Web atlasında gökyüzü geçişi ve yüzey gölgesi renk kanalına, kabartma ve pürüzlülük ikinci dokuya pişirildi. Dalgalar, pergola ve direkler t48 ölçülerinden kodla üretildi.

@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 from yerlesim import W,rows,layout,faces,waterfront,cafes
 from doku import sets,guard
+from PIL import Image
 sys.path.extend([str(Path(__file__).resolve().parents[1]),'../tra/Scripts'])
 from t44_test import check_boxes
 
@@ -18,8 +19,32 @@ def sources():
             assert (W/'mac'/f'{mat}_{tex}.png').stat().st_size>1024
     plan=json.loads((W/'plan.json').read_text())
     assert len(plan)==len(set(r['name'] for r in plan))==55
+    lots=Path('Source/Kordon/Private/T49Veri.inl').read_text()
+    distances=dict(re.findall(r'TEXT\("(\w+)"\),[-.0-9,]+,(\d+)\}',lots))
+    assert set(distances)=={r['name'] for r in plan}
+    for name,value in distances.items():
+        limit=31500
+        if name.startswith('Kafe'):limit=10000
+        if name in {'C05','C09','C10'}:limit=28000
+        if name in {'Guney07','Guney08','Guney09','Guney10','KIS'}:limit=22000
+        assert int(value)==limit,(name,value,limit)
     codes=[f['code'] for r in plan for f in r['parts']]
     assert len(codes)==70 and set(k.split('.')[0] for k in codes)==set(faces)
+    for label,shape in (('D',(2048,1024)),('ORM',(1024,512))):
+        with Image.open(W/'web'/f'Atlas_{label}.png') as image:
+            assert image.size==shape
+    with Image.open(W/'mac'/'Cam_ORM.png') as image:
+        ao,rough,metal=image.getextrema()
+        assert rough==(20,31) and metal==(179,179),(rough,metal)
+    for name in ('Guney05','Guney06'):
+        r=next(x for x in plan if x['name']==name)
+        mesh=np.memmap(W/'mac'/(name+'.mesh'),dtype=layout,mode='r')
+        offset=len(mesh)-sum(p['count'] for p in r['parts'])
+        for part in r['parts']:
+            pieces=mesh[offset:offset+part['count']]
+            offset+=part['count']
+            if part['code'] in ('C04','C07','C07Y','C08'):
+                assert (pieces['c'][:,3]==5).sum()>2000,part['code']
     walls=rows('Kiyi','Duvar')
     assert len(walls)==81
     expected=[]
@@ -62,7 +87,12 @@ def contacts(folder,edges):
         check('Bina',x-w,(a+b)/2,w,(a-b)/2)
     for _,x,a,b in cafes():
         check('Kafe',100*x-460,-50*(a+b),460,50*(b-a))
-    print(folder,'11 southern blocks, 12 terraces matched')
+    for j in range(9):
+        for y in (-13830,-13460):
+            check('Direk',4650+j*146,y,15.5,15.5)
+    for y in (-14050,-12180):
+        check('Direk',4450,y,4.5,4.5)
+    print(folder,'11 southern blocks, 12 terraces, 18 pergola posts and two flagpoles matched')
 
 def counts(plan):
     counts={}

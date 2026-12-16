@@ -27,9 +27,10 @@ files=[(mac,Path('Content')/k/(n+'.uasset'))for k,names in assets.items()for n i
 # The Mac cook must never contain the low-poly alternate asset tree.
 web=mac.parent/'izmir-kurye-web'
 atlas=sorted((web/'Content/Genis/T49Web').glob('*.uasset'))
-assert len(atlas)==58 and sum(p.name.startswith('SM_') for p in atlas)==55
+assert len(atlas)==59 and sum(p.name.startswith('SM_') for p in atlas)==55
 files.extend((web,p.relative_to(web)) for p in atlas)
 files.append((base,Path('Source/Kordon/Kordon.Build.cs')))
+files.append((base,Path('Config/Wasm/WasmDeviceProfiles.ini')))
 for folder,names in {
  'Private':'Genis.cpp Genis.h GenisTest.cpp GenisTablo.h GenisVeri.inl Mahalle.cpp Esnaf.inl Doku.inl T41.inl T41Veri.inl T42.inl T49.inl T49Veri.inl T49View.inl T47.inl T49Surus.inl Vapur.cpp Sehir.cpp MahalleAkim.cpp Blok.inl Kiyi.inl Cim.cpp Gecit.cpp Kalabalik.cpp Kompakt.cpp KuryeGameMode.cpp KuryeHUD.cpp KuryeMotor.cpp KuryeSokak.cpp Rota.cpp Teras.cpp Gunluk.inl Gunluk.cpp SemtTen.cpp SemtTen.h Tepki.cpp SokakKarar.cpp Trafik.cpp',
  'Public':'KuryeGameMode.h KuryeSes.h KuryeMotor.h KuryeSokak.h'

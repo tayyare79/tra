@@ -20,7 +20,7 @@ def mac():
     clean(text)
     assert 'Genis/T49Web' not in text
     assets=set(re.findall(r'Genis/T49/(\w+\.uasset)',text))
-    assert assets==expected(Path('Content/Genis/T49')) and len(assets)==87,(len(assets),assets)
+    assert assets==expected(Path('Content/Genis/T49')) and len(assets)==88,(len(assets),assets)
     assert (app.parent/'LISANSLAR.md').read_bytes()==Path('LISANSLAR.md').read_bytes()
     return dict(bytes=size(app),files=len(assets))
 def web(v):
@@ -31,10 +31,15 @@ def web(v):
     with data.open() as src:rows=list(csv.DictReader(src,skipinitialspace=True))
     assert not any('/Genis/T49/' in r['Filename'] for r in rows)
     assets={r['Filename'].split(folder)[1]:r['Hash'] for r in rows if folder in r['Filename'] and r['Filename'].endswith('.uasset')}
-    assert len(assets)==58 and set(assets)==expected(Path('../izmir-kurye-web/Content/Genis/T49Web'))
-    # Missing high mips turn even close storefronts into flat blocks in Chrome.
-    html=(home/'index.html').read_text()
-    assert re.search(r'<meta name="ue-args" content="[^"]*-NoTextureStreaming\b',html)
+    assert len(assets)==59 and set(assets)==expected(Path('../izmir-kurye-web/Content/Genis/T49Web'))
+    # Resident atlas mips are inline. With regular BC1 compression the full
+    # colour chain uses ~1.4 MB and the masks ~350 KB before pak compression.
+    assert '-notexturestreaming' not in (home/'index.html').read_text().lower()
+    for key,minimum in [('Atlas_D',1398000),('Atlas_ORM',349000)]:
+        chunks=[r for r in rows if folder+key+'.' in r['Filename']]
+        assert len(chunks)==1 and chunks[0]['Filename'].endswith('.uasset'),key
+        assert int(chunks[0]['Size'])>=minimum,(key,chunks[0]['Size'])
+    assert 'M_Dalga.uasset' in assets
     assert 'Plaster007' in (home/'lisanslar.txt').read_text()
     n=size(home)
     assert n==json.loads((site/f'work/boyut-{v}.json').read_text())['stored'] and n<=350000000

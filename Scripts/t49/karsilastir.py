@@ -7,6 +7,9 @@ from PIL import Image,ImageDraw,ImageFont
 from film import replay,shots,timing,W,R,guard
 
 pairs=((2,130),(3,51),(6,24))
+# Keep the exact web cameras. For the material comparison use the
+# K03 yellow shutter on both sides, not the displaced 1479 junction.
+flat_pairs=((2,130),(2,40),(6,24))
 def shot(j,k,version):
     path=Path(f'renders/t{version}/oyun-aralik-{j:02}.mp4')
     b=subprocess.check_output(['ffmpeg','-nostdin','-v','error','-threads','2','-ss',f'{k/30:.8f}',
@@ -66,7 +69,7 @@ def main():
             rows=[tuple(shot(j,k,v) for v in (48,49)) for k in (0,n//2,n-1)]
             page(rows,(f'T48     /     {j:02}',f'T49     /     {j:02}'),f'pano-{j:02}.jpg',960)
             print('panel',j,flush=True)
-    for i,(j,k) in enumerate(pairs,1):
+    for i,(j,k) in enumerate(pairs if web else flat_pairs,1):
         mac=shot(j,k,49)
         if web:
             other=Image.open(W/f'web-{i:02}.png').convert('RGB')
@@ -77,6 +80,18 @@ def main():
             page([(prev,mac)],('T48','T49'),f'duzluk-once-sonra-{i:02}.jpg',1920)
             results.append(dict(shot=j,frame=k,t48=contrast(prev),t49=contrast(mac)))
     shutil.copyfile(Path(__file__).with_name("incele.html"),R/"INCELE.html")
+    if web and '--once' in sys.argv:
+        # Exact 1:1 pixel crops, before and after, from the same web cameras.
+        before=Path(sys.argv[sys.argv.index('--once')+1])
+        crops=[]
+        for i,x,y in [(1,1280,305),(2,0,0),(2,475,560)]:
+            row=[]
+            for folder in (before,W):
+                im=Image.open(folder/f'web-{i:02}.png').convert('RGB')
+                assert im.size==(1920,1080)
+                row.append(im.crop((x,y,x+640,y+360)))
+            crops.append(row)
+        page(crops,('WEB    /    ÖNCE','WEB    /    R1'),'web-yakin.jpg',640)
     if results:
         (W/'kontrast.json').write_text(json.dumps(results,indent=2)+'\n')
         print(results)

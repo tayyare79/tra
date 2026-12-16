@@ -43,7 +43,7 @@ def roof(l, r, y, z, c):
     lip(l, r, y - 0.17, z - 0.19, 0.31, 0.191, 0xB4946B)
 
 
-def square(b):
+def square(b, glazed=False):
     k = b.code
     w = b.width
     z = b.ground
@@ -225,8 +225,8 @@ def square(b):
                     [0x7E9D9A, 0x90A9A6, 0x819E97, 0x9BB5B2, 0x93ADA7, 0x93A799, 0x819B98][i],
                     rnd.uniform(0.951, 1.026),
                 )
-                pane(x + 0.016, x + span - 0.016, -0.12, z + 0.49, z + H - 0.12, 2, tint, 0x8C9C94, 0, False)
-                box(x, x + span, -0.23, -0.092, z + 0.025, z + 0.51, 0x90AFA3)
+                pane(x + 0.016, x + span - 0.016, -0.12, z + 0.49, z + H - 0.12, 2, glass(tint) if glazed else tint, 0x8C9C94, 0, False)
+                box(x, x + span, -0.23, -0.092, z + 0.025, z + 0.51, glass(0x638781) if glazed else 0x90AFA3)
                 bar(x, -0.018, z, 0.085, 0.21, H, 0x949E96)
                 x += span
             box(0, w, -0.34, 0.21, z, z + 0.231, 0xDFDFCC)
@@ -249,8 +249,8 @@ def square(b):
         for Z in (h + 1.34, h + 2.93):
             bar((a + r) / 2, 0.055, Z, r - a + 0.14, 0.18, 0.087, 0x9F8F79)
         box(a - 0.12, r + 0.103, -0.051, 0.122, h + 1.22, h + 3.01, 0xE1D4C1)
-        letters("MAVI", w * 0.519, 0.153, h + 1.47, w * 0.148, 1.41, 0x433C37)
-        letters("KORDON OTEL", w * 0.786, 0.153, h + 1.47, w * 0.367, 1.31, 0x5E3627)
+        letters("KENT", w * 0.519, 0.153, h + 1.47, w * 0.148, 1.41, 0x433C37)
+        letters("KONUK EVI", w * 0.786, 0.153, h + 1.47, w * 0.367, 1.31, 0x5E3627)
     elif k == "C05":
         box(0, w, -0.46, -0.34, -0.28, z, 0x6E6961)
         for i, H in enumerate(b.levels):
@@ -347,6 +347,9 @@ def square(b):
             ][i]
             if k == "C07":
                 tone = shade(tone, 1.39)
+            if glazed:
+                # Preserve the two panes of the curtain wall as glass through finish().
+                tone = glass(0x3C515C if i < 4 else 0x738884)
             for j in range(n):
                 X = w * j / n
                 Y = w * (j + 1) / n
@@ -391,7 +394,7 @@ def square(b):
                     z + 0.092,
                     z + H - 0.081,
                     3,
-                    glass(0x313846 if i < 8 else 0x688896),
+                    glass(0x283C54 if glazed else (0x313846 if i < 8 else 0x688896)),
                     0x96958C,
                     0,
                     False,

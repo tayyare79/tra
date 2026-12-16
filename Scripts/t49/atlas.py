@@ -17,17 +17,23 @@ bake.argtypes=[ct.c_void_p,ct.c_int,ct.c_int,ct.c_int,ct.c_float,ct.c_float]+[ct
 bake.restype=None
 # 70 elevations, including the additional houses on K16c and S01.
 sx,sy=2048,1024
-nx,ny=14,5
-tw,th=144,200
-pad=5
-w,h=tw-2*pad,th-2*pad
+pad=6
+def tile_rect(idx):
+    # The first 27 elevations belong to Kiyi00..19. The two empty
+    # cells at the end are reserved for white, vertex-tinted returns.
+    if idx<27:
+        return idx%9*224,idx//9*196,224,196
+    k=idx-27
+    return k%15*136,588+k//15*144,136,144
 diff=np.full((sy,sx,3),255,np.uint8)
 masks=np.full_like(diff,[128,128,186])
 plain=np.array([.995,.993],np.float32)
 def texture(name):
     return np.asarray(Image.open(W/'mac'/(name+'.png')).resize((256,256),Image.Resampling.LANCZOS),np.float32)/255
 tex=[(size,texture(n+'_D'),texture(n+'_N'),texture(n+'_ORM')) for n,_,size,*_ in sets]
-def project(data,width,height,idx):
+def project(data,width,height,idx,shop):
+    x,y,tw,th=tile_rect(idx)
+    w,h=tw-2*pad,th-2*pad
     W0,H0=3*w,3*h
     z=np.full((H0,W0),-2.,np.float32)
     pixels=np.full((H0,W0,4),[143,141,135,4],np.uint8)
@@ -43,6 +49,11 @@ def project(data,width,height,idx):
         rgb[use]*=albedo[uv]*1.21*(.38+.62*ao[:,None])
         n[use]+=(normal[uv][:,:2]*2-1)*.83
         rough[use]=orm[uv][:,1]
+    # A sky gradient on the actual glass texels only. Preserve the
+    # original ink and mullion colours even through the storefronts.
+    glass=pixels[:,:,3]==5
+    sky=(1-Y[glass]/height)[:,None]
+    rgb[glass]=rgb[glass]*(.80+.18*sky)+sky**1.5*np.array([.07,.13,.20])
     # Bake the horizon at horizontal and vertical steps, preserving deep
     # reveals as occlusion even on platforms without distance fields.
     blur=cv2.GaussianBlur(z,(9,9),1.65)
@@ -51,13 +62,19 @@ def project(data,width,height,idx):
     dy,dx=np.gradient(blur)
     n-=np.stack([dx*W0/width,dy*H0/height],2)*.36
     n/=np.maximum(1.03,np.linalg.norm(n,axis=2,keepdims=True))
-    x=(idx%nx)*tw
-    y=(idx//nx)*th
-    assert y+th<=sy
+    assert y+th<=sy and x+tw<=sx
+    # Ground and upper floors already meet on the same geometric seam.
+    # Give near signs and shutters at least 32% of a tile's vertical samples.
+    split=round(H0*(1-shop))
+    seam=round(h*(1-max(.32,shop))) if idx<27 else round(h*(1-shop))
+    assert 0<split<H0 and 0<seam<h
     for im,src in [(diff,rgb),(masks,np.dstack((.5+.5*n,rough)))]:
-        tile=cv2.resize(src,(w,h),interpolation=cv2.INTER_AREA)
+        tile=np.vstack([cv2.resize(src[:split],(w,seam),interpolation=cv2.INTER_AREA),
+                        cv2.resize(src[split:],(w,h-seam),interpolation=cv2.INTER_AREA)])
+        if im is diff:
+            tile+=.32*(tile-cv2.GaussianBlur(tile,(3,3),.75))
         im[y:y+th,x:x+tw]=np.pad(np.uint8(np.clip(tile*255+.5,0,255)),((pad,pad),(pad,pad),(0,0)),mode='edge')
-    return z,np.array([x+pad+.5,y+pad+.5])
+    return z,np.array([x+pad+.5,y+pad+.5]),w,h,seam
 def relief(data,part,idx):
     origin=np.array(part['a'])
     d=np.array(part['b'])-origin
@@ -67,9 +84,10 @@ def relief(data,part,idx):
     axis=np.array([u,[-u[1],u[0]]])
     p=data['p']
     p[:,:,:2]=(p[:,:,:2]-origin)@axis.T
-    depth,corner=project(data,width,height,idx)
     key=part['code'].split('.')[0]
     f=faces[key]
+    shop=f.ground/f.height
+    depth,corner,w,h,seam=project(data,width,height,idx,shop)
     # Simplify onto architectural rather than uniform subdivisions. Use
     # robust depth per bay. Reconstruct returns where adjacent depths differ.
     z=[0.,f.ground]
@@ -104,7 +122,7 @@ def relief(data,part,idx):
     result['c']=[255,255,255,0]
     uv=result['p'][:,:,[0,2]].copy()
     uv[:,:,0]*=(w-1)/width
-    uv[:,:,1]=(1-uv[:,:,1]/height)*(h-1)
+    uv[:,:,1]=np.interp(uv[:,:,1],[0,shop*height,height],[h-1,seam-.5,0])
     uv[:]=(uv+corner)/[sx,sy]
     place(result,origin,origin+u)
     return result,uv
@@ -129,6 +147,7 @@ def main():
         shell=simplify(t[:start],name.startswith('Kafe'))
         geometry=[shell];uvs=[np.tile(plain,(len(shell),4,1))]
         for part in r['parts']:
+            assert (idx<27)==name.startswith('Kiyi')
             old=t[start:start+part['count']].copy()
             start+=len(old)
             old['p'][:,:,:2]+=np.array(r['origin'][:2])
@@ -144,7 +163,7 @@ def main():
         print(name,stats[name],flush=True)
     assert idx==70
     Image.fromarray(diff).save(out/'Atlas_D.png')
-    Image.fromarray(masks).save(out/'Atlas_ORM.png')
+    Image.fromarray(cv2.resize(masks,(sx//2,sy//2),interpolation=cv2.INTER_AREA)).save(out/'Atlas_ORM.png')
     (out/'list.txt').write_text((W/'mac/list.txt').read_text())
     (out/'triangles.json').write_text(json.dumps(stats,indent=2))
     print(idx,'tiles',sum(stats.values()),'triangles')

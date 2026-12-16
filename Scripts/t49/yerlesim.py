@@ -6,7 +6,7 @@ from doku import W,guard
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'t48'))
 from olcu import faces
 from yuzey import layout, finish
-from uret import draw, triangles, small_details, returns, jetty, glazing
+from uret import draw, square, triangles, small_details, returns, jetty, glazing
 from atolye import start, buf, box, along, quad, bar, glass, metal, old, ivory, iron
 from sanat import cafe
 D=Path('Source/Kordon/Private')
@@ -61,7 +61,10 @@ def model(k):
     if not path.exists() or path.stat().st_mtime_ns < recipe_mtime:
         start(k)
         b=faces[k]
-        draw(b)
+        if k in ('C04','C07','C07Y','C08'):
+            square(b,glazed=True)
+        else:
+            draw(b)
         small_details(b)
         returns(b)
         jetty(b)
@@ -150,7 +153,10 @@ def shell(name,poly,fronts,h,base):
                         for i in range(int(length/2.8)):
                             box(i*2.8+.34,i*2.8+2.53,-.07,.015,n*3.11+.54,n*3.11+2.64,glass(0x526D7A))
                 continue
-            box(0,length,-.136,0,-.18,h,old(trim))
+            # Continue the glass on the hotel and office returns.
+            palette={'Guney05':(0x638781,0x7E9D9A,0x819E97),
+                     'Guney06':(0x3C515C,0x738884,0x283C54)}.get(name)
+            box(0,length,-.136,0,-.18,h,old(0x607375 if palette else trim))
             box(0,length,-.022,.043,-.08,.56,old(0x888079))
             bays=max(1,int(length/3.44))
             for n in range(max(1,round((h-4)/3.18))):
@@ -160,11 +166,13 @@ def shell(name,poly,fronts,h,base):
                 if length<2.65: continue
                 for i in range(bays):
                     x=(i+.5)*length/bays
-                    w=min(1.8,length/bays*.61)
-                    box(x-w*.5,x+w*.5,0,.038,z+.52,z+2.12,glass([0x465D6C,0x7B8C91,0x637886][(i+n)%3]))
+                    w=length/bays*.956 if palette else min(1.8,length/bays*.61)
+                    box(x-w*.5,x+w*.5,0,.038,z+(.21 if palette else .52),
+                        z+(dz-.16 if palette else 2.12),
+                        glass((palette or (0x465D6C,0x7B8C91,0x637886))[(i//3+n//3)%3 if palette else (i+n)%3]))
                     for s in (-1,0,1):
-                        bar(x+s*w*.5,.044,z+.49,.067,.077,1.66,metal(0xBEBEB6))
-                    box(x-w*.5-.083,x+w*.5+.083,.02,.17,z+.42,z+.54,ivory)
+                        bar(x+s*w*.5,.044,z+(.16 if palette else .49),.067,.077,dz-.22 if palette else 1.66,metal(0xBEBEB6))
+                    box(x-w*.5-.083,x+w*.5+.083,.02,.17,z+(.14 if palette else .42),z+(.22 if palette else .54),ivory)
             box(0,length,0,.094,h-.17,h+.012,trim)
     for j in range(1,len(poly)-1):
         a,b,c=[(*poly[q],h) for q in (0,j,j+1)]
@@ -272,7 +280,10 @@ def build():
     for r in records:
         x,y,z=r['origin']
         name=r['name']
-        limit=16500 if name.startswith('Kafe') else 42000 if name.startswith('C') else 31500
+        limit=31500
+        if name.startswith('Kafe'): limit=10000
+        elif name in ('C05','C09','C10'): limit=28000
+        elif name in ('Guney07','Guney08','Guney09','Guney10','KIS'): limit=22000
         cpp+=' {TEXT("'+name+'"),%.4f,%.4f,%.4f,%d},\n'%(x*100,y*100,z*100,limit)
     (D/'T49Veri.inl').write_text(cpp+'};\n')
     print(len(seen),'unique elevations,',len(records),'static meshes,',sum(r['triangles'] for r in records),'triangles')

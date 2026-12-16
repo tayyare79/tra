@@ -19,7 +19,7 @@ sets = [
     ('Tas', 'large_sandstone_blocks', 3., (.54,.91), 1.05, 0),
     ('Mermer', 'Marble012', 2., (.17,.43), .55, 0),
     ('Beton', 'brushed_concrete', 2., (.54,.87), 1., 0),
-    ('Cam', 'SurfaceImperfections017', .4, (.09,.25), .10, .08),
+    ('Cam', 'SurfaceImperfections017', .4, (.08,.12), .10, .70),
     ('Metal', 'Metal032', 1., (.21,.48), .48, .69),
     ('Ahsap', 'Wood048', .8, (.36,.68), .94, 0),
 ]

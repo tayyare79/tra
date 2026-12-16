@@ -1,3 +1,5 @@
+#include "Components/DecalComponent.h"
+
 // Buildings and public surfaces share the same fixed survey in every game.
 // Baking strips the superseded fronts from the streamed scenery only.
 namespace Izmir::T49
@@ -26,13 +28,21 @@ void AKuryeSokak::KordonCepheleri(const double (*Wall)[4],int Count)
   auto* M=LoadObject<UStaticMesh>(nullptr,*(Folder/(Id+TEXT(".")+Id)));
   if(!ensureAlwaysMsgf(M,TEXT("Missing Kordon mesh %s"),*Id))continue;
   auto* C=NewObject<UStaticMeshComponent>(this);
-  C->SetMobility(EComponentMobility::Movable);
+  // Neither the survey transform nor the vertices ever move.
+  C->SetMobility(EComponentMobility::Static);
   C->SetStaticMesh(M);
   C->SetWorldLocation({Lot.X,Lot.Y,Lot.Z});
   C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
   C->SetCanEverAffectNavigation(false);
   C->SetGenerateOverlapEvents(false);
   if(!Survey)C->SetCullDistance(Lot.Range);
+  if(Id.StartsWith(TEXT("SM_Kafe")) || Id==TEXT("SM_C09") ||
+     Id==TEXT("SM_C10") || Id==TEXT("SM_KIS"))
+  {
+   C->SetCastShadow(false);
+   C->SetAffectDistanceFieldLighting(false);
+   C->SetAffectDynamicIndirectLighting(false);
+  }
 #if PLATFORM_WASM
   C->SetAffectDistanceFieldLighting(false);
   C->SetAffectDynamicIndirectLighting(false);
@@ -40,6 +50,57 @@ void AKuryeSokak::KordonCepheleri(const double (*Wall)[4],int Count)
   C->RegisterComponent();
   ++Total;
  }
+ // The decal projects only onto the two paved bands of KiyiHat. Its shader
+ // follows the V6 shoreline in world metres and excludes the cycleway.
+ auto* Wave=LoadObject<UMaterialInterface>(nullptr,*(Folder/TEXT("M_Dalga.M_Dalga")));
+ if(ensure(Wave))
+ {
+  auto* Decal=NewObject<UDecalComponent>(this);
+  Decal->SetDecalMaterial(Wave);
+  Decal->DecalSize=FVector(4.,6150.,1250.);
+  Decal->SetWorldLocationAndRotation(FVector(4100,-50350,10),FRotator(-90,0,0));
+  Decal->SetFadeScreenSize(0.003f);
+  Decal->RegisterComponent();
+ }
+ // The pier approach has an open central walk. Collider extents come
+ // directly from each visible post, with no box under an overhead beam.
+ Izmir::FParsel Pier;
+ constexpr uint32 Timber=0x864533,Steel=0x4f5152;
+ auto Post=[&](double X,double Y,double W,double H,uint32 Paint)
+ {
+  Pier.Direk({X,Y,9},W,H,Paint);
+  Engel("Direk",X,Y,W*.5,W*.5,H+9);
+ };
+ for(int J=0;J<9;++J)
+ {
+  const double X=4650.+146*J;
+  for(double Y:{-13830.,-13460.})
+  {
+   Post(X,Y,31,291,Timber);
+   Pier.Direk({X,Y,9},31,19,Steel);
+  }
+  Pier.Cita({X,-13847,282},{X,-13443,282},45,32,Timber);
+ }
+ for(int J=0;J<5;++J)
+ {
+  const double Y=-13830.+92.5*J;
+  Pier.Cita({4610,Y,314},{5860,Y,314},12,16,0x9b5a3e);
+ }
+ Pier.Dort({4600,-13880,11},{5880,-13880,11},{5880,-13410,11},{4600,-13410,11},0xbfbab1);
+ for(double Y:{-14050.,-12180.})
+ {
+  Post(4450,Y,9,1100,Steel);
+  FVector A(4450,Y,1090),Drop(0,0,149);
+  for(int J=1;J<=12;++J)
+  {
+   const FVector B(4450+17*FMath::Sin(J*1.24),Y+14.5*J,1090-1.8*J);
+   const uint32 Red=J%4<2?0xb51e2e:0xc12330;
+   Pier.Dort(A,B,B-Drop,A-Drop,Red);
+   Pier.Dort(B,A,A-Drop,B-Drop,Red);
+   A=B;
+  }
+ }
+ Pier.Kur(this,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genis/Yuzey.Yuzey")),Survey?0:22000,false);
  // Exactly the edges passed to the offline builder. All recessed windows
  // sit above the plinth. Keep the 1cm overlap where walls meet.
  for(int J=0;J<Count;++J)

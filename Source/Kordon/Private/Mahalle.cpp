@@ -110,6 +110,15 @@ void AKuryeSokak::MahalleKur()
  auto* Renk=NewObject<UPostProcessComponent>(this);
  Renk->SetupAttachment(RootComponent);
  Renk->bUnbound=true;
+#if PLATFORM_MAC
+ // Normal play previously used no Lumen reflections. Trace the polished
+ // facade glass, keeping diffuse plaster and stone on the probe gather.
+ if(!FParse::Param(FCommandLine::Get(),TEXT("Sinematik")))
+ {
+  Renk->Settings.bOverride_LumenMaxRoughnessToTraceReflections=true;
+  Renk->Settings.LumenMaxRoughnessToTraceReflections=.15f;
+ }
+#endif
  Renk->Settings.bOverride_ColorSaturation=true;
  Renk->Settings.ColorSaturation=FVector4(1.,1.,1.,Gece||Aksam?.89:.945);
  if(!Gece && !Aksam)
