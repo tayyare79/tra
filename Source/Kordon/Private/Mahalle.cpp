@@ -105,16 +105,26 @@ void AKuryeSokak::MahalleKur()
   Ufuk.Dort(Etek(I,198000,-120),Etek(J,198000,-120),Sirt(J),Sirt(I),I%3?0x758087:0x78858b);
  }
  // Break up the commercial waterfront with long warehouse roof lines.
- for(int I=0;I<4;I++)
+ int Hol=0;
+ for(auto& AmbarSatir:Ambar)
  {
-  FVector A(-40100-3270*I,8760-I*235,5),B=A+FVector(-3130,0,0),U(0,-1540,0),Z(0,0,763+173*(I%2));
-  Ufuk.Cita(A+U*.5,B+U*.5,1540,Z.Z,I%2?0x979a96:0xb6b4a8);
-  Ufuk.Cita(A+U*.5+Z,B+U*.5+Z,1610,28,0x6e7477);
+  FVector A=P(AmbarSatir,9),B=P(AmbarSatir+2,9),X=(B-A).GetSafeNormal2D(),Y=Sag(X);
+  FVector U=Y*435,Z(0,0,763+173*(Hol%2));
+  Ufuk.Cita(A+U,B+U,870,Z.Z,Hol%2?0x979a96:0xb6b4a8);
+  Ufuk.Cita(A+U+Z,B+U+Z,934,28,0x6e7477);
   for(int J=0;J<12;J++)
   {
-   FVector P0=A+FVector(-J*244,-1545,510);
-   Ufuk.Cita(P0,P0-FVector(213,0,0),8,139,0x476674);
+   FVector P0=A+X*(28+J*254)+Y*875+FVector(0,0,510);
+   Ufuk.Cita(P0,P0+X*219,8,139,0x476674);
+   if(J%3==0)Ufuk.Cita(P0-FVector(0,0,510),P0+X*348-FVector(0,0,510),7,388,0x5e6565);
   }
+  for(int J:{-1,1})
+  {
+   FVector L=J<0?A-X*5:B+X*5;
+   Ufuk.Cita(L+Y*33,L+Y*835,8,62,0x655646);
+   Ufuk.Cita(L+Y*58+FVector(0,0,504),L+Y*796+FVector(0,0,504),9,123,0x4b5f62);
+  }
+  ++Hol;
  }
  const uint32 Sandik[]={0x4c6974,0x995740,0xc3baa2,0x6a8178,0x823f34};
  for(auto& F:Yuk)

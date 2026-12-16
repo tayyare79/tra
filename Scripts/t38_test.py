@@ -21,6 +21,19 @@ row=unary_union([Polygon([(-x,y)for x,y in f['xy']])for f in json.load(open(W/'i
 assert row.distance(allroad)>5.3 and not row.intersects(road)
 assert not dis.intersects(unary_union([mass,row,public,gar,park]))
 assert not gar.intersects(public)
+depolar=unary_union(stores)
+assert depolar.distance(mass)>.4 and depolar.within(north)
+for l in [outside,continuation]:
+ for engel in [depolar,mass]:
+  print('dekor yolunun bina payı %.2f m'%l.distance(engel))
+  assert l.distance(engel)>6.2
+assert all(Point(m(t)).distance(outside)>4 for t in trees)
+assert all(Point(m(t)).distance(mass)>.4 for t in trees if Point(m(t)).distance(outside)<8)
+assert all(Point(m(t)).distance(outside)>9 for t in cargo)
+yukler=[rect(m(t),t[2],4.86,1.44)for t in cargo]
+for i,alan in enumerate(yukler):
+ assert not alan.intersects(depolar)
+ assert all(not alan.intersects(diger)for diger in yukler[i+1:]),i
 for i,(x,y,t,w) in enumerate(gates):
  # Largest full cross-section, including projecting roof wings.
  front=[4,2.55,2.85][i]

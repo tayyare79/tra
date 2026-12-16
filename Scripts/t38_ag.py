@@ -268,6 +268,15 @@ stroke(shore,4)
 outside=LineString([(380.09,-54.54),(398,-66),(427,-72),(465,-72),(512,-65),(551,-58)])
 floorzone(outside.buffer(4).difference(public),0)
 floorzone(outside.buffer(6).difference(outside.buffer(4)).difference(public),3)
+# A continuous setback for sidewalk, loading access and trees, also on the
+# non-driveable continuation. Keep the rest of the seeded parcels stable.
+service_clear=outside.buffer(8.6,join_style=2)
+stores=[]
+for j in range(4):
+ origin=(401+34*j,-106+7*j)
+ a0=atan2(7,34)
+ stores.append(Polygon([shift(origin,a0,x,y)for x,y in [(0,0),(31,0),(31,8.7),(0,8.7)]]))
+table('Ambar',((*pos(t.exterior.coords[0]),*pos(t.exterior.coords[1]))for t in stores))
 # Additional pedestrian side paths and loading bays.
 blocks=[];faces=[];roofs=[];built=[];catalog=[]
 def building(p,osm=0,levels=None,far=0):
@@ -277,6 +286,9 @@ def building(p,osm=0,levels=None,far=0):
   if blockers:
    p=max(parts(p.difference(unary_union(blockers).buffer(.05))),key=lambda r:r.area,default=None)
    if p is None or p.interiors or p.area<21 or p.buffer(-1.45).is_empty:return False
+ if p.intersects(service_clear):
+  p=max(parts(p.difference(service_clear)),key=lambda r:r.area,default=None)
+  if p is None or p.interiors or p.area<21 or p.buffer(-1.45).is_empty:return False
  z=sh.orient_polygons(p)
  pts=list(z.exterior.coords)
  if len(pts)>24:return False
@@ -375,6 +387,7 @@ openings=unary_union([box(-120,-65,13.95,235),box(-130,235,14,680)])
 dock=Polygon([(-130,-300),(780,-300),(780,-50),(430,-65),(310,-112),(210,-113),(115,-143),(-130,-71)]).union(quay)
 # Port frontage sits outside the cycle path. Low brick piers along the public road.
 fence(port.offset_curve(-5.98),9)
+fence(outside.offset_curve(-6.1),9)
 # Only the small number of public stretches adjacent to this approach are planted.
 
 ends=public.boundary.difference(openings).difference(port.buffer(6.8).intersection(quay)).difference(apron).difference(mass.buffer(.55)).simplify(.18)
@@ -414,6 +427,8 @@ for j in range(22):
   tree(ab(continuation.offset_curve(8*s).interpolate(5+j*9)),1.14+(j%4)*.14,int(j%3==2))
 for j in range(14):
  tree(ab(outside.offset_curve(7).interpolate(6+j*11)),1.42+j%2*.3,0)
+for j in range(11):
+ tree(ab(outside.offset_curve(-7.5).interpolate(3+j*9)),1.18+j%3*.18,int(j%4==0))
 for j,e in enumerate(main):
  l=street(e);wide=width(e);length=l.length
  for sign in (-1,1):
@@ -455,6 +470,21 @@ for j in range(9):
   slot=Polygon([shift(point,radians(-41),dx,dy)for dx,dy in [(-5,-2),(5,-2),(5,2),(-5,2)]])
   if commercial.contains(slot) and (j+2*k)%7:
    cargo.append((*pos(point),-41,1+(2*k+j)%3))
+# Stagger the commercial stacks around the road bend.
+for j in range(1,4):
+ for k in range(4):
+  p=(367+j*10.9,-70-j*4.4-k*3.75)
+  if commercial.contains(Point(p).buffer(5.45)) and outside.distance(Point(p))>13:
+   cargo.append((*pos(p),-8,1+(j+k)%3))
+# A short last segment can push two final rows together.
+clearCargo=[]
+stack=[]
+for t in cargo:
+ point=(-t[0]*.01,-t[1]*.01)
+ slot=Polygon([shift(point,radians(t[2]),dx,dy)for dx,dy in [(-5,-1.55),(5,-1.55),(5,1.55),(-5,1.55)]])
+ if not any(slot.intersects(other)for other in stack+stores):
+  clearCargo.append(t);stack.append(slot)
+cargo=clearCargo
 table('Yuk',cargo)
 # Plant behind the public boundary. Preserve the old waterfront and both
 # commercial road extensions. Close windows, terraces and roofs remain clear.
