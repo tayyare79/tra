@@ -45,3 +45,19 @@ done
 ```
 
 `meydan` anıtsız sürümde eski kaide alanından geçer. Anıtlı incelemede bu testi çalıştırma. Rota numaraları [pilot kodundaki](../Source/Kordon/Private/GenisTest.cpp) sırayı izler. Ölçüm, motorun kare sürelerini kullanır. En yavaş yüzde birlik dilimin ortalama süresi düşük FPS hesabına girer.
+
+## Arka plan modu
+
+`bash Browser/build.sh` düşük öncelikle çalışır. Sahne komutu ve paket pişiricisi Unreal'a `-RenderOffscreen -unattended -nosplash -nosound` verir. Oluşan Mac arşivindeki `play-kordon.sh` yalnız yerel sunucuyu başlatır. Ctrl+C sunucuyu kapatır.
+
+Giriş, t38 ve hafif sürümün tarayıcı testleri [ortak ayarları](../Browser/arka-plan.cjs) kullanır. Playwright her açılışta ayrı bir geçici profil oluşturur ve tarayıcı kapanınca temizler. Chrome `--headless=new --mute-audio --disable-audio-output` ile çalışır. WebGPU bulunamazsa test hata verir. Kişisel tarayıcıya bağlanmaz ve pencereli moda kendiliğinden geçmez.
+
+Playwright kuruluysa aşağıdaki komutlar depo kökünden çalışır. Ayrı bir playwright-core kurulumu için `PW` değişkenine modül dizinini ver. Son iki komut yerel t38 web çıktısını bekler ve her test kendi geçici portunu açar.
+
+```sh
+node Browser/test-arka-plan.cjs
+TRA_WEBGPU=1 node Browser/test-giris.cjs Browser/yayin
+node Browser/test-t38.cjs Browser/yayin rota4
+```
+
+Hafif sürümde `node lite/tools/smoke.mjs` için ayrı test sunucusunun portunu `TRA_LITE_PORT` ile seçebilirsin. Varsayılan 8764'tür.
