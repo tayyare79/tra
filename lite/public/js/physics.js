@@ -17,10 +17,9 @@ function solids(g,p,r,visit){
     if(t.radius>0)visit(t.type,t.x,t.y,t.radius*2,t.radius*2,({lamp:7,palm:10,tree:6,signal:4,planter:1,bench:1,baba:.86}[t.type]||2.7),0,true);
   }
   for(const c of g.parked.query(area))visit('park',c.x,c.y,c.len,c.w,vehicleHeight(c),c.yaw,false,c);
-  for(const a of [-1,1]){
-    visit('sınır',1223*a,0,2,3320,4,0);
-    visit('sınır',0,1658*a,2450,2,4,0);
-  }
+  const {l,t,r:e,b}=g.limit;
+  for(const x of [l,e])visit('sınır',x,(t+b)/2,2,b-t+8,4,0);
+  for(const y of [t,b])visit('sınır',(l+e)/2,y,e-l+8,2,4,0);
 }
 class ScooterPhysics{
   constructor(g){
@@ -34,7 +33,8 @@ class ScooterPhysics{
       .setActiveEvents(R.ActiveEvents.COLLISION_EVENTS),this.bike);
     this.shell=add(R.ColliderDesc.roundCuboid(.674,.369,.254,.085).setMass(158).setTranslation(0,.50,0));
     for(const x of [-.702,.715])add(R.ColliderDesc.ball(.276).setTranslation(x,0,0).setMass(9));
-    w.createCollider(R.ColliderDesc.cuboid(1300,.5,1700).setTranslation(0,-.45,0).setCollisionGroups(0x20005).setRestitution(0));
+    const {l,t,r,b}=g.limit;
+    w.createCollider(R.ColliderDesc.cuboid((r-l)/2+80,.5,(b-t)/2+80).setTranslation((l+r)/2,-.45,(t+b)/2).setCollisionGroups(0x20005).setRestitution(0));
   }
   free(){this.events.free();this.world.free()}
   stream(p,traffic){
@@ -66,6 +66,9 @@ class ScooterPhysics{
         const box=w.createCollider(R.ColliderDesc.cuboid(c.len/2,h/2,c.w/2).setCollisionGroups(0x20005),rb);
         this.cars.set(c,rb);this.info.set(box.handle,{type:c.parked?'park':'araç',car:c});
       }
+      // The autopilot's last resort passes through a traffic knot (Ride.caution).
+      const groups=this.ghost?0x80000:0x20005;
+      if(rb.groups!==groups){rb.collider(0).setCollisionGroups(groups);rb.groups=groups}
       rb.setNextKinematicTranslation(pos);rb.setNextKinematicRotation(q);
     }
   }

@@ -19,7 +19,7 @@ Ekip rolü için [başvuru ve deneme sürecini](docs/KATILIM.md) izle. Ana oyun 
 
 Ana oyun kökteki `Source/Kordon` ve `Config` içinde. Menü `Browser/web` altında. C++ değişikliklerinde derleme hedefini ve sürüş senaryosunu belirt. Ham Fab içeriği veya pişirilmiş paket ekleme. Aşağıdaki hafif oyun yolları ve test komutları `lite/` dizinine göre verildi.
 
-`public/index.html` ve `style.css` arayüzü, `public/js/main.js` oyun döngüsünü başlatır. Yol ağı `route.js`, siparişler `dispatch.js`, sürüş `driving.js` ve `physics.js` içindedir. Tabela yazımı için `signs.js` kullan. OSM kayıtlarını yazım düzeltmek için değiştirme. [Mimari](lite/docs/MIMARI.md) diğer modülleri anlatır. Hazır kütüphaneleri `public/vendor/` içinde elle düzenlemek yerine kaynak sürümünü ve lisansını birlikte güncelle.
+`public/index.html` ve `style.css` arayüzü, `public/js/main.js` oyun döngüsünü başlatır. Yol ağı `route.js`, siparişler ve otomatik sürüş `dispatch.js`, trafik kuralları `rules.js`, sürüş `driving.js` ve `physics.js` içindedir. Tabela yazımı için `signs.js` kullan. OSM kayıtlarını yazım düzeltmek için değiştirme. [Mimari](lite/docs/MIMARI.md) diğer modülleri anlatır. Hazır kütüphaneleri `public/vendor/` içinde elle düzenlemek yerine kaynak sürümünü ve lisansını birlikte güncelle.
 
 ## Yerel kontrol
 

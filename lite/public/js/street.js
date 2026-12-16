@@ -109,7 +109,34 @@ export function streets(scene,g){
   for(const t of g.detail.lights){
     const loc=curb(g,t,.14,true);
     if(!loc)throw Error('Işık için boş köşe bulunamadı '+t.id);
-    put('signal',loc.x,loc.y,loc.angle);signals.push({...t,...loc});
+    put('signal',loc.x,loc.y,loc.angle);
+    // One lamp face per approach on the shared pole. A lamp without a line of
+    // its own repeats the nearest approach of the same crossing.
+    const near=t.arms.length?t.arms:g.arms.filter(a=>dist(a,t)<45).sort((a,b)=>dist(a,t)-dist(b,t)).slice(0,1);
+    const faces=[];
+    for(const a of near){
+      const angle=t.arms.length?-Math.PI/2-a.edge.angle:loc.angle;
+      if(!faces.some(f=>Math.abs(turn(f.angle-angle))<.5))faces.push({phase:a.phase,angle});
+    }
+    if(!faces.length)faces.push({phase:t.phase,angle:loc.angle});
+    signals.push({...t,...loc,faces});
+  }
+  // Stop line and zebra of every signalled approach. The rules use the same geometry.
+  for(const a of g.arms){
+    const r=a.edge.road,w=r.genislik,nx=-a.uy,ny=a.ux,from=r.tekyon?-w/2:0;
+    strip(paintLines,[a.x+nx*from,a.y+ny*from],[a.x+nx*w/2,a.y+ny*w/2],.42,.058,0xf4f1e8);
+    const zx=a.x+a.ux*2.6,zy=a.y+a.uy*2.6;
+    for(let k=-w/2+.5;k<w/2-.3;k+=.9)
+      strip(paintLines,[zx-a.ux*1.5,zy-a.uy*1.5],[zx+a.ux*1.5,zy+a.uy*1.5],.45,.06,0xebe6d5,0,k);
+  }
+  // Restricted parcels: a plain wall on the outline and bare ground inside.
+  for(const zone of g.closed){
+    paving.polygon(zone.xy,.024,0xd9d4c8);
+    for(let i=1;i<zone.xy.length;i++){
+      const a=zone.xy[i-1],b=zone.xy[i],length=dist(point(a),point(b));
+      if(length<.05)continue;
+      wall.box(0xcbc4b5,(a[0]+b[0])*.5,1.3,(a[1]+b[1])*.5,length+.3,2.6,.3,0,Math.atan2(a[1]-b[1],b[0]-a[0]));
+    }
   }
   for(const t of g.detail.stops){
     const loc=curb(g,t,.1,false);
@@ -120,7 +147,8 @@ export function streets(scene,g){
   }
   stairs(g,wall);
   // Small cells keep clip interpolation stable near the ground.
-  for(let x=-1900;x<2000;x+=100)for(let z=-2200;z<2200;z+=100)
+  const edge=g.limit;
+  for(let x=Math.floor(edge.l/100-4)*100;x<edge.r+300;x+=100)for(let z=Math.floor(edge.t/100-1)*100;z<edge.b+400;z+=100)
     ground.quad([x,-.041,z],[x,-.041,z+100],[x+100,-.041,z+100],[x+100,-.041,z],0xfff9ed);
   for(const p of g.data.parklar){
     grass.polygon(p.xy,.016,0xc8ee85);
@@ -154,6 +182,7 @@ export function streets(scene,g){
   for(const e of g.detail.benches)put('bench',...e.xy,-1.9);
   for(const q of g.detail.crossings){
     const p=point(q.xy);
+    if(g.arms.some(a=>Math.hypot(a.x+a.ux*2.6-p.x,a.y+a.uy*2.6-p.y)<9))continue;
     let near;
     for(const e of g.links.query(nearby(p,6))){
       const a=projection(p,e.a,e.b);if(e.r.sinif!=='yaya'&&a.d<2&&(!near||a.d<near.d))near={...a,w:e.r.genislik};
@@ -321,7 +350,7 @@ export function streets(scene,g){
   }
   const stop=new Batch();stop.cyl(0x494e52,0,1.37,0,.052,2.74);stop.box(0x365a83,0,2.6,0,.57,.68,.1);stop.box(0xfff4dc,0,2.6,.06,.35,.21,.05);
   const lens=new Batch();lens.oval(0xffffff,0,0,0,.119,.119,.045);
-  const dots=instances(scene,lens,300,new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
+  const dots=instances(scene,lens,480,new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}));
   const meshes={...furniture(scene),baba:bollards,fan:prop(scene,'palmyra',[4.24,10.36,4.19],300),stop:instances(scene,stop,80),signal:instances(scene,pole,100),ao:contacts(scene,2.8,2.8,1200),fixture:prop(scene,'fixture',[.46,1.09,.91],200),terrace:instances(scene,terrace(),175),planter:instances(scene,planter(),350),tree:canopy(scene),lamp:instances(scene,lamp(),540),
     bench:prop(scene,"bench",[1.89,.91,.62],120),bulb:instances(scene,bulb,540,bulbs)};
   const ctx=canvas(128,128),rad=ctx.createRadialGradient(64,64,0,64,64,64);
@@ -350,8 +379,10 @@ export function streets(scene,g){
     dots.reset();
     for(const t of signals){
       if(dist(t,p)>173)continue;
-      const active=lampState(t,clock);
-      for(let i=0;i<3;i++)dots.put(t.x+.18*Math.sin(t.angle),3.61-i*.33,t.y+.18*Math.cos(t.angle),t.angle,1,i===active?[0xff321a,0xffaf24,0x33f487][i]:0x332f2c);
+      for(const f of t.faces){
+        const active=lampState(f,clock);
+        for(let i=0;i<3;i++)dots.put(t.x+.2*Math.sin(f.angle),3.61-i*.33,t.y+.2*Math.cos(f.angle),f.angle,1,i===active?[0xff321a,0xffaf24,0x33f487][i]:0x332f2c);
+      }
     }
     dots.flush();
     light.opacity=.85*night.value;meshes.halo.visible=night.value>.01;glow.opacity=.78*night.value;meshes.pool.visible=night.value>.01;
@@ -362,6 +393,7 @@ export function streets(scene,g){
     for(const m of Object.values(meshes))m.reset();
     for(const t of props.query(nearby(p,235))){
       const {type,x,y,angle:a,s}=t;
+      if(t.gone)continue;
       if(cam&&(x-p.x)*forward.x+(y-p.y)*forward.z+36<.135*dist(t,p))continue;
       if(dist(t,p)>(type==='bench'?105:type==='palm'?230:173))continue;
       if(type==='monument'||(['rack','planter','bin','agave'].includes(type)&&dist(t,p)>66))continue;

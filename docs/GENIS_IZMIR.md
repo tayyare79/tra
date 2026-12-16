@@ -1,5 +1,9 @@
 # Geniş İzmir | t38
 
+## Hafif sürüm
+
+[Hafif sürüm](../lite/README.md) artık aynı kutuyu kullanıyor: güney 38,411, batı 27,121, kuzey 38,449, doğu 27,158. Ana oyun mesafeleri sıkıştırır, hafif sürüm aynı OSM kayıtlarını gerçek ölçüde çizer. Sekiz teslimat adresi ana oyunun kurye ağındaki yol düğümlerine oturur. Altı alım noktası için hafif sürüm kendi yöntemini korur: OSM'deki işletmeler ve kapıları. Askeri parsellerin yalnız dış çizgisi var. Kırmızı ışık, yaya, yol verme ve ihlalsiz teslimat tutarları `KuryeGameMode` ile aynı: 90, 600, 10 ve 30 TL. Giriş kutusu `Gecit.cpp` ölçülerini kullanır. [Ölçümler ve senaryolar](../lite/kontrol/OYNANIS.md). Yaya kesiminde 10 km/sa sınırı, vapurlar, şantiyeler ve cephe çeşitleri hafif sürümde yok.
+
 ## t38 F5
 
 Ana sürüm için iki yerel web paketi üretildi. Varsayılan pakette Cumhuriyet Meydanı açık. Kaide, geçici figür ve görünmez çarpışma alanı yok. Ayrı inceleme kopyasında t37 ile aynı beş parça ve koruma var. [Hassas içerik kuralı](HASSAS_ICERIK.md) ve hafif sürüm değişmedi. Paketler ve görüntüler depoya dahil değil.

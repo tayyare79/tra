@@ -46,21 +46,24 @@ function ribbon(scene){
   };
 }
 function cartography(g){
-  const c=canvas(3200,3600),m=el('map').getContext('2d');
-  c.translate(1600,1800);c.fillStyle='#363838';c.fillRect(-1600,-1800,3200,3600);
+  // 0.9 px per metre keeps the wider map within the old canvas area.
+  const {l,t,r,b}=g.limit,k=.9,m=el('map').getContext('2d');
+  const c=canvas(Math.ceil((r-l)*k),Math.ceil((b-t)*k));
+  c.scale(k,k);c.translate(-l,-t);c.fillStyle='#363838';c.fillRect(l,t,r-l,b-t);
   function path(xy,fill,width){
     c.beginPath();for(const p of xy)c.lineTo(...p);
     if(width){c.lineWidth=width;c.strokeStyle=fill;c.stroke()}else{c.fillStyle=fill;c.fill()}
   }
   for(const b of g.data.binalar)path(b.xy,'#494949');
   for(const p of g.data.parklar)path(p.xy,'#475748');
+  for(const z of g.closed)path(z.xy,'#3f4040');
   path(g.sea,'#1f333e');
   for(const r of g.data.yollar)path(r.xy,r.sinif==='yaya'?'#606360':'#868580',r.genislik);
   return a=>{
     const {x,y}=a.position;
     m.save();m.fillStyle='#272929';m.fillRect(0,0,500,352);
     m.translate(250,230);m.rotate(-Math.PI/2-a.angle);m.scale(1.62,1.62);m.translate(-x,-y);
-    m.drawImage(c.canvas,-1600,-1800);
+    m.drawImage(c.canvas,l,t,r-l,b-t);
     m.beginPath();m.moveTo(x,y);
     for(const e of a.link)m.lineTo(e.to.x,e.to.y);
     if(a.edge)m.lineTo(a.edge.to.x,a.edge.to.y);
@@ -130,9 +133,10 @@ export function guide(scene,g){
     put('road',displayName(a.road||''));put('timer',String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'));
     put('done',a.count);put('cash',a.cash+' ₺');put('speed',Math.round(a.speed*3.6));
     el('bar').style.width=Math.min(100,100*a.speed/21)+'%';
-    put('area',p.y< -585?'Alsancak, İzmir':p.y< -230?'Kordon, İzmir':p.y<250?'Pasaport, İzmir':'Konak, İzmir');
+    put('area',p.x>250&&p.y> -520&&p.y<340?'Kültürpark, İzmir':p.x>700&&p.y< -1340?'Liman önü, İzmir':
+      p.y< -585?'Alsancak, İzmir':p.y< -230?'Kordon, İzmir':p.y<250?'Pasaport, İzmir':'Konak, İzmir');
     put('task',a.intent?(a.intent>0?'Sağa dönülecek':'Sola dönülecek'):next?(next.building?'Rota asistanı · Teslim et':'Rota asistanı · Paketi al'):'Tur tamamlandı');
-    put('target',next?(next.building?displayName(next.street)+' · #'+next.order.id:displayName(next.name)):'Tüm paketler teslim edildi');
+    put('target',next?(next.place?next.name+' · #'+next.order.id:next.building?displayName(next.street)+' · #'+next.order.id:displayName(next.name)):'Tüm paketler teslim edildi');
     put('distance',a.remaining>999?(a.remaining/1000).toFixed(1).replace('.',',')+' km':Math.round(a.remaining)+' m');
     const join=a.link[0]?.to||a.edge?.to||a.path[0]?.to;
     const bend=a.edge&&a.path[0]&&a.edge.len-a.progress<24?turn(a.path[0].angle-a.edge.angle):
