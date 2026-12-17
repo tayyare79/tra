@@ -1,4 +1,16 @@
-# TRA | İzmir Kurye
+# TRA | 3B Gerçek Dünya Üretim Benchmark'ı
+
+Yapay zeka modelleri gerçek bir sokağı, kayda bakarak oyun motorunda ne kadar birebir kurabiliyor? TRA artık bunu ölçen açık bir benchmark. Her model İzmir Kordon'un sokak kaydından aynı bina yüzlerini Unreal Engine 5.9'da kurar; işi yapmayan bağımsız bir model her yüzü 1-5 arası puanlar. Ayrıntı ve kurallar: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+
+| Model | Akıl seviyesi | Bağımsız puan | İnceleyici |
+|---|---|---:|---|
+| GPT-6.3 Astra | max | **3,49 / 5** | Claude Opus 5.5 |
+
+*English: TRA is now a 3D real-world generation benchmark. First result: GPT-6.3 Astra (max reasoning) scored 3.49 / 5 on per-facade likeness, judged by an independent reviewer model.*
+
+Aktif oyun geliştirmesi 17 Aralık 2026 itibarıyla duraklatıldı. Oyun oynanabilir kalıyor; yeni modeller çıktıkça benchmark sonuçları eklenecek.
+
+## Oyun: İzmir Kurye
 
 İzmir'de motorla sipariş götür. Sarı işaretten paketi al, yeşil işarette teslim et. TRA tek kişilik, ücretsiz bir tarayıcı oyunudur. Oyuncu hesabı, reklam veya ödeme yok.
 
