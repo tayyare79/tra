@@ -23,3 +23,7 @@
 Git LFS kullanılmıyor. Yerel kontrol tek dosyayı 25 MiB, kaynak toplamını 250 MiB ile sınırlar. Bunlar proje bütçesi. [GitHub](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github) 100 MiB üstü dosyaları engeller ve ideal olarak 1 GB altında depo önerir. Geçmiş büyümesini ayrıca izle. Gelecekte büyük özgün dosyalar için öneri, hakları onaylanmış ve her biri 2 GiB altındaki paketleri özetleriyle [GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) üzerinden sunmak. Bu düzen uygulanmadı.
 
 [Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions) yalnız herkese açık depoda standart Ubuntu çalıştırıcısı kullanır. Motor, ücretli çalıştırıcı, yayın, kalıcı önbellek ve çıktı depolama yok. [Yerel derleme](docs/DERLEME.md) ve [Pages sınırları](deploy/README.md) ayrı denetlenir.
+
+## t38 F2
+
+[Harita kesiti](Source/Maps/t38), `GenisVeri.inl` ve kıyı verileri © [OpenStreetMap katkıda bulunanları](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). TRA'nın özgün üretim kodları MIT kapsamındadır. [Üretim notları](docs/GENIS_IZMIR.md) özel proje gerektiren adımları ayırır. Yerel fotoğraf arşivi, karşılaştırmalar, motor varlıkları ve web pişirme girdileri depoya dahil edilmez.

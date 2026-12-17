@@ -1,14 +1,16 @@
+import backgroundChrome from '../../Browser/arka-plan.cjs';
 // Sunucuyu önce python3 tools/serve.py --gzip ile başlat.
 import assert from 'node:assert/strict';
-import {chromium} from 'playwright-core';
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)(process.env.PW||'playwright-core');
 
 const drive=process.argv.includes('--drive');
 const metal=process.platform==='darwin';
-const browser=await chromium.launch({
+const browser=await chromium.launch(backgroundChrome({
   executablePath:process.env.CHROME_PATH,
   args:metal?['--use-angle=metal','--disable-breakpad','--disable-crashpad']:
     ['--use-angle=swiftshader','--enable-unsafe-swiftshader']
-});
+}));
 try{
   const page=await browser.newPage({viewport:drive?{width:2560,height:1440}:{width:640,height:360}});
   const errors=[];
@@ -33,7 +35,7 @@ try{
       return draw.apply(this,args);
     };
   });
-  await page.goto('http://127.0.0.1:8764/?stats=1&demo=1'+(drive?'&1440':''));
+  await page.goto('http://127.0.0.1:'+Number(process.env.TRA_LITE_PORT||8764)+'/?stats=1&demo=1'+(drive?'&1440':''));
   await page.waitForFunction(()=>window.ilkSunum,
     null,{timeout:120000});
   await page.mouse.click(10,110);

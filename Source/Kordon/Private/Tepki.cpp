@@ -11,7 +11,9 @@
 void AKuryeSokak::KapsulGuncelle(FYaya& Y,int Id,AKuryeMotor* M)
 {
  const FVector P=M->GetActorLocation();
- if(Y.Dusus>=0 || Y.Etkinlik==6 || FVector::DistSquared2D(Y.P,P)>760.*760)
+ // A transient overlap probe can have a capsule before it has AI state.
+ // Its collision and protection rules are the same as any other pedestrian.
+ if((Zihin.IsValidIndex(Id) && !Zihin[Id].Disarda) || Y.Dusus>=0 || Y.Etkinlik==6 || FVector::DistSquared2D(Y.P,P)>760.*760)
  {
   if(Y.Kapsul){Temaslar.Remove(Y.Kapsul);Y.Kapsul->DestroyComponent();Y.Kapsul=nullptr;}
   return;
@@ -63,12 +65,14 @@ bool AKuryeSokak::YayaTemas(UPrimitiveComponent* C,FVector P,FVector Eksen,FVect
  auto& A=Zihin[*Index];
  const bool Tekrar=SokakSaat-A.SonTemas<30;
  A.SonTemas=SokakSaat;A.Hatirla=SokakSaat+38;
- A.Durdu=0;A.BakSon=-1;A.SesAni=-1;
+ A.Durdu=0;A.DonusMesafesi=1.e6f;A.BakSon=-1;A.SesAni=-1;
  // Use impact speed along the contact normal, not the speedometer.
  const bool Hafif=Hiz<278;
- A.KalkSure=Hafif?2.27f:(Hiz<700?2.64f:3.11f)+.08f*A.Mizac;
+ A.KalkSure=Hafif?2.27f:(Hiz<700?2.64f:2.86f)+.08f*A.Mizac;
  A.OfkeSure=(Hafif?.82f:2.1f)+.37f*A.Mizac+(Tekrar?1.55f:0.f);
- A.Saldir=!Hafif && A.Mizac==1 && Tekrar && Hiz>430;
+ // Repeated contact or a severe impact on a seated picnic group.
+ A.Saldir=(A.Mizac==1 && Tekrar && Hiz>430) || (Piknik && Hiz>700);
+ if(A.Saldir)A.OfkeSure=5.7f;
  if(Y.Sinir<0 && !Y.Eve && (Y.Kacis<0 || Y.Tur!=3))
  {
   Y.DonusYeri=Y.P;Y.DonusAci=Y.Tur==3?A.Oturma:Y.Aci;
@@ -101,8 +105,8 @@ bool AKuryeSokak::Tepki(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
   auto& A=Zihin[Id];
   if(Motor->GetSpeedKmh()<1.5 && D>175)A.Durdu+=Dt;
   else A.Durdu=0;
-  if(A.Durdu>.7)A.Saldir=false;
-  if(Y.Sinir>A.OfkeSure || D>1100 || GM->Kaza>=0 || A.Durdu>1.25)
+  if(A.Durdu>.7 && !Y.Etkinlik)A.Saldir=false;
+  if(Y.Sinir>A.OfkeSure || D>1100 || GM->Kaza>=0 || (A.Durdu>1.25 && !A.Saldir))
   {
    Y.Sinir=Y.Yumruk=-1;Y.Eve=true;Y.Dinlen=2;
   }
@@ -113,6 +117,7 @@ bool AKuryeSokak::Tepki(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
  Y.Aci=FMath::FixedTurn(Y.Aci,(Hedef-Y.P).Rotation().Yaw,Dt*350);
  if(Y.Eve && Uzak<8)
  {
+  Zihin[Id].DonusMesafesi=1.e6f;
   Y.Eve=false;Y.P=Y.DonusYeri;Y.Aci=Y.DonusAci;
   if(Y.Esya)Y.Esya->SetVisibility(true);
   return true;
@@ -137,11 +142,13 @@ bool AKuryeSokak::Tepki(FYaya& Y,int Id,float Dt,FVector P,AKuryeMotor* Motor)
   {
    // Do not walk forever into a blocked seat or the stationary courier.
    auto& A=Zihin[Id];
-   if(FVector::Dist2D(Y.P,Hedef)>=Uzak-.2 || D<145)A.Durdu+=Dt;
-   else A.Durdu=0;
+   // A step forward after a step back is not progress past a chair.
+   const float Kalan=FVector::Dist2D(Y.P,Hedef);
+   if(Kalan<A.DonusMesafesi-12 && D>=145){A.DonusMesafesi=Kalan;A.Durdu=0;}
+   else A.Durdu+=Dt;
    if(A.Durdu>2.4f)
    {
-    Y.Eve=false;A.Durdu=0;
+    Y.Eve=false;A.Durdu=0;A.DonusMesafesi=1.e6f;
     if(Y.Tur==3){Y.Tur=1;if(Y.Esya){Y.Esya->DestroyComponent();Y.Esya=nullptr;}}
    }
   }
@@ -194,12 +201,37 @@ void AKuryeSokak::Canlilar(FYaya& Y,FVector P,float Dt,AKuryeMotor* Motor)
  }
  auto* C=Y.Dost;
  FVector L=Y.P;
+ double Yon=Y.Aci;
  if(!Cocuk)
  {
-  L+=FRotator(0,Y.Aci,0).RotateVector(Oturuyor?FVector(12,95,0):FVector(25,79,0));
+  const int Id=int(&Y-Yayalar.GetData());
+  const double Bak=Zihin[Id].GorunenAci;
+  const bool Yeni=Y.DostKlip<0;
+  const FVector Son=C->GetComponentLocation();
+  // Move on an arc about the handler. A chord between two safe targets
+  // could cut through a stride when the handler turns after a sprint.
+  const double Hedef=Bak+(Oturuyor?90.:-83.);
+  const double Eski=Yeni?Hedef:(Son-Y.P).Rotation().Yaw;
+  const double Pay=158.;
+  const double Sinir=Yeni?180.:Dt*128.;
+  double En=1e10;
+  for(int S:{0,1,-1,2,-2,3,-3,4,-4,5,-5,6})
+  {
+   const double Ac=Hedef+S*30.;
+   const FVector U=FRotator(0,Ac,0).Vector();
+   const FVector Q=Y.P+U*Pay;
+   const double Sec=FMath::FixedTurn(Eski,Ac,Sinir);
+   const FVector Ara=Y.P+FRotator(0,Sec,0).Vector()*Pay;
+   double Puan=FMath::Abs(S)*16+FMath::Abs(FMath::FindDeltaAngleDegrees(Eski,Ac))*.33;
+   if(!Acik(Q,true) || !GecitBos(Q,Id))Puan+=360;
+   if(!Acik(Ara,true) || !GecitBos(Ara,Id))Puan+=500;
+   Puan+=FMath::Max(0.,126-Alan(Id,Q,.20))*6+FMath::Max(0.,112-Alan(Id,Ara,0))*9;
+   if(FVector::Dist2D(Q,FMath::ClosestPointOnSegment(Q,MotorArka,MotorOn))<120)Puan+=315;
+   if(Puan<En){En=Puan;L=Ara;}
+  }
+  const double Aci=Yeni || FVector::DistSquared2D(L,Son)<1.?Bak:(L-Son).Rotation().Yaw;
+  Yon=Yeni?Bak:FMath::FixedTurn(C->GetComponentRotation().Yaw+90.,Aci,Dt*252.);
   L.Z=Zemin(L);
-  if(Y.DostKlip!=-1 && FVector::DistSquared2D(C->GetComponentLocation(),L)<300.*300)
-   L=FMath::VInterpConstantTo(C->GetComponentLocation(),L,Dt,Oturuyor?125:385);
   Y.Havla-=Dt;
   if(Y.Havla<=0 && D<610 && Motor->GetSpeedKmh()>7)
   {
@@ -218,7 +250,7 @@ void AKuryeSokak::Canlilar(FYaya& Y,FVector P,float Dt,AKuryeMotor* Motor)
  if(Klip==0 && Hiz>50 && C->IsPlaying() && C->GetPosition()>.03)++KopekAdim;
  C->SetPlayRate(Klip<2?FMath::Clamp(Hiz/(Klip==0?122.f:337.f),.68f,1.55f):1.f);
  if(Cocuk)C->SetPosition(FMath::Frac((ParkSaat*2.05f+Y.Sohbet)/(2*PI)+(Y.Yon<0?.5:0))*DostPoz[Klip]->GetPlayLength(),false);
- C->SetWorldTransform(FTransform(FRotator(0,Y.Aci-90,0),L,FVector(Cocuk?(Y.Tip?.91:.84):1.03)));
+ C->SetWorldTransform(FTransform(FRotator(0,Yon-90,0),L,FVector(Cocuk?(Y.Tip?.91:.84):1.03)));
 }
 bool AKuryeSokak::CocukKontrol() const
 {

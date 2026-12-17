@@ -180,8 +180,9 @@ void AKuryeSokak::Trafik(float Dt,FVector P,AKuryeMotor* Motor)
    bool Gecit=false,YayaVar=false;
    double Mesafe=Takip ? AralikY-435 : 4000;
    // Painted crossings in v6city.py. Check just the surrounding strips.
-   for(int Y:{-26200,-31500,-38200,-43800,-49200,-56500})
+   for(const auto& G:Gecitler)
    {
+    const int Y=int(G.Y);
     const double Kalan=L.Y-Y;
     if(Kalan<0 || Kalan>1650)continue;
     Gecit=true;
@@ -224,8 +225,10 @@ void AKuryeSokak::Trafik(float Dt,FVector P,AKuryeMotor* Motor)
 				continue;
 			}
 			if(L.Y<-65100)Mesafe=0;
-   Mesafe=FMath::Min(Mesafe,IsikMesafesi(L.Y,V.Hiz));
-			const double Hedef=FMath::Clamp(Mesafe*1.68,0.,590.);
+   const double Isik=IsikMesafesi(L.Y,V.Hiz);
+   Mesafe=FMath::Min(Mesafe,Isik);
+			// Match the stopping envelope of both the springs and the far car.
+   const double Hedef=FMath::Clamp(Mesafe*1.68,0.,FMath::Min(590.,FMath::Sqrt(456.*FMath::Max(0.,Isik))));
 			const double Ac=FMath::Clamp(DX*.0018,-.28,.28);
 			const FVector On=C->GetForwardVector(),Sag=C->GetRightVector();
 			const double Yaw=FMath::DegreesToRadians(FMath::UnwindDegrees(T.Rotator().Yaw+90));

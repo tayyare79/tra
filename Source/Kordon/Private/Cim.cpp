@@ -11,7 +11,8 @@ UInstancedStaticMeshComponent* AKuryeSokak::V4Grup(const FString& Ad,int Mesafe)
  C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
  C->SetGenerateOverlapEvents(false);C->SetCanEverAffectNavigation(false);
  C->SetAffectDynamicIndirectLighting(false);C->SetAffectDistanceFieldLighting(false);
- C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*("/Game/Fab/V4/"+Ad+"."+Ad)));
+ const FString Dizin=Ad.StartsWith(TEXT("Bekle"))?TEXT("/Game/Genis/"):TEXT("/Game/Fab/V4/");
+ C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*(Dizin+Ad+"."+Ad)));
  ensure(C->GetStaticMesh());
  C->SetCullDistances(Mesafe-500,Mesafe);
  C->RegisterComponent();Gruplar.Add(Ad,C);
@@ -28,7 +29,8 @@ void AKuryeSokak::ParkKur()
   for(int I=0;I<N;I++)
   {
    const double X=Y<-23500?(Kiyi(Y)+Yol(Y))*.5:I?Kiyi(Y)-2240+R.RandRange(-245,235):R.RandRange(2700,3180);
-   const FVector O(X,Y+R.RandRange(-260,260),9.2);
+   FVector O(X,Y+R.RandRange(-260,260),9.2);
+   if(X>4100 && FMath::Abs(O.Y+12900)<1800)O.X=3680;
    const float A=R.FRandRange(-39,39);
    const FTransform Yer(FRotator(0,A,0),O);
    auto Parca=[&](const FString& Ad,FVector L,float Ac=0,float Boy=1)

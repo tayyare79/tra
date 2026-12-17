@@ -1,9 +1,11 @@
 #include "KuryeSokak.h"
+#include "Genis.h"
 #include "Anit.h"
 #include "KuryeMotor.h"
 #include "KuryeSes.h"
 #include "KordonAssets.h"
 #include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Components/BoxComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMeshActor.h"
@@ -30,6 +32,8 @@ float AKuryeSokak::Kiyi(double Y){return Y<-23500?KesitV6(Y,1):Kesit(Coast,Y);}
 float AKuryeSokak::Zemin(FVector P)
 {
 	double X=P.X-Yol(P.Y);
+ if(P.Y>6500 || (P.X<-270 && (P.X<-4700 || P.Y>=-35900) && (X<-258 || P.X<-850)))return Izmir::Kot(P);
+ if(P.X>6400 && P.Y>-14350 && P.Y<-11450)return FMath::Lerp(12.,52.,FMath::SmoothStep(6635.,6700.,P.X));
 	if(P.Y<-23500)return X<-261?11:X<535?0:P.X>Kiyi(P.Y)-600?12:9;
  if(X < -258) return 11;
 	if(X < 782) return 0;
@@ -65,7 +69,7 @@ UInstancedStaticMeshComponent* AKuryeSokak::Grup(const FString& Ad,int Mesafe)
 		C->SetNumCustomDataFloats(5);
 		if(UzakRenk)C->SetMaterial(0,UzakRenk);
 	}
-	C->SetCullDistances(Mesafe-1200,Mesafe);
+	if(!FParse::Param(FCommandLine::Get(),TEXT("T38Ust")))C->SetCullDistances(Mesafe-1200,Mesafe);
 	if(Ad==TEXT("Konak"))C->SetCastShadow(false);
 	C->RegisterComponent();
 	Gruplar.Add(Ad,C);
@@ -94,18 +98,38 @@ UBoxComponent* AKuryeSokak::Engel(FName Ad,double X,double Y,double RX,double RY
 void AKuryeSokak::Kur(bool Kordon)
 {
 	bKordon=Kordon;
-	Renkli=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Fab/V4/Yakin.Yakin"));
-	UzakRenk=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Fab/V4/Uzak.Uzak"));
+	Renkli=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genis/Ten.Ten"));
+	UzakRenk=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genis/UzakTen.UzakTen"));
 	for(TActorIterator<AStaticMeshActor> It(GetWorld());It;++It)
 	{
 		auto* C=It->GetStaticMeshComponent();
 		if(!C->GetStaticMesh())continue;
 		FString Ad=C->GetStaticMesh()->GetName();
+		if(Kordon && (Ad=="OSMYapilar" || Ad=="Cephe6" || Ad=="Cephe13" || Ad=="Cephe20")) It->SetActorHiddenInGame(true);
 		if(Ad==TEXT("KarsiyakaUfuk") || Ad==TEXT("TenteKafe") || Ad==TEXT("IskeleVapur") || Ad==TEXT("Palmiyeler") || Ad==TEXT("Araclar")) It->SetActorHiddenInGame(true);
 		if(Ad=="AtliAnit")
   {
+   // Only place a physical barrier when the private plinth is in the map.
+   auto* Kaide=Engel("AtliAnit",Anit::Merkez.X,Anit::Merkez.Y,Anit::X,Anit::Y,Anit::H);
+   Kaide->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
    It->SetCanBeDamaged(false);
    C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+  }
+  if(Kordon && Ad=="IzmirKorfezi")
+  {
+   // Continue the original water surface north of the harbour. Reuse all
+   // material slots to keep the old and new portions under the same light.
+   // Share the optical parameters on both halves. Leave the engine parent intact.
+   KorfezSuyu=C->CreateDynamicMaterialInstance(0);
+   auto* Koy=NewObject<UStaticMeshComponent>(this);
+   Koy->SetupAttachment(RootComponent);
+   Koy->SetStaticMesh(C->GetStaticMesh());
+   for(int J=0;J<C->GetNumMaterials();J++)Koy->SetMaterial(J,C->GetMaterial(J));
+   Koy->SetCastShadow(false);Koy->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+   Koy->SetCanEverAffectNavigation(false);Koy->SetGenerateOverlapEvents(false);
+   FTransform BT=C->GetComponentTransform();
+   BT.AddToTranslation(FVector(-C->Bounds.BoxExtent.X*2+1,0,0));
+   Koy->SetWorldTransform(BT);Koy->RegisterComponent();
   }
   if(Ad=="KordonZemin")
   {
@@ -113,7 +137,7 @@ void AKuryeSokak::Kur(bool Kordon)
    {
     if(!C->GetMaterial(J))continue;
     const FName Mat=C->GetMaterial(J)->GetFName();
-    if(Mat=="M_Cimen") C->SetMaterial(J,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/V6/Cayir.Cayir")));
+    if(Mat=="M_Cimen") C->SetMaterial(J,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genis/KordonOtu.KordonOtu")));
     if(Mat=="M_Parke" || Mat=="M_ParkCebi" || Mat=="M_Tas")
     {
      auto* Yeni=LoadObject<UMaterialInterface>(nullptr,Mat=="M_Tas"?TEXT("/Game/Fab/V4/Kaldirim.Kaldirim"):TEXT("/Game/Fab/V4/Arnavut.Arnavut"));
@@ -162,37 +186,22 @@ void AKuryeSokak::Kur(bool Kordon)
 	}
 	else
 	{
-		for(const auto& D:Duvar)
-  {
-   Hat("Bina",{D[0],D[1]},{D[2],D[3]},32,2800);
-   const FVector Kenar(D[2]-D[0],D[3]-D[1],0);
-   if(FMath::Abs(Kenar.Y)<.8*Kenar.Size() || D[0]<-1800 || Kenar.Size()<430)continue;
-   const FVector Yon=Kenar.GetSafeNormal()*FMath::Sign(Kenar.Y);
-   const FVector Dis(Yon.Y,-Yon.X,0);
-   const int Bolum=FMath::Max(1,FMath::RoundToInt(Kenar.Size()/332));
-   for(int J=0;J<Bolum;J++)
-   {
-    FVector P=FVector(D[0],D[1],11)+Kenar*((J+.5)/Bolum)+Dis*22;
-    V4Grup("Dograma",11500)->AddInstance(FTransform(Dis.Rotation(),P,FVector(1,1.28,1.12)));
-    if(J%2==0)for(int Kat=0;Kat<3;Kat++)
-     V4Grup("Dograma")->AddInstance(FTransform(Dis.Rotation(),P+FVector(0,0,425+305*Kat),FVector(.56,1.29,.81)));
-   }
-  }
-		Engel("Sinir",-1450,-8500,10,15000);
-		Engel("Sinir",3900,6500,5600,12);
 		for(int Y=6500;Y>-23500;Y-=200)
 			Hat("Rihtim",{Kiyi(Y),double(Y)},{Kiyi(Y-200),double(Y-200)},27,155);
-		Engel("Iskele",8000,-12900,855,1210,560);
-		Engel("Set",2200,-3750,23,3600,58);
+		// IskeleYeni: terminal walls, not the projecting roof. The old
+		// 72 m planter strip belonged to the retired CimDetay mesh.
+		Engel("Iskele",7990,-12900,775,940,530);
+		for(int S:{-1,1})for(int X:{6550,8850})
+			Engel("Direk",X,-12900+1170*S,23,25.5,588);
 		for(int I=0;I<7;I++)Engel("Direk",1600+179*I,-10700+160*I,9,9,1080);
 		for(int J=-36;J<130;J++)
 		{
 			int Y=-339-180*J;
-			Engel("Baba",Yol(Y)-285,Y,8,8,87);
+			if(!Izmir::Agiz(Y))Engel("Baba",Yol(Y)-285,Y,8,8,87);
 		}
 		for(int Y=4700;Y>-23400;Y-=1700)
 		{
-			if(Y==-400)continue;
+			if(Y==-400 || Y==3000 || Y==-5500 || Y==-12300)continue;
 			Engel("Direk",Yol(Y)-327,Y,13,13,690);
 			for(float X:{1600.f,Kiyi(Y)-600})
 			{
@@ -208,22 +217,38 @@ void AKuryeSokak::Kur(bool Kordon)
 		for(int I:{-52,-37,-21,-5,12,20,27,34,42,50,59,68,79,92,107,125,140,160,180,200,220})
 		{
 			int Y=-I*100;
-			Palm(Yol(Y)-748,Y);
-			if(I%3==0 || I>60)Palm(Kiyi(Y)-800,Y);
+			if(I!=-37 && I!=-21 && I!=50 && I!=125)Palm(Yol(Y)-748,Y);
+			if(I%3==0 || I>60)
+   {
+    // The quay outline includes the pier. Keep the palm row on dry land.
+    if(I==125 || I==140)Palm(4730,Y+(I==125?1550:-1210));
+    else Palm(Kiyi(Y)-800,Y);
+   }
 		}
-		const double Kafeler[][2]={{-54,-41},{-40,-25},{-24,-9},{-8,1.8},{9.07,24.56},{25,31},{31.3,43},{44,58},{59,74},{76,95},{96,112},{114,132},{133,149},{152,173},{175,188},{192,214},{216,234}};
-		for(const auto& K:Kafeler)
+		// Zero spans keep the original seating random stream at open corners.
+		const double Kafeler[][2]={{-44,-37},{-40,-40},{-20,-9},{-8,1.8},{9.07,24.56},{25,25},{34,42},{44,44},{59,59},{84,99},{102,116},{114,114},{138,143},{152,173},{175,188},{192,214},{216,234}};
+		KordonCepheleri(Duvar,UE_ARRAY_COUNT(Duvar));
+		// Reuse free third rows for displaced guests. Preserve pedestrian IDs
+		// and the order of random draws beyond the waterfront.
+		auto CepheX=[&](int I){return Yol(-50*(Kafeler[I][0]+Kafeler[I][1]))-(I==4?523:444);};
+		for(int I=0;I<int(UE_ARRAY_COUNT(Kafeler));++I)
 		{
-			double Y=-50*(K[0]+K[1]),X=Yol(Y)-(K[0]==9.07?523:444);
-			Engel("Kafe",X-457,Y,465,50*(K[1]-K[0])+4,320);
+			const auto& K=Kafeler[I];
+			const double Y=-50*(K[0]+K[1]),X=CepheX(I);
+			const bool Acik=K[1]<=K[0];
+			if(!Acik)Engel("Kafe",X-460,Y,460,50*(K[1]-K[0]),320);
 			for(int T=0;T<5;T+=2)for(int F=0;F<2;F++)
 			{
 				if(F && R.FRand()<.62)continue;
-				if(!F && T%2==0)V4Grup("Servis",2470)->AddInstance(Yer(X-170,-100*(K[0]+T*(K[1]-K[0])/5+.5),82,0));
-    for(int S:{1,-1})
-    {
-     double B=-100*(K[0]+T*(K[1]-K[0])/5+.5);
-					Otur({X-170-242*F+57*S,B,11},S>0?180:0,R.RandRange(0,3),R.FRand());
+				const int Masa=I==5?(F?3:4):I==8?(F?10:9):I;
+				const auto& M=Kafeler[Masa];
+				const double B=-100*(M[0]+T*(M[1]-M[0])/5+.5);
+				const double A=CepheX(Masa)-170-242*(Masa==I?F:2);
+				if(!Acik && !F && T%2==0)V4Grup("Servis",2470)->AddInstance(Yer(A,B,82,0));
+				for(int S:{1,-1})
+				{
+					if(M[1]>M[0])Otur({A+57*S,B,11},S>0?180:0,R.RandRange(0,3),R.FRand());
+					else {R.RandRange(0,3);R.FRand();}
 				}
 			}
 		}
@@ -273,15 +298,14 @@ void AKuryeSokak::Kur(bool Kordon)
 		Yayalar.Insert(FYaya{FVector(X,Y,0),FVector::ZeroVector,(I%2?-1.f:1.f),R.FRandRange(81,169),R.FRand(),R.FRandRange(.89f,1.083f),-1,R.RandRange(0,3)},I);
 		if(I>1 && Kordon)Yayalar[I].Tur=(I%13==0?2:I%11==0?1:I%17==0?4:0);
 	}
-	for(int I=0;I<4;I++)for(int F=0;F<11;F++)
+	for(int I=0;I<4;I++)for(int F=0;F<12;F++)
  {
-  const FString Ad=F<8?FString::Printf(TEXT("Adim%d_%d"),I,F):FString(F==8?TEXT("Masa"):F==9?TEXT("Piknik"):TEXT("Uzan"))+FString::FromInt(I);
+  const FString Ad=F<8?FString::Printf(TEXT("Adim%d_%d"),I,F):FString(F==8?TEXT("Masa"):F==9?TEXT("Piknik"):F==10?TEXT("Uzan"):TEXT("Bekle"))+FString::FromInt(I);
   auto* G=Pozlar[I][F]=V4Grup(Ad,F==8?5300:7900);
   G->SetNumCustomDataFloats(5);G->SetMaterial(0,UzakRenk);
  }
 	if(Kordon)
 	{
-		Grup(TEXT("KordonTente"),50000)->AddInstance(FTransform::Identity);
 		auto* Iskele=Grup(TEXT("IskeleYeni"),52000);
   Iskele->AddInstance(FTransform::Identity);
   Ses->SehirKur(Iskele);
@@ -295,7 +319,7 @@ void AKuryeSokak::Kur(bool Kordon)
 			U->AddInstance(FTransform::Identity);
 		}
 		Teras();
-  ParkKur();Meydanlar();Yesillendir();
+  ParkKur();Meydanlar();Yesillendir();MahalleKur();
 	}
 	HatKur();
  KararKur();
@@ -307,7 +331,22 @@ FVector AKuryeSokak::IlkYaya() const { return Yayalar[1].P; }
 void AKuryeSokak::Ilerle(float Dt,AKuryeMotor* Motor)
 {
 	const FVector P=Motor->GetActorLocation();
+ if(KorfezSuyu)
+ {
+  // Fade to the existing material well before Cumhuriyet and Konak.
+  float Su=FMath::SmoothStep(-33500.f,-23900.f,float(P.Y));
+  if(FMath::Abs(Su-SuKarisim)>.002f || (Su!=SuKarisim && (Su==0 || Su==1)))
+  {
+   SuKarisim=Su;
+   KorfezSuyu->SetVectorParameterValue("Absorption",FMath::Lerp(FLinearColor(10,150,350,8),FLinearColor(21,44,79,8),Su));
+   KorfezSuyu->SetVectorParameterValue("Scattering",FMath::Lerp(FLinearColor(1,1,1,.5),FLinearColor(.87,.94,1.16,.31),Su));
+   KorfezSuyu->SetScalarParameterValue("Water Roughness",.02f+Su*.045f);
+   KorfezSuyu->SetScalarParameterValue("Water Specular",.225f-Su*.083f);
+   KorfezSuyu->SetScalarParameterValue("Water Fresnel Specular",.225f-Su*.052f);
+  }
+ }
  IsikGuncelle(Dt);
+ if(bKordon)MahalleAkim(Dt,P);
 	Trafik(Dt,P,Motor);
 	if(bKordon)EsyalariGuncelle(Dt,Motor);
 	Biriken+=Dt;
@@ -322,29 +361,60 @@ void AKuryeSokak::Ilerle(float Dt,AKuryeMotor* Motor)
 		Nefes+=Adim;
 		Yuz->SetWorldRotation(FRotator(-3+2*FMath::Sin(Nefes*1.7),6*FMath::Sin(Nefes*.87),1.7*FMath::Cos(Nefes*.67)));
 	}
-	TArray<FTransform> Gorunen[4][11];
-	TArray<const FYaya*> Tonlar[4][11];
+	TArray<FTransform> Gorunen[4][12];
+	TArray<const FYaya*> Tonlar[4][12];
 	int Id=-1;
 	for(FYaya& Y:Yayalar)
 	{
 		++Id;
-		if(Y.Dusus<0)
+  auto& A=Zihin[Id];
+  if(!A.Izinli)continue;
+#if WITH_EDITOR
+  A.Klip=-1;
+#endif
+  if(Id>=KiyiSon && KiyiSon && Y.Kavsak<0 && !Y.Ten && !Y.Kapsul && !A.Nesne[0] && Y.Kacis<0 && !Y.Eve && Y.Sinir<0 && Y.Dusus<0 && FVector::DistSquared2D(Y.P,P)>9200.*9200.)continue;
+  const FVector Once=Y.P;
+  float Guncelleme=0;
+  if(Y.Dusus<0)
   {
-   auto& A=Zihin[Id];
    A.Birikim+=Adim;
    const double Kare=FVector::DistSquared2D(Y.P,P);
-   const bool Aktif=Y.Kacis>=0 || Y.Sinir>=0 || Y.Eve || A.BakSon>SokakSaat;
+   const bool Aktif=Y.GecitNo>=0 || Y.Kavsak>=0 || Y.Kacis>=0 || Y.Sinir>=0 || Y.Eve || A.BakSon>SokakSaat;
    const int DilimAraligi=Kare<2400.*2400 || Aktif ? 1 : Kare<8000.*8000 ? 2 : 5;
    if((Dilim+Id)%DilimAraligi==0 || A.Birikim>=.21f)
    {
+    Guncelleme=A.Birikim;
     Yuru(Y,Id,A.Birikim,P,Motor);
+    AdimSonu(Y,A,Once,A.Birikim);
     A.Birikim=0;
    }
    Anit::Disari(Y.P,90);
   }
+  // Keep the steering decision independent of the visible turn, even across LOD changes.
+  // A passenger leaving the queue may be walking across the lane for several strides.
+  const bool Cikis=Y.Kisi.IsValid() && Y.Kacis<0 && Y.Sinir<0 && !Y.Eve && A.Sira<0 &&
+    (Y.Tur==0 || Y.Tur==4) && (Y.Dinlen>0 || (Y.P.X>6200 && FMath::Abs(Y.P.Y+12800)<610));
+  const float HedefAci=Cikis && !A.SonYon.IsNearlyZero()?A.SonYon.Rotation().Yaw:Y.Aci;
+  const float PozHizi=Y.Kacis>=0?365.f:Cikis?286.f:212.f;
+  A.GorunenAci=A.YonHazir?FMath::FixedTurn(A.GorunenAci,HedefAci,Adim*PozHizi):HedefAci;
+  A.YonHazir=true;
+  if(A.Rol>=EGun::Gevrek)GunNesne(Y,A,P);
+  if(!A.Disarda)
+  {
+   HavuzBirak(Y);
+   KapsulGuncelle(Y,Id,Motor);
+   continue;
+  }
   if(Y.Tur==4 || Y.Etkinlik==7 || Y.Etkinlik==6)Canlilar(Y,P,Adim,Motor);
   if(Y.Etkinlik==6)continue;
   KapsulGuncelle(Y,Id,Motor);
+  // The final constraint can cancel a proposed step. Count only the actual
+  // displacement over the full update interval, also for time-sliced walkers.
+  if(Guncelleme>0)
+  {
+   const double Esik=20.*Guncelleme;
+   A.YavasSure=FVector::DistSquared2D(Y.P,Once)<Esik*Esik?A.YavasSure+Guncelleme:0;
+  }
   if(SohbetSaati<=0 && Y.Dusus<0 && Y.Sinir<0 && Y.Kacis<0 && !Y.Eve && Zihin[Id].BakSon<SokakSaat && (Y.Tur==3 || Y.Es>=0) && FVector::DistSquared2D(Y.P,P)<815.*815)
   {
    if(Ses->Konus(Id,Y.SesNo,"sohbet",Y.P))SohbetSaati=8+Id%6;
@@ -361,16 +431,23 @@ void AKuryeSokak::Ilerle(float Dt,AKuryeMotor* Motor)
 			continue;
 		}
 		if(FVector::DistSquared2D(P,Y.P)>8300.*8300.)continue;
-		const int F=FMath::Clamp(int(Y.Evre*8),0,7);
+		const int F=Y.Tur==1 || Y.Tur==2 || A.YavasSure>=.08f?11:FMath::Clamp(int(Y.Evre*8),0,7);
+#if WITH_EDITOR
+  A.Klip=F<8?0:1;
+#endif
 		Tonlar[Y.Tip][F].Add(&Y);
-		Gorunen[Y.Tip][F].Emplace(FRotator(0,Y.Aci,0),Y.P,FVector(Y.Boy));
+		Gorunen[Y.Tip][F].Emplace(FRotator(0,A.GorunenAci,0),Y.P,FVector(Y.Boy));
 	}
 	if(SohbetSaati<=0)SohbetSaati=.65f;
- for(int I=0;I<4;I++)for(int F=0;F<11;F++)
+ for(int I=0;I<4;I++)for(int F=0;F<12;F++)
 	{
 		auto* G=Pozlar[I][F];
 		auto& T=Gorunen[I][F];
-  if(F>=8)
+#if WITH_EDITOR
+  PozKisi[I][F].Reset();
+  for(const auto* Q:Tonlar[I][F])PozKisi[I][F].Add(int(Q-Yayalar.GetData()));
+#endif
+  if(F>=8 && F<=10)
   {
    auto& Eski=Oturanlar[I][F-8];
    if(Eski==Tonlar[I][F])continue;

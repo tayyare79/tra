@@ -18,6 +18,7 @@ public:
 	void Yerlestir(FVector Konum,float Aci,float Hiz=0);
 	float SagYatis() const;
 	FName SonTemas;
+ int SinirDuzeltme=0;
 	UPROPERTY(VisibleAnywhere) TObjectPtr<USkeletalMeshComponent> Surucu;
  UStaticMeshComponent* On=nullptr;
  UStaticMeshComponent* Arka=nullptr;
@@ -38,6 +39,8 @@ public:
 protected:
 	virtual void BeginPlay() override;
 private:
+ friend struct FT42;
+ struct FT42* Scan=nullptr;
 	FVector Supur(FVector Konum,FRotator Donus,FVector Delta);
 	FTransform Baslangic;
 	bool bKordon=false;

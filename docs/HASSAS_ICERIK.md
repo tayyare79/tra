@@ -8,7 +8,9 @@
 
 [Heykeltıraş Pietro Canonica](https://ataturkansiklopedisi.gov.tr/detay/1916/Pietro-Canonica-%281869-1959%29%3A-%C4%B0talyan-Heykelt%C4%B1ra%C5%9F) 1959'da öldü. [5846 sayılı Kanun'un 26 ve 27. maddelerindeki](https://teda.ktb.gov.tr/Eklenti/68211%2Cfikirkanunpdf.pdf?0=#page=9) genel süre hesabına göre eser 2029 sonuna kadar koruma altında olabilir. Bu bir ön değerlendirmedir. Üç boyutlu uyarlama ve açık lisansla yeniden dağıtım için hukuki inceleme bekleniyor. Sürenin geçmesi yeni modelin haklarını kendiliğinden çözmez.
 
-Meydanda taş döşeme ve palmiyeler kaldı. OSM noktası konumu sağlar. Kaide, heykel, üretim tarifi ve çarpışma gövdesi yok. [Gezi kamerasıyla](http://127.0.0.1:8764/?view=cumhuriyet) kontrol edebilirsin.
+Depodaki sahnede meydan döşemesi ve palmiyeler var. OSM noktası konumu sağlar. Kaide, heykel ve üretim dosyaları Git dışında kalır. [Gezi kamerasıyla](http://127.0.0.1:8764/?view=cumhuriyet) kontrol edebilirsin.
+
+Ana oyunun yerel WebGPU derlemesinde [sahne betiği](../Browser/scene.py) beş özel parçanın tümünü bulursa anıtı masaüstü konumunda yerleştirir. Eksik bir grup varsa sahneyi kaydetmeden durur. Anıt sabit tutulur. Kaide yüklüyse motor hasarsız durur ve kamera kaidenin dışında kalır. Yaya, ses ve tepki korumaları yürürlüktedir. Bu özel harita ve pişmiş içerik de Git dışında kalır. Yerel test, dağıtım onayı verildiği anlamına gelmez.
 
 Hafif sürümde [sunucu](../lite/tools/serve.py) başlarken veya `--index-only` çalışırken `public/assets/simgeler/anit.glb` dosyasının varlığını kontrol eder. [Liste](../lite/public/assets/simgeler/optional.json) boşsa [yükleyici](../lite/public/js/assets.js) modele istek göndermez. Dosya varsa [sahne](../lite/public/js/landmarks.js) onu yalnız görsel olarak ekler. Okunamıyorsa yerine bir şey konmaz. Model şu anda Git dışında ve test yalnız altı onaylı yapıyı kabul eder. Bu kural ancak haklar, model kalitesi, bakımcı ve proje sahibi onayı birlikte kayda geçtiğinde değiştirilebilir.
 

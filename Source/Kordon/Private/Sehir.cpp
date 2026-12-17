@@ -8,16 +8,6 @@
 
 namespace
 {
-FTransform Sefer(double T)
-{
- using namespace SehirAyar;
- const double A=3.25+2*UE_DOUBLE_PI*T/Devir;
- const double S=FMath::Sin(A), C=FMath::Cos(A);
- // The bow in the detached IskeleYeni hull faces local +Y.
- const double Yaw=FMath::RadiansToDegrees(FMath::Atan2(-Boy*C,-En*S))-90;
- return FTransform(FRotator(0,Yaw,0),FVector(Acik+En*C,-30000-Boy*S,-19+5*FMath::Sin(T*.88)));
-}
-
 struct FTakvim
 {
  static float Sonraki(int I,float T,FRandomStream& Zar)
@@ -42,30 +32,9 @@ void AKuryeSes::SehirKur(UInstancedStaticMeshComponent* Iskele)
  int32 Tohum;
  if(FParse::Value(FCommandLine::Get(),TEXT("SehirTohum="),Tohum))SehirZar.Initialize(Tohum);
  else SehirZar.Initialize(int32(FPlatformTime::Cycles()));
- auto* Model=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/V6/KorfezVapuru.KorfezVapuru"));
- auto Tekne=[&](const FTransform& KonumIlk)
- {
-  auto* C=NewObject<UStaticMeshComponent>(this);
-  C->SetStaticMesh(Model);
-  C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-  C->SetGenerateOverlapEvents(false);
-  C->SetCanEverAffectNavigation(false);
-  C->SetCastShadow(false);
-  C->SetAffectDynamicIndirectLighting(false);
-  C->SetAffectDistanceFieldLighting(false);
-  C->SetWorldTransform(KonumIlk);
-  C->RegisterComponent();
-  return C;
- };
- if(ensure(Model))
- {
-  Bagli=Tekne(FTransform(FRotator(0,90,0),FVector(9100,-60050,-19)));
-  Seyreden=Tekne(Sefer(0));
- }
+ DenizKur();
  if(!SehirAcik)return;
- // The Alsancak hull is part of the pier mesh. Its pivot is the map origin.
- if(Iskele && Iskele->GetStaticMesh())
-  AlsancakMotor=Cal("vapur_motor",{11000,-15400,155},Rolanti,IskeleMenzil,true,Iskele);
+ if(Katamaran)AlsancakMotor=Cal("vapur_motor",{0,0,155},Rolanti,IskeleMenzil,true,Katamaran);
  if(Bagli)Cal("vapur_motor",{0,0,155},Rolanti,IskeleMenzil,true,Bagli,6.2f);
  if(Seyreden)Cal("vapur_seyir",{0,0,155},Seyir,SeyirMenzil,true,Seyreden);
  Cal("liman_uzak",{9900,30300,600},Liman,LimanMenzil,true);
@@ -113,7 +82,7 @@ void AKuryeSes::SehirOlay()
 void AKuryeSes::SehirGuncelle(float Dt,float Hiz)
 {
  using namespace SehirAyar;
- if(Seyreden)Seyreden->SetWorldTransform(Sefer(Saat));
+ DenizIlerle(Saat);
  if(!SehirAcik)return;
  SehirOlay();
  const float S=-Konum.Y;
@@ -170,7 +139,7 @@ void AKuryeSes::SehirGuncelle(float Dt,float Hiz)
   }
   auto* Kanal=Dongu.FindRef("vapur_seyir").Get();
   const bool Bag=Kanal && Kanal->IsPlaying() && Kanal->GetAttachParent()==Seyreden &&
-   FVector::Dist2D(Kanal->GetComponentLocation(),Seyreden->GetComponentLocation())<1;
+   FVector::Dist(Kanal->GetComponentLocation(),Seyreden->GetComponentTransform().TransformPosition(FVector(0,0,155)))<1;
   UE_LOG(LogTemp,Display,TEXT("KURYE SEHIR s=%.1f aktif=%d bas=%.5f trafik=%.5f replik=%d kis=%.5f hz=%.0f bag=%d y=%.1f"),
    S,Aktif,FMath::Sqrt(G[0]),FMath::Sqrt(G[1]),Replik,SehirKisma,SonFiltre,Bag,Seyreden->GetComponentLocation().Y);
  }
