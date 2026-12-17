@@ -81,7 +81,8 @@ function pilot(){
 }
 function summary(){
   sheet.querySelector('h2').textContent=a.paused?'Vardiya duraklatıldı':a.demo?'Demo tamamlandı':'Vardiya özeti';
-  sheet.querySelector('p').textContent=a.count+' teslimat · '+a.cash+' ₺ · '+Math.round(a.metres)+' m';
+  sheet.querySelector('p').textContent=a.count+' teslimat · '+a.cash+' ₺ · '+Math.round(a.metres)+' m'+
+    (a.fines?' · Ceza '+a.fines+' ₺':'')+(a.bonus?' · Bonus '+a.bonus+' ₺':'');
   if(a.demo&&a.complete&&a.parcel?.delivery)sheet.querySelector('p').textContent+=' · Son teslimat +'+a.parcel.fee+' TL';
   $('again').textContent=a.paused?'Devam et':'Yeni vardiya';
   if(params.has('stats')&&!a.paused)sheet.querySelector('p').textContent+=$('fps').textContent;

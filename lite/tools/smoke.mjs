@@ -1,14 +1,16 @@
+import backgroundChrome from '../../Browser/arka-plan.cjs';
 // Sunucuyu önce python3 tools/serve.py --gzip ile başlat.
 import assert from 'node:assert/strict';
-import {chromium} from 'playwright-core';
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)(process.env.PW||'playwright-core');
 
 const drive=process.argv.includes('--drive');
 const metal=process.platform==='darwin';
-const browser=await chromium.launch({
+const browser=await chromium.launch(backgroundChrome({
   executablePath:process.env.CHROME_PATH,
   args:metal?['--use-angle=metal','--disable-breakpad','--disable-crashpad']:
     ['--use-angle=swiftshader','--enable-unsafe-swiftshader']
-});
+}));
 // Telefon görünümünde gaz, fren ve dönüş. İki parmak aynı anda basılı kalır.
 async function touchDrive(browser){
   const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
@@ -25,7 +27,7 @@ async function touchDrive(browser){
   const mark=(p,id)=>({x:p.x,y:p.y,id,radiusX:8,radiusY:8,force:1});
   const fingers=(type,points)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:points});
   try{
-    await phone.goto('http://127.0.0.1:8764/?stats=1');
+    await phone.goto('http://127.0.0.1:'+Number(process.env.TRA_LITE_PORT||8764)+'/?stats=1');
     await phone.waitForFunction(()=>window.ilkSunum,null,{timeout:120000});
     assert.equal(await phone.locator('#touch').evaluate(el=>getComputedStyle(el).display),'block');
     assert.deepEqual((await phone.locator('#touch button').allTextContents()).map(t=>t.trim()),['Sol','Sağ','Fren','Gaz']);
@@ -100,7 +102,7 @@ try{
       return draw.apply(this,args);
     };
   });
-  await page.goto('http://127.0.0.1:8764/?stats=1&demo=1'+(drive?'&1440':''));
+  await page.goto('http://127.0.0.1:'+Number(process.env.TRA_LITE_PORT||8764)+'/?stats=1&demo=1'+(drive?'&1440':''));
   await page.waitForFunction(()=>window.ilkSunum,
     null,{timeout:120000});
   await page.mouse.click(10,110);
@@ -126,14 +128,15 @@ try{
         const elapsed=performance.now()-start;
         if(a.parcel!==prev){
           prev=a.parcel;
-          events.push([a.elapsed,pack.visible,notes.length,document.querySelector('#target').textContent]);
+          events.push([a.elapsed,pack.visible,notes.length,document.querySelector('#target').textContent,a.parcel.delivery]);
         }
         frames++;
         if(!minute&&elapsed>=60000){
           minute={elapsed,frames,fps:frames*1000/elapsed,hud:document.querySelector('#fps').textContent};
         }
-        if(a.ended||elapsed>95000){
-          resolve({minute,events,notes,seconds:a.elapsed,metres:a.metres,count:a.count,cash:a.cash});
+        if(a.ended||elapsed>230000){
+          resolve({minute,events,notes,seconds:a.elapsed,metres:a.metres,count:a.count,cash:a.cash,
+            fines:a.fines,bonus:a.bonus,yields:a.yields,fees:a.orders.reduce((sum,o)=>sum+o.fee,0),hit:a.lastHit||null});
         }else requestAnimationFrame(step);
       }
       requestAnimationFrame(step);
@@ -141,10 +144,33 @@ try{
     console.log(run);
     assert(run.minute);
     assert.equal(run.count,3);
-    assert.equal(run.cash,150);
-    assert.deepEqual(run.events.map(e=>e[1]),[true,true,true,false,false,false]);
-    assert.deepEqual(run.events.map(e=>e[2]),[2,4,6,9,12,15]);
+    // Three fees, three clean delivery bonuses, 10 TL for each walker waited for. No fine.
+    assert.equal(run.fines,0);assert.equal(run.hit,null);
+    assert.equal(run.cash,run.fees+90+10*run.yields);
+    // The box is visible after a pickup and hidden after a delivery.
+    // A pickup plays two notes, a delivery three.
+    assert.equal(run.events.filter(e=>e[4]).length,3);assert.equal(run.events.length,6);
+    assert.deepEqual(run.events.map(e=>e[1]),run.events.map(e=>!e[4]));
+    let played=0;
+    assert.deepEqual(run.events.map(e=>e[2]),run.events.map(e=>played+=e[4]?3:2));
     assert.equal(new Set(run.events.map(e=>e[3])).size,6);
+    // Manual throttle through a red light: the fine reaches the HUD.
+    const fine=await page.evaluate(()=>{
+      kurye.begin(false);
+      const a=kurye.ride,arm=kurye.g.arms.filter(k=>k.junction.arms.length===1&&k.edge.road.tekyon&&k.at>16)
+        .sort((p,q)=>q.half-p.half)[0];
+      a.traffic.cars=a.traffic.local=[];
+      // Late in the red phase, after the zebra walker has crossed.
+      a.position={x:arm.x-arm.ux*9,y:arm.y-arm.uy*9};a.angle=arm.edge.angle;a.speed=10;
+      a.traffic.clock=(26.8-arm.phase+56)%28;
+      for(let i=0;i<110;i++)a.update(1/60,true,false);
+      return {cash:a.cash,fines:a.fines,arms:kurye.g.arms.length,faces:kurye.g.signals.every(t=>t.faces.length>0)};
+    });
+    await page.waitForTimeout(400);
+    console.log(fine,await page.locator('#notice').textContent(),await page.locator('#cash').textContent());
+    assert.equal(fine.fines,90);assert.equal(fine.cash,-90);assert(fine.faces&&fine.arms>=60);
+    assert.equal(await page.locator('#notice').textContent(),'Kırmızı ışık ihlali - 90 TL ceza');
+    assert.equal(await page.locator('#cash').textContent(),fine.cash+' ₺');
     await page.evaluate(()=>kurye.begin(false));
     await page.keyboard.press('t');
     await page.waitForFunction(()=>kurye.night.value===1);
@@ -188,12 +214,13 @@ try{
   assert(layout.clear&&layout.turkish);
   assert.equal(layout.gl,0);
   assert.equal(layout.overlap,0);
-  assert.equal(layout.parked,244);
-  assert.equal(layout.counts.signal,65);
-  assert.equal(layout.counts.terrace,529);
+  // Counts follow the map data of 16 December 2026 (wide İzmir box).
+  assert.equal(layout.parked,243);
+  assert.equal(layout.counts.signal,71);
+  assert.equal(layout.counts.terrace,535);
   assert.equal(layout.tables.coast,252);
   assert.equal(layout.tables.mall,107);
-  assert.equal(layout.labels,469);
+  assert.equal(layout.labels,498);
   assert(Object.values(layout.gaps).every(n=>n>0));
   if(!drive)assert(layout.speed>0);
   assert.deepEqual(errors,[]);

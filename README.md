@@ -1,14 +1,22 @@
 # TRA | İzmir Kurye
 
-Kordon'dan Konak'a sahil boyunca sipariş götür. Sarı işaretten paketi al, yeşil işarette teslim et. TRA tek kişilik, ücretsiz bir tarayıcı oyunudur. Oyuncu hesabı, reklam veya ödeme yok.
+İzmir'de motorla sipariş götür. Sarı işaretten paketi al, yeşil işarette teslim et. TRA tek kişilik, ücretsiz bir tarayıcı oyunudur. Oyuncu hesabı, reklam veya ödeme yok.
 
 **Oyna:** [tra.dorukyalcinsoy.workers.dev](https://tra.dorukyalcinsoy.workers.dev/) · **Depo:** `github.com/traturkiye/tra` · Güvenlik açığı bildirimi için [SECURITY.md](SECURITY.md).
 
 [![TRA tanıtım: Kordon'dan Konak'a İzmir'de kurye turu](docs/gorseller/tanitim.webp)](https://tra.dorukyalcinsoy.workers.dev/)
 
+## Geniş İzmir
+
+Ana oyunda Konak'tan Kordon boyunca Gündoğdu'ya, Alsancak İskelesi'ne ve liman önünden Gar'a sür. İçeride Ali Çetinkaya Bulvarı ve ara sokaklar Kıbrıs Şehitleri'ne bağlanıyor. Yaya kesiminde sınır 10 km/sa. Doğuda Kültürpark'ın Lozan, Montrö ve 9 Eylül kapıları var. Mesafeler oyun için kısaltıldı.
+
+M ile sıradaki bölgeye geç, R ile Kordon'a dön. Altı yeni işletme ve sekiz teslimat adresi [genişletilmiş ağda](docs/GENIS_IZMIR.md). Bu değişiklikler yerel Mac ve WebGPU sürümlerinde denendi. [Hafif sürüm](lite/README.md) aynı kutuyu gerçek ölçüde çiziyor, sekiz adlı durağı ve aynı trafik kurallarını kullanıyor. Bu dal henüz yayına alınmadı.
+
 ## 18+ ve trafik kuralları
 
-Oyun 18 yaş ve üzeri içindir. Yaş onayı yalnızca cihazda saklanır. Ana oyunda kırmızı ışıkta dur, yayalara yol ver. İhlaller ceza, yayaya yol vermek ve ihlalsiz teslimat bonus getirir.
+Oyun 18 yaş ve üzeri içindir. Yaş onayı yalnızca cihazda saklanır. Ana oyunda ve hafif sürümde kırmızı ışıkta dur, yayalara yol ver. İhlaller ceza, yayaya yol vermek ve ihlalsiz teslimat bonus getirir.
+
+Kırmızıda kavşağa girersen 90 TL ceza alırsın. Kaldırımdan dolanmak ve sağa dönmek de buna dahil. Işık içerideyken kırmızıya dönerse ceza almazsın.
 
 ## Yerelde oyna
 
@@ -25,6 +33,16 @@ python3 lite/tools/serve.py
 
 Ana sürümde Oyna, Kontroller, Ayarlar, Katkı ver ve Hakkında menüleri var. Esc duraklatır. WebGPU yoksa hafif oyun seçilebilir. Ana oyunun tamamı yalnız bu depoyu indirerek üretilemez. [Bakımcı derlemesi](docs/DERLEME.md) ve [Fab listesi](FAB_VARLIKLARI.md) eksik girdileri açıklar.
 
+## Şehir verisi ana oyuna nasıl girer
+
+Hafif sürüm için üretilen şehir dosyaları ([Karşıyaka örneği](lite/README.md#başka-bir-şehri-nasıl-üretirim)) tek komutla ana oyunun şehir üreticisinin okuduğu biçime çevrilir.
+
+```sh
+python3 tools/sehir_donusturucu/donustur.py lite/public/data/karsiyaka.json
+```
+
+[Dönüştürücü](tools/sehir_donusturucu/README.md) yol ağını, yerleşimi ve bina izlerini üç dosyaya yazar, eksik etiketleri aynı kutu için Overpass'tan tamamlar ve OSM atfını korur. İzmir'in girdilerine dokunmaz. İzmir ile yapılan [karşılaştırmada](tools/sehir_donusturucu/DOGRULAMA.md) aynı yol seçimiyle 714 yönlü kenarın tamamı ve bina izlerinin %97,6'sı eşleşti. Ana oyunun üreticisi şimdilik yalnız İzmir'i kuruyor; başka şehir için gereken değişiklikler aynı belgede. [Alan eşlemesi](tools/sehir_donusturucu/SEMA.md)
+
 ## Ekibe katıl
 
 Depo açılınca **Issues → New issue → Katılım başvurusu** yolunu izle. Başvuru herkese açıktır. Telefon, e-posta ve adres yazma. Bir [deneme işi](docs/ILK_ISLER.md) seçip bakımcıyla kapsamını netleştir. Katılım gönüllüdür, ücret ödenmez. Ekip rolleri inceleme ile verilir.
@@ -35,4 +53,4 @@ Depo açılınca **Issues → New issue → Katılım başvurusu** yolunu izle. 
 
 TRA'nın özgün kodu [MIT](LICENSE). © [OpenStreetMap katkıda bulunanları](https://www.openstreetmap.org/copyright), harita verileri [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Unreal, Fab ve diğer içeriklerin ayrı koşulları var.
 
-[Dağıtım kapsamı](ACIK_KAYNAK_NOTU.md) · [Hafif sürüm lisansları](lite/public/assets/LISANSLAR.md) · [Hassas içerik](docs/HASSAS_ICERIK.md) · [Statik yayın](deploy/README.md)
+[Harita ve içerik lisansları](LISANSLAR.md) · [Dağıtım kapsamı](ACIK_KAYNAK_NOTU.md) · [Hafif sürüm lisansları](lite/public/assets/LISANSLAR.md) · [Hassas içerik](docs/HASSAS_ICERIK.md) · [Statik yayın](deploy/README.md)

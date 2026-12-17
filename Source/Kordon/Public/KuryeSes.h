@@ -15,6 +15,10 @@ public:
  void SehirKur(class UInstancedStaticMeshComponent* Iskele);
 
  FVector VapurKonum(bool Iskele) const;
+#if WITH_EDITOR
+ void DenizCekim(double T){DenizIlerle(T);}
+ FVector IskeleKonum(int I) const;
+#endif
  void Ilerle(float Dt,class AKuryeMotor* Motor,bool Kaza);
  void RadyoDegistir(AKuryeMotor* Motor,bool Sonraki=false);
  bool CokParca() const {return Parcalar.Num()>1;}
@@ -55,6 +59,14 @@ private:
  UPROPERTY() TObjectPtr<class UStaticMeshComponent> Seyreden;
  UPROPERTY() TObjectPtr<UStaticMeshComponent> Bagli;
  UPROPERTY() TObjectPtr<UAudioComponent> AlsancakMotor;
+ UPROPERTY() TObjectPtr<UStaticMeshComponent> Katamaran;
+ UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> IskeleTakimi;
+ UPROPERTY() TArray<TObjectPtr<class USkeletalMeshComponent>> Yolcular;
+ UPROPERTY() TArray<TObjectPtr<class UAnimSequence>> Adimlar;
+ UPROPERTY() TArray<TObjectPtr<class UProceduralMeshComponent>> Kopuk;
+ void DenizKur();
+ void DenizIlerle(double T);
+ void DenizKontrol();
  TWeakObjectPtr<UAudioComponent> OlayKanal;
  FRandomStream SehirZar;
  TArray<float> OlaySaat;

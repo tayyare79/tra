@@ -1,4 +1,8 @@
 #!/bin/bash
+# Alt betiklerde nice değerini tekrar tekrar artırma.
+if [ "$(ps -o nice= -p "$$")" -lt 10 ]; then
+  /usr/bin/renice 10 -p "$$" >/dev/null || exit 1
+fi
 # GLTF_CLI points at the npm .bin/gltf-transform executable.
 set -eu
 cd "$(dirname "$0")/.."

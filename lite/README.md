@@ -6,9 +6,36 @@
 
 **Türkiye'nin açık kaynak açık dünyası**
 
-Kordon'da bir kurye vardiyasına başlıyorsun. İlk paketi Cafe Melanie'den alıp siparişleri beş dakika içinde yetiştirmeyi dene. Acele etmek istemiyorsan G ile geziye çık. Konak'ta Saat Kulesi'ne uğra, Kıbrıs Şehitleri'ne geç ya da kıyıda günün ışığını değiştir.
+Alsancak Garı'nın önünde bir kurye vardiyasına başlıyorsun. İlk üç paket Gar çevresindeki sokaklardan çıkıyor, teslimatlar Gar'a, 1472 İş Hanı'na ve Liman Önü'ne gidiyor. Beş dakikan var. Sonraki siparişler seni Kıbrıs Şehitleri'ne, Kültürpark kapılarına, Kordon'a ve Konak'a götürür. Acele etmek istemiyorsan G ile geziye çık.
 
-![TRA sürüş ekranı ve ilk teslimat rotası](docs/gorseller/surus.webp)
+![TRA sürüş ekranı](docs/gorseller/surus.webp)
+
+## Geniş İzmir
+
+Harita artık ana oyunun [t38 kutusunu](../docs/GENIS_IZMIR.md) kapsıyor: Konak'tan Kordon boyunca liman önüne, Alsancak Garı, Kıbrıs Şehitleri, aradaki bulvarlar ve doğuda Kültürpark'ın Lozan, Montrö ve 9 Eylül kapıları. Ana oyun mesafeleri kısaltır. Hafif sürüm aynı sokakları gerçek ölçüde, 3,2 × 4,2 km'lik bir alanda çizer.
+
+| Alsancak Garı | Kıbrıs Şehitleri, kuzey ucu |
+|---|---|
+| ![Gar binası ve önündeki cadde](docs/gorseller/alsancak-gari.webp) | ![Yaya caddesinde kafeler ve yayalar](docs/gorseller/kibris-sehitleri-kuzey.webp) |
+| **Kültürpark, Lozan Kapısı** | **Kordon'un liman ucu** |
+| ![Lozan Kapısı ve Şair Eşref Bulvarı](docs/gorseller/kulturpark-lozan-kapisi.webp) | ![Kordon'un kuzey ucunda kafeler ve körfez](docs/gorseller/kordon-liman-ucu.webp) |
+
+Sekiz adlı durak ana oyunla aynı yol düğümlerinde: Alsancak Garı, Liman Önü, üç Kültürpark kapısı, 1472 İş Hanı, 1476 Otopark Girişi ve 1469 Kitapçısı. Askeri parsellerin yalnız dış çizgisi var, içlerinden hiçbir ayrıntı veriye girmez. Oyunda duvarla çevrili boş alan olarak görünürler.
+
+## Trafik kuralları
+
+Ana oyundaki kurallar burada da geçerli. Her ışıklı yaklaşımda dur çizgisi ve yaya geçidi var.
+
+| Durum | Sonuç |
+|---|---|
+| Kırmızıda kavşağa girmek | 90 TL ceza. Çizginin içinden geçmek, sağından ya da solundan dolanmak, kaldırımdan girmek ve sağa dönmek aynı sayılır. |
+| Yeşilde ya da sarıda girmek | Ceza yok. İçerideyken ışığın kırmızıya dönmesi de ceza getirmez. |
+| Aynı geçiş | Tek ceza. Kavşaktan çıkıp yeniden girersen ikinci ceza gelir. |
+| Yayaya çarpmak | 600 TL ceza. |
+| Yayaya yol vermek | Kırmızıda çizgide durup geçitteki yayayı beklersen 10 TL bonus. Her geçit bir kez öder. |
+| İhlalsiz teslimat | 30 TL bonus. Ceza aldıysan o paketin bonusu yanar. |
+
+Otomatik sürüş kırmızıda durur, sarıda yetişemeyecekse bekler, geçitteki yayaya ve öndeki araca yol verir. Bakiye eksiye düşebilir. Yayında oyunun önüne ana menüdeki 18+ onayı ve kural kartı gelir. Yerelde bu ekran yoktur, kurallar aynıdır.
 
 ## Yerelde oyna
 
@@ -45,11 +72,11 @@ Ses ilk tuşla veya tıklamayla açılır. Hedefle aranda bina yoksa 7,5 metreye
 | **Sokak kafesi** | **Konak** |
 | ![Kafede oturan müşteriler](docs/gorseller/kafe-masalar.webp) | ![Konak Saat Kulesi](docs/gorseller/konak.webp) |
 
-İlk kare TRA'dan, diğer dört kare İzmir Kurye tarayıcı sürümünden. Harita © [OpenStreetMap katkıda bulunanları](https://www.openstreetmap.org/copyright). [Modeller ve dokular](public/assets/LISANSLAR.md) kendi lisanslarını korur.
+Yukarıdaki dört geniş İzmir karesi ve sürüş karesi hafif sürümden. Bu tablodaki dört kare İzmir Kurye tarayıcı sürümünden. Harita © [OpenStreetMap katkıda bulunanları](https://www.openstreetmap.org/copyright). [Modeller ve dokular](public/assets/LISANSLAR.md) kendi lisanslarını korur.
 
 ## Nereye gidiyoruz?
 
-İlk sahne İzmir'in Konak ve Alsancak kıyılarını kapsıyor. Oyun şimdilik tek kişilik. Amacımız farklı şehirleri, şiveleri ve gündelik konuşma biçimlerini yerel katkılarla oyuna taşımak. Uzun vadede bütün Türkiye'yi gezmek, birlikte oynamak ve oyun içinde bir meslekte ilerlemek istiyoruz. [Yol haritasında](../ROADMAP.md) hangi işin neye bağlı olduğunu anlattık.
+İlk sahne İzmir'de Konak'tan Alsancak Limanı'nın önüne ve Kültürpark'a kadar uzanıyor. Oyun şimdilik tek kişilik. Amacımız farklı şehirleri, şiveleri ve gündelik konuşma biçimlerini yerel katkılarla oyuna taşımak. Uzun vadede bütün Türkiye'yi gezmek, birlikte oynamak ve oyun içinde bir meslekte ilerlemek istiyoruz. [Yol haritasında](../ROADMAP.md) hangi işin neye bağlı olduğunu anlattık.
 
 TRA gönüllülerle yürür ve oynamak ücretsizdir. Katkı için ücret ödenmez. İlk katkın bir tabelayı düzeltmek, bir hatayı yeniden üretmek ya da bir test yazmak olabilir. [İlk işler](../docs/ILK_ISLER.md) içinden birini seçip [katkı rehberini](../CONTRIBUTING.md) oku. GitHub için planlanan adres `github.com/traturkiye/tra`. Depo açılınca fikirler Discussions, hatalar ve görevler Issues üzerinden izlenecek.
 
@@ -66,12 +93,12 @@ TRA gönüllülerle yürür ve oynamak ücretsizdir. Katkı için ücret ödenme
 
 Çıktılar `public/data/karsiyaka.json` ve `public/data/karsiyaka_detay.json`. Ana sorgu `tools/.cache/` altında bölgeye göre saklanır. Yenilemek için ilk komuta `--force` ekle. İkinci komut ek verileri ayrıca ister ve istersen ilk argüman olarak daha önce indirdiğin ham ek yanıtı okur. Karşı kıyı gerekiyorsa aynı biçimde `TRA_COAST` tanımla. Küçük alanla başla, yoğun saatlerde aynı sorguyu tekrar tekrar gönderme.
 
-Değişkenler olmadan komutlar İzmir dosyalarını yeniden yazar. Ayrı dal kullan. İzmir'in zorunlu simgeleri veya ilk sipariş noktaları eksikse ana araç yazmayı durdurur. Güncel OSM kayıtları bu sürümle aynı olmayabilir. Yeni JSON üretmek şehir seçimi eklemez. Kıyı yönü, sınırlar, başlangıç, simgeler ve teslimat durakları için [şehir uyarlaması](docs/MIMARI.md) gerekir. Türetilmiş veriyi ODbL ile paylaş ve ekrandaki atfı koru.
+Değişkenler olmadan komutlar İzmir dosyalarını geniş kutuyla (güney 38,411, batı 27,121, kuzey 38,449, doğu 27,158) yeniden yazar. Ayrı dal kullan. İzmir'in zorunlu simgeleri, Gar, Kültürpark veya adlı durakların yol düğümleri eksikse ana araç yazmayı durdurur. İzmir'de koordinat başlangıcı 38,4270, 27,1380 noktasında sabittir. Ham Overpass yanıtları `tools/.cache/` altında kalır ve depoya girmez. Güncel OSM kayıtları bu sürümle aynı olmayabilir. Yeni JSON üretmek şehir seçimi eklemez. Kıyı yönü, sınırlar, başlangıç, simgeler ve teslimat durakları için [şehir uyarlaması](docs/MIMARI.md) gerekir. Türetilmiş veriyi ODbL ile paylaş ve ekrandaki atfı koru.
 
 ## Lisanslar ve proje düzeni
 
 - TRA kodu [MIT](LICENSE). Üçüncü taraf yazılımların bildirimleri [vendor](public/vendor/) altında.
-- © [OpenStreetMap katkıda bulunanları](https://www.openstreetmap.org/copyright). [İzmir](public/data/izmir.json) ve [ayrıntı katmanı](public/data/izmir_detay.json) [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) ile paylaşılır.
+- © [OpenStreetMap katkıda bulunanları](https://www.openstreetmap.org/copyright). [İzmir](public/data/izmir.json) ve [ayrıntı katmanı](public/data/izmir_detay.json) [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) ile paylaşılır. İki dosya birlikte 2,93 MB, gzip ile 0,80 MB. [Ölçüm ve gerekçe](kontrol/OYNANIS.md#harita-verisi).
 - [Dosya bazında lisanslar](public/assets/LISANSLAR.md) · [Ölçüler](public/assets/OLCULER.md) · [Hassas içerik](../docs/HASSAS_ICERIK.md)
 
 [Oynanış testleri](kontrol/OYNANIS.md) · [Yönetim](../GOVERNANCE.md) · [Davranış kuralları](../CODE_OF_CONDUCT.md) · [Şive paketleri](../docs/SIVE_PAKETI.md) · [Yayın planı](../deploy/README.md)

@@ -1,4 +1,5 @@
 #include "KuryeGameMode.h"
+#include "Genis.h"
 #include "KuryeSokak.h"
 #include "KuryeMotor.h"
 #include "KuryeHedef.h"
@@ -8,14 +9,21 @@
 #include "Camera/CameraComponent.h"
 #include "GameFramework/PlayerController.h"
 
+void AKuryeGameMode::BaslangicHazirla()
+{
+ DurakSirasi=0;
+ if(Sokak && bSiparisModu)Sokak->Akis(0);
+}
 void AKuryeGameMode::SonrakiDurak(AKuryeMotor* M)
 {
- const double S=-M->GetActorLocation().Y;
- const int I=S<25200?1:S<36900?2:S<54900?3:0;
- const TCHAR* Ad[]={TEXT("Kordon"),TEXT("Gündoğdu Meydanı"),TEXT("Cumhuriyet Meydanı"),TEXT("Konak Meydanı")};
+ const TCHAR* Ad[]={TEXT("Kordon"),TEXT("Gündoğdu Meydanı"),TEXT("Cumhuriyet Meydanı"),TEXT("Konak Meydanı"),
+  TEXT("Kıbrıs Şehitleri Caddesi"),TEXT("Alsancak Garı"),TEXT("Lozan Kapısı")};
+ const int I=DurakSirasi=(DurakSirasi+1)%7;
  const double Y[]={0,-26900,-38700,-58200};
- Sokak->Akis(Y[I]);
- M->Yerlestir({AKuryeSokak::Yol(Y[I])-125,Y[I],0},-90);
+ const double A[]={-90,-90,-90,-90,-95,-100,-137};
+ FVector Q=I<4?FVector(AKuryeSokak::Yol(Y[I])-125,Y[I],0):Izmir::Bolge(I-4);
+ Sokak->Akis(Q.Y);
+ M->Yerlestir(Q,A[I]);
  Goster(Ad[I],FLinearColor::White,2);
 }
 

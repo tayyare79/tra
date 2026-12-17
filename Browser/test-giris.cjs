@@ -1,4 +1,5 @@
 'use strict';
+const backgroundChrome=require('./arka-plan.cjs');
 // PW=.../playwright-core node Browser/test-giris.cjs Browser/yayin [renders]
 const assert=require('node:assert/strict');
 const path=require('node:path');
@@ -7,7 +8,7 @@ const server=require('./server.cjs')(process.argv[2]||path.join(__dirname,'yayin
 async function test(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const origin='http://127.0.0.1:'+server.address().port+'/';
-  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking']});
+  const browser=await chromium.launch(backgroundChrome({channel:'chrome',args:['--disable-background-networking']}));
   try{
     const p=await browser.newPage({viewport:{width:1920,height:1080},locale:'tr-TR'});
     // Observe the same read-only position and balance counters used by menu.js.
@@ -55,6 +56,23 @@ async function test(){
       // At full throttle the first light is green and the second one red.
       await p.waitForFunction(()=>sample(8)<-9500);
       assert.equal(await p.evaluate(()=>sample(12)),0);
+      // TRA_KALDIRIM=1 reproduces #18 on the left pavement. Read the
+      // actual position at the second stop line, not just the steering input.
+      if(process.env.TRA_KALDIRIM==='1'){
+        // Steer through the opening after the bollards. Hitting one
+        // delays the bike until the next green light.
+        await p.waitForFunction(()=>sample(8)<-11300);
+        await p.keyboard.down('a');
+        await p.waitForFunction(()=>sample(28)<-11000);
+        await p.keyboard.up('a');
+        const crossing=await p.waitForFunction(()=>{
+          if(sample(8)<=-12295)return [sample(7),sample(8),sample(9),sample(10)];
+        });
+        const [x,y,speed,remaining]=await crossing.jsonValue();
+        console.log('Kaldırım',x,y,speed/10,remaining);
+        assert(x< -285 && x> -565 && y> -12500,'İkinci ışıkta kaldırımdan geçilmeli');
+        assert(speed>500,'Kaldırıma çıkarken hız korunmalı');
+      }
       await p.waitForFunction(()=>sample(8)<-13000);
       await p.keyboard.up('w');
       assert.equal(await p.evaluate(()=>sample(12)),-90);

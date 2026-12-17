@@ -1,4 +1,5 @@
 #include "KuryeGameMode.h"
+#include "Genis.h"
 #include "KuryeHUD.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "InputKeyEventArgs.h"
@@ -11,6 +12,8 @@
 #include "ShaderPipelineCache.h"
 #if WITH_EDITOR
 #include "AssetCompilingManager.h"
+#include "Engine/DirectionalLight.h"
+#include "Components/DirectionalLightComponent.h"
 #endif
 #include "UnrealClient.h"
 #include "GameFramework/PlayerController.h"
@@ -41,19 +44,18 @@ AKuryeGameMode::AKuryeGameMode()
 	DefaultPawnClass = AKuryeMotor::StaticClass();
 	HUDClass = AKuryeHUD::StaticClass();
 
-	// Retain the original documented Köz pickup. Subsequent restaurant names
- // come from Source/Maps/izmir.json. Stops sit on the playable curb.
+	// Generic delivery point IDs. Keep curb positions and route order unchanged.
  Restoranlar={
-  {TEXT("Köz"),{-150,-1600}},
-  {TEXT("Kordon Cafe"),{-345,-22600}},
-  {TEXT("Magro"),{-311,-33200}},
-  {TEXT("Margaux"),{39,-44800}},
-  {TEXT("Lima"),{-255,-53400}},
-  {TEXT("Konak Sütlaç Evi"),{-1870,-64000}},
-  {TEXT("Konak Meydan Dönercisi"),{-1870,-65700}},
-  {TEXT("Kandemir Kafe"),{-134,3400}},
-  {TEXT("Tuzu Biberi"),{-148,-12000}},
-  {TEXT("Kordon Büfe"),{-295,-37700}}
+  {TEXT("Kıyı 01"),{-150,-1600}},
+  {TEXT("Kıyı 02"),{-345,-22600}},
+  {TEXT("Meydan 03"),{-311,-33200}},
+  {TEXT("Rıhtım 04"),{39,-44800}},
+  {TEXT("Bulvar 05"),{-255,-53400}},
+  {TEXT("Konak 06"),{-1870,-64000}},
+  {TEXT("Konak 07"),{-1870,-65700}},
+  {TEXT("Kıyı 08"),{-134,3400}},
+  {TEXT("Kıyı 09"),{-148,-12000}},
+  {TEXT("Meydan 10"),{-295,-37700}}
  };
  Adresler={
   {TEXT("Apartman 7"),{-100,-19000}},
@@ -69,6 +71,12 @@ AKuryeGameMode::AKuryeGameMode()
   {TEXT("Sahil Yürüyüşü"),{1200,-21000}},
   {TEXT("Konak İskelesi"),{5510,-62300}}
  };
+ const TCHAR* Yeni[]={TEXT("Kumru Durağı"),TEXT("Fincan Arası"),TEXT("Çınar Sofrası"),
+  TEXT("Sokak Fırını"),TEXT("Saat Büfesi"),TEXT("Gölge Kafe"),TEXT("1476 Otopark Girişi"),
+  TEXT("1472 İş Hanı"),TEXT("1469 Kitapçısı"),TEXT("Alsancak Garı"),TEXT("Liman Önü"),
+  TEXT("Lozan Kapısı"),TEXT("Montrö Kapısı"),TEXT("9 Eylül Kapısı")};
+ for(int I=0;I<14;I++)
+  (I<6?Restoranlar:Adresler).Add({Yeni[I],FVector2D(Izmir::Durak(I))});
 }
 
 FTransform AKuryeGameMode::BaslangicBul() const
@@ -120,7 +128,7 @@ void AKuryeGameMode::StartPlay()
  bOlcum=FParse::Param(FCommandLine::Get(),TEXT("KuryePerf")) && bSiparisModu;
  bSehirVideo=FParse::Param(FCommandLine::Get(),TEXT("V9Video"));
  bRotaVideo=bSehirVideo || FParse::Param(FCommandLine::Get(),TEXT("V6Video"));
- bRota=bOlcum || bRotaVideo || FParse::Param(FCommandLine::Get(),TEXT("RotaTest"));
+ bRota=FParse::Param(FCommandLine::Get(),TEXT("T38Test")) || bOlcum || bRotaVideo || FParse::Param(FCommandLine::Get(),TEXT("RotaTest"));
  bVideo=FParse::Param(FCommandLine::Get(),TEXT("V5Video")) || FParse::Param(FCommandLine::Get(),TEXT("V8Video"));
  bRadyoPilot=bSiparisModu && (bVideo || bDogrula || bOlcum) && FParse::Param(FCommandLine::Get(),TEXT("RadyoPilot"));
  SonTeslim=BaslangicBul().GetLocation();
@@ -156,7 +164,11 @@ void AKuryeGameMode::Kalite(bool Sinematik)
 	Sec(TEXT("r.TSR.History.UpdateQuality"),2,3);
 	Sec(TEXT("r.LumenScene.SurfaceCache.CardCapturesPerFrame"),48,300);
 	Sec(TEXT("r.LumenScene.SurfaceCache.CardCaptureFactor"),128,64);
+#if PLATFORM_MAC
+	Sec(TEXT("r.Lumen.Reflections.Allow"),bSiparisModu?1:0,1);
+#else
 	Sec(TEXT("r.Lumen.Reflections.Allow"),0,1);
+#endif
 	Sec(TEXT("r.Lumen.ScreenProbeGather.DownsampleFactor"),32,16);
 	Sec(TEXT("r.Lumen.ScreenProbeGather.TracingOctahedronResolution"),4,8);
 	Sec(TEXT("r.Lumen.ScreenProbeGather.RadianceCache.NumProbesToTraceBudget"),48,300);
@@ -203,7 +215,12 @@ void AKuryeGameMode::YeniSiparis()
 	}
 	const int32 A = Ilk?Teslimat:Uygun.Num() ? Uygun[FMath::RandRange(0, Uygun.Num() - 1)] : 0;
 
-	Restoran = Restoranlar[R].Ad;
+ SiparisiKur(R,A,Ilk);
+}
+
+void AKuryeGameMode::SiparisiKur(int R,int A,bool Ilk)
+{
+ Restoran = Restoranlar[R].Ad;
 	Adres = Adresler[A].Ad;
 	RestoranKonum = ZemineOtur(Restoranlar[R].XY);
 	AdresKonum = ZemineOtur(Adresler[A].XY);
@@ -212,6 +229,12 @@ void AKuryeGameMode::YeniSiparis()
 	const FVector Oyuncu = PC && PC->GetPawn() ? PC->GetPawn()->GetActorLocation() : RestoranKonum;
 	const float Yol = FVector::Dist2D(Oyuncu, RestoranKonum) + FVector::Dist2D(RestoranKonum, AdresKonum);
 	KalanSure = Yol / OrtalamaHiz + 20.f;
+ if(!Ilk)
+ {
+  auto Al=Izmir::Tarif(Oyuncu,RestoranKonum),Ver=Izmir::Tarif(RestoranKonum,AdresKonum);
+  KalanSure=Al.Sn+Ver.Sn+20.;
+  UE_LOG(LogTemp,Display,TEXT("T38 siparis %s -> %s m=%.1f sn=%.2f"),*Restoran,*Adres,(Al.Uzunluk()+Ver.Uzunluk())*.01,KalanSure);
+ }
 	Odul = 40.f + FVector::Dist2D(RestoranKonum, AdresKonum) / 100.f * 0.4f;
 
 	Ihlal=false;
@@ -253,6 +276,10 @@ void AKuryeGameMode::Tick(float DeltaSeconds)
 	auto* Motor=PC?Cast<AKuryeMotor>(PC->GetPawn()):nullptr;
 	if(!Motor || !Sokak)return;
 	const float Gercek=DeltaSeconds/FMath::Max(.1f,UGameplayStatics::GetGlobalTimeDilation(this));
+#if WITH_EDITOR
+#include "T47.inl"
+#include "T49Surus.inl"
+#endif
  Ses->Ilerle(Gercek,Motor,Kaza>=0);
  Sokak->Ilerle(FMath::Min(DeltaSeconds,.05f),Motor);
  CanGuncelle(Gercek,Motor);
@@ -286,6 +313,7 @@ void AKuryeGameMode::Tick(float DeltaSeconds)
 	#if PLATFORM_WASM
  if(!TraWeb::Words[0].load())return;
  TraWeb::Sample(this,Motor,Sokak);
+#include "T49View.inl"
 #endif
  static const bool bRadyoOlc=FParse::Param(FCommandLine::Get(),TEXT("RadyoOlc"));
  if(bRadyoOlc)
@@ -333,7 +361,7 @@ void AKuryeGameMode::Tick(float DeltaSeconds)
  if(bSiparisModu && FParse::Param(FCommandLine::Get(),TEXT("AnitTest"))){AnitTest(Motor);return;}
  if(bSiparisModu && FParse::Param(FCommandLine::Get(),TEXT("Anit"))){AnitKare(Motor,Gercek);return;}
  if(bRota && bCekim && FParse::Param(FCommandLine::Get(),TEXT("MarkaCekim"))){MarkaKare(Motor,Gercek);return;}
- if(bRota)RotaPilot(Motor,Gercek);
+ if(bRota && FParse::Param(FCommandLine::Get(),TEXT("T38Test")))GenisPilot(Motor,Gercek);else if(bRota)RotaPilot(Motor,Gercek);
  if(bVideo)Video(Motor,Gercek);
  if(bCekim && FParse::Param(FCommandLine::Get(),TEXT("V6"))){AltiKare(Motor,Gercek);return;}
  if(bCekim && FParse::Param(FCommandLine::Get(),TEXT("V5"))){BesKare(Motor,Gercek);return;}
@@ -343,7 +371,8 @@ void AKuryeGameMode::Tick(float DeltaSeconds)
 	if (bPerf)
 	{
 		static const double OlcumSuresi=FParse::Param(FCommandLine::Get(),TEXT("Kisa")) ? 15. :
-   FParse::Param(FCommandLine::Get(),TEXT("Dakika")) ? 60. : 90.;
+   FParse::Param(FCommandLine::Get(),TEXT("Dakika")) ? 60. :
+   FParse::Param(FCommandLine::Get(),TEXT("UcDakika")) ? 180. : 90.;
   static double Start = FPlatformTime::Seconds();
 		static bool Done = false;
 		static bool Recording = false;

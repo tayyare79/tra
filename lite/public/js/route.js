@@ -53,8 +53,11 @@ function intersects(a,b,poly){
   return false;
 }
 function coastPolygon(lines){
-  const parts=lines.slice().sort((a,b)=>a[0][1]-b[0][1]);
-  const coast=parts.shift().slice();
+  // Start from the piece no other piece leads into. The port quay turns east
+  // at the northern end, so the northernmost start is not always the head.
+  const parts=lines.slice(),same=(p,q)=>p[0]===q[0]&&p[1]===q[1];
+  const head=parts.findIndex(s=>!parts.some(t=>t!==s&&same(t.at(-1),s[0])));
+  const coast=parts.splice(Math.max(0,head),1)[0].slice();
   while(parts.length){
     const p=coast.at(-1),i=parts.findIndex(s=>s[0][0]===p[0]&&s[0][1]===p[1]);
     if(i<0)throw Error('Kıyı çizgisi kesintili');
@@ -71,6 +74,13 @@ class Network{
       b.box=bounds(b.xy);
       this.blocks.add(b,b.box);
     }
+    // Restricted parcels are a blank walled outline. Nothing inside is mapped.
+    this.closed=(data.kapali||[]).map(xy=>({xy,box:bounds(xy),height:2.6,closed:true}));
+    for(const z of this.closed)this.blocks.add(z,z.box);
+    // Play area in metres. OSM ways continue past the box. Routes stay inside it.
+    const [l,t,r,b]=data.sinir||[-1223,-1658,1223,1658];
+    this.limit={l,t,r,b};
+    const outside=p=>p.x<l+6||p.x>r-6||p.y<t+6||p.y>b-6;
     this.nodes=Object.entries(data.dugumler).map(([id,p],i)=>({...point(p),id:+id,i,out:[],inc:[]}));
     const byId=new Map(this.nodes.map(n=>[n.id,n]));
     this.blocked=0;
@@ -80,7 +90,7 @@ class Network{
       for(let i=1;i<road.noktalar.length;i++){
         const a=byId.get(road.noktalar[i-1]),b=byId.get(road.noktalar[i]);
         const len=dist(a,b);
-        if(!len || !this.clear(a,b)){this.blocked++;continue}
+        if(!len||outside(a)||outside(b)||!this.clear(a,b)){this.blocked++;continue}
         const link=(from,to)=>{
           const e={from,to,len,road,angle:Math.atan2(to.y-from.y,to.x-from.x)};
           from.out.push(e);to.inc.push(e);return e;

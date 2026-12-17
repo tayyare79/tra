@@ -22,7 +22,7 @@ for p in sorted(src.rglob('*')):
  dest.parent.mkdir(exist_ok=True,parents=True)
  size=p.stat().st_size
  if u in lookup:lookup[u]['br']=0
- if size<24*M:
+ if size<24*M and not (p.suffix=='.pak' and size>2*M):
   shutil.copyfile(p,dest)
   continue
  e=lookup[u]
@@ -32,7 +32,8 @@ for p in sorted(src.rglob('*')):
  with p.open('rb') as f:
   while b:=f.read(16*M):
    h.update(b)
-   payload=gzip.compress(b,compresslevel=5,mtime=0) if p.suffix=='.wasm' else b
+   candidate=gzip.compress(b,compresslevel=9 if p.suffix=='.wasm' else 5,mtime=0)
+   payload=candidate if len(candidate)+65536<len(b) else b
    zipped=payload is not b
    digest=hashlib.sha1(payload).hexdigest()
    url='parts/'+digest+('.gzip.bin' if zipped else '.bin')
@@ -82,7 +83,7 @@ shutil.copytree(light/'public',out/'hafif',ignore=shutil.ignore_patterns('_heade
 litepage=out/'hafif/index.html'
 litepage.write_text(kapili(litepage.read_text(),menu,True))
 shutil.copyfile(light/'LICENSE',out/'hafif/LICENSE.txt')
-credits=['ACIK_KAYNAK_NOTU.md','FAB_VARLIKLARI.md','lite/public/assets/LISANSLAR.md','LICENSE']
+credits=['LISANSLAR.md','ACIK_KAYNAK_NOTU.md','FAB_VARLIKLARI.md','lite/public/assets/LISANSLAR.md','LICENSE']
 (out/'lisanslar.txt').write_text('\n\n'.join((base.parent/f).read_text() for f in credits))
 for e in entries:
  if 'parts' not in e:continue

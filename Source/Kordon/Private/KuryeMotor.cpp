@@ -1,4 +1,7 @@
 #include "KuryeMotor.h"
+#include "Genis.h"
+
+
 #include "KuryeSes.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -19,6 +22,8 @@
 
 #include "KuryeSokak.h"
 #include "Kismet/GameplayStatics.h"
+
+#include "T42.inl"
 
 AKuryeMotor::AKuryeMotor()
 {
@@ -120,6 +125,7 @@ void AKuryeMotor::BeginPlay()
 }
 void AKuryeMotor::ResetToStart()
 {
+ if(auto* GM=GetWorld()->GetAuthGameMode<AKuryeGameMode>())GM->BaslangicHazirla();
 	Yerlestir(Baslangic.GetLocation(),Baslangic.Rotator().Yaw);
 }
 void AKuryeMotor::Yerlestir(FVector P,float Aci,float Hiz)
@@ -132,7 +138,7 @@ void AKuryeMotor::Yerlestir(FVector P,float Aci,float Hiz)
 	Kol->SocketOffset=FVector::ZeroVector;
  KornaDuyulur=0;
 	Lean=Direksiyon=Kayma=CarpmaBekleme=0;
-	SonTemas=NAME_None;
+	SinirDuzeltme=0;SonTemas=NAME_None;
 	P.Z=bKordon?AKuryeSokak::Zemin(P):0;
 	SetActorLocationAndRotation(P,FRotator(0,Aci,0));
 	Govde->SetRelativeRotation(FRotator::ZeroRotator);
@@ -149,6 +155,7 @@ FVector AKuryeMotor::Supur(FVector P,FRotator Donus,FVector Delta)
 	const FQuat Q=Donus.Quaternion()*FQuat(FVector::RightVector,HALF_PI);
 	const FCollisionShape Sekil=FCollisionShape::MakeCapsule(38,101);
 	FCollisionQueryParams Sorgu(SCENE_QUERY_STAT(KuryeSupur),false,this);
+	if(Scan)for(auto* C:Scan->Passed)Sorgu.AddIgnoredComponent(C);
 	for(int I=0;I<3 && Delta.SizeSquared()>.0001;I++)
 	{
 		FHitResult H;
@@ -158,6 +165,8 @@ FVector AKuryeMotor::Supur(FVector P,FRotator Donus,FVector Delta)
 			P+=Delta;
 			break;
 		}
+		const float Before=Speed;
+		ON_SCOPE_EXIT { if(Scan)Scan->Contact(H,Before,Speed,I); };
 		FVector N=H.Normal.GetSafeNormal2D();
 		if(N.IsNearlyZero()) break;
 		if(H.GetComponent() && H.GetComponent()->ComponentTags.Num())
@@ -192,7 +201,7 @@ FVector AKuryeMotor::Supur(FVector P,FRotator Donus,FVector Delta)
    Speed*=.17f;
    break;
   }
-  if(H.GetComponent() && (H.GetComponent()->ComponentHasTag("Bayrak") || H.GetComponent()->ComponentHasTag("Cami")))
+  if(H.GetComponent() && (H.GetComponent()->ComponentHasTag("AtliAnit") || H.GetComponent()->ComponentHasTag("Bayrak") || H.GetComponent()->ComponentHasTag("Cami")))
   {
    P+=N*(H.bStartPenetrating?H.PenetrationDepth+.5:.35);
    if(!H.bStartPenetrating)P+=Delta*H.Time;
@@ -238,8 +247,16 @@ FVector AKuryeMotor::Supur(FVector P,FRotator Donus,FVector Delta)
 	}
 	if(bKordon)
 	{
-		P.Y=FMath::Clamp(P.Y,-67045.,6445.);
-		P.X=FMath::Clamp(P.X,P.Y<-23500?-4600.:-1395.,AKuryeSokak::Kiyi(P.Y)-64.);
+		if(P.Y<=6500)P.X=FMath::Min(P.X,AKuryeSokak::Kiyi(P.Y)-64.);
+  if(!Izmir::Iceride(P))
+  {
+   ++SinirDuzeltme;
+   // Last safe position is a guard for small gaps at the joins. Slide along
+   // a free axis if possible, so a corner can always be exited in reverse.
+   FVector Once=GetActorLocation();
+   FVector A(P.X,Once.Y,0),B(Once.X,P.Y,0);
+   P=Izmir::Iceride(A)?A:Izmir::Iceride(B)?B:Once;
+  }
 		P.Z=AKuryeSokak::Zemin(P);
 	}
 	else
@@ -253,6 +270,8 @@ FVector AKuryeMotor::Supur(FVector P,FRotator Donus,FVector Delta)
 void AKuryeMotor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+ static const bool Test42=FParse::Param(FCommandLine::Get(),TEXT("T42Test"));
+ if(Test42){FT42::Tick(*this);return;}
 	auto* GM=GetWorld()->GetAuthGameMode<AKuryeGameMode>();
 	if(!GM || GM->Kaza>=0 || GM->bIsiniyor || (GM->bCekim && Speed==0))return;
 	const float Dt=FMath::Min(DeltaSeconds,.05f);
@@ -295,7 +314,15 @@ void AKuryeMotor::Tick(float DeltaSeconds)
 		}
 	}
 	if(GM->bDogrula || GM->bVideo || GM->bRota){Gaz=GM->TestGaz; Yon=GM->TestYon;}
-	Gaz = FMath::Clamp(Gaz, -1.f, 1.f);
+	#if WITH_EDITOR
+ if(FParse::Param(FCommandLine::Get(),TEXT("T49Surus")))
+ {
+  // Closed-loop throttle on a straight section between two crossings.
+  Gaz=Speed<808.f?.34f:0.f;
+  Yon=0;
+ }
+#endif
+ Gaz = FMath::Clamp(Gaz, -1.f, 1.f);
  if(Binme>0)
  {
   Binme=FMath::Max(0.f,Binme-Dt*(FMath::Abs(Gaz)>.1?4:1));
@@ -325,6 +352,8 @@ void AKuryeMotor::Tick(float DeltaSeconds)
 		Speed = FMath::FInterpConstantTo(Speed, 0.f, Dt, 760.f);
 	}
 	Speed = FMath::Clamp(Speed, -ReverseMax, MaxSpeed);
+ if(bKordon && Izmir::Yaya(GetActorLocation()))
+  Speed=FMath::FInterpConstantTo(Speed,FMath::Clamp(Speed,-277.77f,277.77f),Dt,1920.f);
 
 	// Direksiyon: hizla artar; gaz basiliyken dururken de yavasca doner (duvardan kurtulmak icin)
 	const float HizOrani = FMath::Clamp(FMath::Abs(Speed) / MaxSpeed, 0.f, 1.f);
@@ -374,7 +403,7 @@ void AKuryeMotor::Tick(float DeltaSeconds)
  Kamera->PostProcessSettings.MotionBlurAmount=.12f*HizOrani*HizOrani;
  const double S=-Yeni.Y;
  const double Yaklas=FMath::Max3(1-FMath::SmoothStep(1200.,4100.,FMath::Abs(S-29200)),1-FMath::SmoothStep(950.,3150.,FMath::Abs(S-40900)),1-FMath::SmoothStep(1250.,4900.,FMath::Abs(S-61000)));
- float Meydan=bKordon?Yaklas*(.38+.54*(1-HizOrani)):1-FMath::SmoothStep(0.f,480.f,FMath::Abs(Speed));
+ float Meydan=bKordon?(Yeni.X<-5000?0.:Yaklas*(.38+.54*(1-HizOrani))):1-FMath::SmoothStep(0.f,480.f,FMath::Abs(Speed));
 	// Let the recorded ride briefly look across each square. Live steering stays centred.
  const auto Bak=[S](double Merkez){return FMath::SmoothStep(Merkez-4950,Merkez-920,S)*(1-FMath::SmoothStep(Merkez-700,Merkez+1400,S));};
  const double Pan=GM->bRotaVideo?24*Bak(29200)+20*Bak(40900)+17*Bak(61000):0;

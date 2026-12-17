@@ -4,19 +4,21 @@
 
 ## Aşama 0 | Tarayıcıda İzmir
 
-Ana oyun Unreal 5.9 Wasm ile Kordon, Gündoğdu, Cumhuriyet, Bulvar ve Konak boyunca ilerliyor. WebGPU olmayan cihazlar için ayrı bir three.js oyunu var. Hafif oyunda Konak ve Alsancak kıyısında motor sürülebiliyor. Üçlü siparişler, yaya ve araç trafiği, gece görünümü ve gezi kamerası çalışıyor. Bu aşamanın ölçüsü yeni bir katkıcının hesabı olmadan oyunu açıp ilk turu tamamlayabilmesi.
+Ana oyun Unreal 5.9 Wasm ile çalışıyor. Konak'tan Kordon boyunca Alsancak İskelesi'ne, liman önüne ve Gar'a gidilebiliyor. Kıbrıs Şehitleri, ara sokaklar ve Kültürpark kapıları da ağa bağlandı. Sekiz otopark, yedi ışıklı kavşak, altı alım noktası ve sekiz teslimat adresi eklendi. Alsancak'ta eski apartmanlar, vitrinler ve sokak masaları var. Klasik vapur ve katamaran iskeleye yanaşıyor. Yayalar sıraya giriyor, geçitte bekliyor ve kornaya farklı tepkiler veriyor.
+
+[Geniş İzmir](docs/GENIS_IZMIR.md) Mac ve Chrome'da yerel olarak denendi. WebGPU olmayan cihazlar için ayrı three.js oyununda Konak ve Alsancak kıyısı, üçlü siparişler, gece görünümü ve gezi kamerası çalışıyor. İlk tur için hesap gerekmiyor.
 
 ## Aşama 1 | Daha dolu bir vardiya
 
-Ana sürümde kafe sandalyelerinde kaçışı, iskele zeminini ve toplu tepkilerin zamanlamasını iyileştirelim. Farklı donanımlarda ilk geçiş takılmasını ölçelim. Can sistemi için güvenli yeniden başlama ve anlaşılır uyarılar deneyelim. Motor, sokak ve vapur seslerini ayrı ayarlayabilelim. Aynı tur ses kapalıyken de tamamlanabilsin.
+Üç farklı donanımda ilk turun en uzun karesini ve en yüksek bellek kullanımını ölçelim. Ses kapalıyken de takip edilebilen yön işaretleri ve can azalınca güvenli dönüş deneyelim. Motor, sokak ve vapur seslerini ayrı ayarlayabilelim. Aynı repliğin tekrarı için süreye ve bölgeye göre ara verelim. İskelede sıradan vapura geçişi ve otoparklarda yaya güvenliğini geliştirelim.
 
 ## Aşama 2 | Şive paketleri
 
-İzmir için [metin ve ses taslağını](docs/SIVE_PAKETI.md) küçük bir okuyucuyla sınayalım. Konuşan kişinin izni, açık lisans ve bölgeyi tanıyan bir inceleyen gerekli. Eksik ses altyazıyı engellemesin. Konuşma biçimi mizahın hedefi olmasın.
+İzmir için [metin ve ses taslağını](docs/SIVE_PAKETI.md) tek sokakta altyazıyla deneyelim. Konuşan kişinin iznini ve açık lisansı kaydedelim. Bölgeyi tanıyan biri örneği inceleyip not bıraksın. Ses eksikse metin okuyucusu çalışsın. Konuşma biçimi mizahın hedefi olmasın.
 
 ## Aşama 3 | Yeni şehirler
 
-Önce Karşıyaka'da ikinci bir bölge deneyelim. İzmir'e özgü sabitleri veri paketine ayıralım. Overpass çıktısını karolara bölelim. Oyuncu sınırdan geçerken komşu karoyu yükleyip gerideki çizim kaynaklarını bırakalım. İkinci şehir eklemek ilk şehrin açılış boyutunu artırmasın.
+Önce Karşıyaka'yı ayrı bir bölge olarak deneyelim. Kıyı noktalarını dosyadan okuyalım. Her bölgenin kendi dosya listesi olsun. Karşıyaka'ya gitmeyen oyuncunun tarayıcısı o bölgeden hiçbir dosya istemesin. Haritayı karolara bölelim. Geri dönüşü, bağlantı kesilmesini ve eski karoların önbellekte kalmasını sınayalım.
 
 ## Aşama 4 | Çevrim içi oyun
 
