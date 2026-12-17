@@ -33,6 +33,16 @@ python3 lite/tools/serve.py
 
 Ana sürümde Oyna, Kontroller, Ayarlar, Katkı ver ve Hakkında menüleri var. Esc duraklatır. WebGPU yoksa hafif oyun seçilebilir. Ana oyunun tamamı yalnız bu depoyu indirerek üretilemez. [Bakımcı derlemesi](docs/DERLEME.md) ve [Fab listesi](FAB_VARLIKLARI.md) eksik girdileri açıklar.
 
+## Şehir verisi ana oyuna nasıl girer
+
+Hafif sürüm için üretilen şehir dosyaları ([Karşıyaka örneği](lite/README.md#başka-bir-şehri-nasıl-üretirim)) tek komutla ana oyunun şehir üreticisinin okuduğu biçime çevrilir.
+
+```sh
+python3 tools/sehir_donusturucu/donustur.py lite/public/data/karsiyaka.json
+```
+
+[Dönüştürücü](tools/sehir_donusturucu/README.md) yol ağını, yerleşimi ve bina izlerini üç dosyaya yazar, eksik etiketleri aynı kutu için Overpass'tan tamamlar ve OSM atfını korur. İzmir'in girdilerine dokunmaz. İzmir ile yapılan [karşılaştırmada](tools/sehir_donusturucu/DOGRULAMA.md) aynı yol seçimiyle 714 yönlü kenarın tamamı ve bina izlerinin %97,6'sı eşleşti. Ana oyunun üreticisi şimdilik yalnız İzmir'i kuruyor; başka şehir için gereken değişiklikler aynı belgede. [Alan eşlemesi](tools/sehir_donusturucu/SEMA.md)
+
 ## Ekibe katıl
 
 Depo açılınca **Issues → New issue → Katılım başvurusu** yolunu izle. Başvuru herkese açıktır. Telefon, e-posta ve adres yazma. Bir [deneme işi](docs/ILK_ISLER.md) seçip bakımcıyla kapsamını netleştir. Katılım gönüllüdür, ücret ödenmez. Ekip rolleri inceleme ile verilir.
