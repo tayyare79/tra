@@ -86,7 +86,7 @@ export function furniture(scene){
 
 // Three shallow treads at each end of the mapped raised crossing.
 export function stairs(g,batch){
-  for(const t of g.stairs.query({l:-1500,r:1500,t:-1900,b:1900})){
+  for(const t of g.stairs.query(g.limit)){
     const n=Math.min(19,Math.max(3,Math.round(t.len/.34))),d=t.len/n;
     for(let i=0;i<n;i++){
       const a=(i+.5)*d-t.len*.5,h=.05+Math.min(i+1,n-i,4)*.146;

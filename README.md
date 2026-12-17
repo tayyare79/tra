@@ -10,11 +10,11 @@
 
 Ana oyunda Konak'tan Kordon boyunca Gündoğdu'ya, Alsancak İskelesi'ne ve liman önünden Gar'a sür. İçeride Ali Çetinkaya Bulvarı ve ara sokaklar Kıbrıs Şehitleri'ne bağlanıyor. Yaya kesiminde sınır 10 km/sa. Doğuda Kültürpark'ın Lozan, Montrö ve 9 Eylül kapıları var. Mesafeler oyun için kısaltıldı.
 
-M ile sıradaki bölgeye geç, R ile Kordon'a dön. Altı yeni işletme ve sekiz teslimat adresi [genişletilmiş ağda](docs/GENIS_IZMIR.md). Bu değişiklikler yerel Mac ve WebGPU sürümlerinde denendi. Hafif sürüm kendi kıyı haritasını kullanıyor. Bu dal henüz yayına alınmadı.
+M ile sıradaki bölgeye geç, R ile Kordon'a dön. Altı yeni işletme ve sekiz teslimat adresi [genişletilmiş ağda](docs/GENIS_IZMIR.md). Bu değişiklikler yerel Mac ve WebGPU sürümlerinde denendi. [Hafif sürüm](lite/README.md) aynı kutuyu gerçek ölçüde çiziyor, sekiz adlı durağı ve aynı trafik kurallarını kullanıyor. Bu dal henüz yayına alınmadı.
 
 ## 18+ ve trafik kuralları
 
-Oyun 18 yaş ve üzeri içindir. Yaş onayı yalnızca cihazda saklanır. Ana oyunda kırmızı ışıkta dur, yayalara yol ver. İhlaller ceza, yayaya yol vermek ve ihlalsiz teslimat bonus getirir.
+Oyun 18 yaş ve üzeri içindir. Yaş onayı yalnızca cihazda saklanır. Ana oyunda ve hafif sürümde kırmızı ışıkta dur, yayalara yol ver. İhlaller ceza, yayaya yol vermek ve ihlalsiz teslimat bonus getirir.
 
 Kırmızıda kavşağa girersen 90 TL ceza alırsın. Kaldırımdan dolanmak ve sağa dönmek de buna dahil. Işık içerideyken kırmızıya dönerse ceza almazsın.
 

@@ -15,6 +15,12 @@ export function population(g,paths){
       bins.add(w,bounds([p.a,p.b]));
     }
   }
+  // One walker per signalled approach. They cross on the zebra while it has red.
+  for(const arm of g.arms||[]){
+    const w={p:arm.zebra,cross:arm,k:0,s:0,pace:1.3,scale:.9+rnd()*.16,
+      col:palette[Math.floor(rnd()*palette.length)],model:Math.floor(rnd()*4)};
+    bins.add(w,bounds([arm.zebra.a,arm.zebra.b]));
+  }
   return ()=>new Crowd(g,bins);
 }
 const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
@@ -23,6 +29,7 @@ class Crowd{
     this.g=g;this.bins=bins;this.state=new Map();this.near=[];this.falls=0;
   }
   walk(w,t){
+    if(w.cross){Object.assign(w,zebraWalker(w.cross,t));return}
     const {p,s,k,pace}=w,d=(s+t*pace+w.extra)%(p.length*2),rev=d>p.length;
     const [x,y]=p.loc(rev?2*p.length-d:d,k);
     w.x=x;w.y=y;w.yaw=Math.PI/2-p.angle+(rev?Math.PI:0);
@@ -41,7 +48,7 @@ class Crowd{
       this.walk(w,t);
       if(t>=w.check){
         w.check=t+.18;
-        w.hidden=this.g.occupied(w,.21)||inside(w.x,w.y,this.g.sea)||!!this.g.surface(w).drive;
+        w.hidden=!w.cross&&(this.g.occupied(w,.21)||inside(w.x,w.y,this.g.sea)||!!this.g.surface(w).drive);
       }
     }
   }
@@ -55,6 +62,7 @@ class Crowd{
     const thrust=clamp(a.speed*.57+1.6,2.6,9);
     body.setLinvel({x:u*thrust,y:2.05,z:v*thrust},true);
     w.dodge=null;w.hit={body,t,angle:Math.atan2(u,v)};this.falls++;
+    a.rule?.(-RULES.walker);
     for(const other of this.near){
       if(other===w||other.hit||other.hidden||dist(w,other)>7)continue;
       other.run=t+1.7;
@@ -66,7 +74,7 @@ class Crowd{
         if(this.g.clear(other,{x,y})&&!this.g.occupied({x,y},.25))
           other.dodge={x:-v*offset,y:u*offset,t};
       }
-      if((other.x-w.x)*Math.sin(other.yaw)+(other.y-w.y)*Math.cos(other.yaw)<0){
+      if(!other.cross&&(other.x-w.x)*Math.sin(other.yaw)+(other.y-w.y)*Math.cos(other.yaw)<0){
         const period=2*other.p.length;
         other.s=period-(other.s+other.extra+other.pace*t)%period;
         other.extra=-other.pace*t;
@@ -98,7 +106,7 @@ class Crowd{
         }
         continue;
       }
-      if(w.run>t)w.extra+=dt*2.2;
+      if(w.run>t&&!w.cross)w.extra+=dt*2.2;
       if(w.dodge){
         const d=w.dodge,age=t-d.t;
         const k=ease(age/.26)*(1-ease((age-.87)/.87));

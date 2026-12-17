@@ -12,7 +12,9 @@ function roadSpec(r,detail){
 function terrain(g,d){
   const props=g.props=new Grid(28),shore=new Grid(32),lawns=new Grid(40),paths=new Grid(48);
   g.detail=d;
-  g.focus=(x,y)=>y< -680?x<950&&x> -240:y<420?x<310&&x> -810:x<120&&x> -1170&&y<1200;
+  // Detailed streets: Kordon to the port front and the station in the north,
+  // the Kültürpark gates in the middle band, Konak in the south.
+  g.focus=(x,y)=>y< -680?x<1180&&x> -240:y<420?x<480&&x> -810:x<120&&x> -1170&&y<1200;
   for(let i=2;i<g.sea.length-3;i++){
     const a=g.sea[i-1],b=g.sea[i];shore.add({a,b},bounds([a,b]));
   }
@@ -137,7 +139,9 @@ function terrain(g,d){
       }else edge.stop={t,at:t.along};
     }
   }
+  signalArms(g,d.lights);
 }
+// 2 green for 11 s, 1 amber for 2 s, 0 red for 15 s. Crossing approaches are offset by 14 s.
 const lampState=(t,clock)=>{const sec=(clock+t.phase)%28;return sec<11?2:sec<13?1:0};
 const sizes={bus:[11.7,2.52],pickup:[5.15,1.91],van:[5.65,2.05],bike:[2.12,.75],sedan:[4.52,1.81],taxi:[4.52,1.81],compact:[3.87,1.73],suv:[4.63,1.96]};
 function laneCount(e){return Math.max(1,e.road.tekyon?e.road.lanes:Math.floor(e.road.lanes/2))}
@@ -185,7 +189,7 @@ class StreetTraffic{
       const c={e,d,j,kind,len,w,yaw:e.angle,v:4+rand()*3,cruise:6+rand()*5,side:laneOffset(e,j),color:rand(),cool:rand()*7,hold:0};
       this.place(c,1);
       if(g.kordon352Bakis&&dist(c,g.kordon352Bakis)<26)continue;
-      if(Math.hypot(c.x-204.3,c.y+964.7)>8&&!g.occupied(c,w/2))this.cars.push(c);
+      if(dist(c,g.start)>8&&!g.occupied(c,w/2))this.cars.push(c);
     }
   }
   place(c,dt){
@@ -214,19 +218,32 @@ class StreetTraffic{
       c.cool-=dt;c.hold-=dt;
       if(e.to.degree>2&&left<16)v=Math.min(v,3.4+left*.18);
       const near=bins.query(nearby(c,24));
+      // After six seconds at a standstill a car stops waiting, for a moment, for
+      // crossing or oncoming vehicles and for others stuck in the same knot.
+      // A queue behind a red light is a legitimate wait and is kept: lit counts
+      // the places back from the line, so a closed ring of cars cannot hold it.
+      const pushy=c.pass>this.clock;
+      let lit=0;
       const follow=o=>{
-        if(o===c)return;
+        if(o===c||(pushy&&o.yaw!==undefined&&(Math.abs(turn(o.yaw-c.yaw))>.6||(!o.lit&&o.v<.05))))return;
         const dx=o.x-c.x,dy=o.y-c.y,long=dx*cs+dy*sn,side=dy*cs-dx*sn;
         if(long<=0||Math.abs(side)>(c.w+(o.w||.95))*.5+.18)return;
-        const gap=long-(c.len+(o.len||2))*.5;
-        v=Math.min(v,Math.max(0,(gap-1.45)*.83));
+        const gap=long-(c.len+(o.len||2))*.5,limit=Math.max(0,(gap-1.45)*.83);
+        if(limit<1&&o.lit>0&&o.lit<15&&!(lit&&lit<=o.lit))lit=o.lit+1;
+        v=Math.min(v,limit);
       };
       for(const o of near)follow(o);
-      follow(p);
+      // An autopilot rider that is already giving way is not waited for in turn
+      // by crossing or oncoming cars. Cars queued behind it still keep their gap.
+      if(!this.courteous||Math.abs(turn(c.yaw-this.heading))<.6)follow(p);
       // Hold at the edge of a busy junction until the exit is clear.
-      if(e.to.degree>2&&left>c.len*.5+1&&left<21){
-        const queued=[...near].some(o=>o!==c&&o.e.road.id!==e.road.id&&dist(o,e.to)<4.8);
-        if(queued||dist(p,e.to)<11)v=Math.min(v,Math.max(0,left-c.len*.5-3.45));
+      if(!pushy&&e.to.degree>2&&left>c.len*.5+1&&left<21){
+        // The vehicle nearest the junction goes first. Two waiting vehicles never block each other.
+        const queued=[...near].some(o=>o!==c&&o.e.road.id!==e.road.id&&dist(o,e.to)<Math.min(4.8,left));
+        // Give way to a rider at the junction, not to one queued behind this car.
+        // A car already past its waiting point clears the junction instead.
+        const rider=!this.courteous&&dist(p,e.to)<11&&(p.x-c.x)*cs+(p.y-c.y)*sn>0&&left>c.len*.5+3.45;
+        if(queued||rider)v=Math.min(v,Math.max(0,left-c.len*.5-3.45));
       }
       const n=laneCount(e);
       if(c.kind!=='bus'&&c.cool<0&&n>1&&left>22&&(v<c.cruise*.78||this.rand()<.003)){
@@ -238,9 +255,9 @@ class StreetTraffic{
       // Look through short OSM segments to avoid missing lights at split nodes.
       let next=e,offset=-c.d;
       for(let i=0;i<5&&offset<25&&next;i++){
-        if(next.signal&&lampState(next.signal.t,this.clock)!==2){
+        if(next.signal&&lampState(next.signal,this.clock)!==2){
           const gap=offset+next.signal.at-c.len*.5;
-          if(gap>-.45)v=Math.min(v,Math.max(0,(gap-.95)*.92));
+          if(gap>-.45){v=Math.min(v,Math.max(0,(gap-.95)*.92));lit=1}
         }
         if(c.kind==='bus'&&next.stop&&c.served!==next.stop){
           const gap=offset+next.stop.at;
@@ -253,6 +270,9 @@ class StreetTraffic{
         next=next.to.out.find(o=>Math.abs(turn(o.angle-next.angle))<.45);
       }
       if(c.hold>0)v=0;
+      c.lit=lit;
+      c.still=c.v<.05&&v<.05&&!lit&&c.hold<=0?(c.still||0)+dt:0;
+      if(c.still>6){c.pass=this.clock+2.5;c.still=0}
       c.braking=v<c.v-.35||v<.5;
       c.v+=clamp(v-c.v,-10*dt,2.55*dt);c.d+=dt*c.v;
       if(c.d>=e.len){
